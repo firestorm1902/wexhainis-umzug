@@ -422,7 +422,7 @@ const firebaseConfig = {
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.9.0';
+const APP_VERSION = '1.10.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -556,6 +556,7 @@ addEventListener('online', setNet); addEventListener('offline', setNet); setNet(
 function footRender() { $('foot').innerHTML = S.isSuper ? '<button type="button" class="fv" id="fVer" aria-label="Versionsverlauf (nur Super-Admin)">WexUmzug ' + APP_VERSION + '</button>' : 'WexUmzug ' + APP_VERSION; }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.10.0', ['Neue Version lädt von selbst: Die App schaut alle 5 Minuten und beim Zurückkehren nach Updates und lädt neu, sobald gerade niemand etwas eingibt.']],
   ['1.9.0', ['Zugang nur nach Freigabe: Der Super-Admin gibt Mitglieder in der Admin-App für WexUmzug frei. Ohne Freigabe erscheint ein Hinweis statt der Termine.']],
   ['1.8.1', ['Hinweise wie „Bitte … eingeben“ zeigen ein gelbes Ausrufezeichen statt eines Hakens.']],
   ['1.8.0', ['Versionsverlauf für den Super-Admin (Tippen auf die Versionsnummer unten).', 'WexUmzug erscheint in der Admin-App unter „Versionen & Update erzwingen“: welche Version wer nutzt, Update an alle erzwingen.']],
@@ -622,9 +623,8 @@ function sync() {
   unsub.app = F.onSnapshot(F.doc(db, 'config', 'umzapp'), s => {
     const v = (s.exists() && +s.data().force) || 0;
     if (forceSeen === null || v <= forceSeen) { forceSeen = v; return; }
-    forceSeen = v; toast('Neue Version wird geladen …');
-    const go = () => { if (document.querySelector('.modal:not([hidden]) input:focus, textarea:focus') ) return setTimeout(go, 4000); softReload(); };
-    (navigator.serviceWorker ? navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {}) : Promise.resolve()).finally(() => setTimeout(go, 1500));
+    forceSeen = v;
+    (swReg ? swReg.update().catch(() => {}) : Promise.resolve()).finally(() => setTimeout(wantReload, 1500));
   }, () => {});
   seenLast = 0; seenPing();
 }
@@ -1044,7 +1044,25 @@ $('modal').addEventListener('click', e => { if (e.target === $('modal') && $('ac
 
 initFirebase().then(render).catch(e => { $('app').innerHTML = '<div class="err">Firebase konnte nicht geladen werden. Bitte Verbindung prüfen und neu laden.</div>'; console.error(e); });
 
-if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+/* Neue Version: von selbst neu laden, sobald gerade niemand etwas eingibt (wie Stundentracker) */
+let swReg = null, updPending = false, reloading = false;
+function safeToReload() {
+  if (document.hidden) return false;
+  if (!$('modal').hidden || S.edit || S.choose) return false;   // Dialog oder Termin-Formular offen
+  const ae = document.activeElement;
+  if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !/^(checkbox|radio|button|file)$/.test(ae.type || '')) return false;   // jemand tippt
+  return true;
+}
+function wantReload() { if (updPending) return; updPending = true; toast('Neue Version wird geladen …'); tryReload(); }
+function tryReload() { if (!updPending || reloading) return; if (safeToReload()) { reloading = true; setTimeout(softReload, 900); } else setTimeout(tryReload, 3000); }
+if ('serviceWorker' in navigator) {
+  const hadCtrl = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtrl) wantReload(); });   // nicht beim allerersten Start
+  addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').then(r => { swReg = r; }).catch(() => {}); });
+  // regelmäßig und beim Zurückkehren in die App nach einer neuen Version schauen
+  setInterval(() => { if (swReg && !document.hidden) swReg.update().catch(() => {}); }, 5 * 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && swReg) swReg.update().catch(() => {}); if (!document.hidden) tryReload(); });
+}
 </script>
 <script>
 /* Einstellungen für WexCore (gemeinsame Bausteine: Bewegung, App-Gefühl, Strich-Icons, Menüwechsel, Login-Intro, Gesten).
