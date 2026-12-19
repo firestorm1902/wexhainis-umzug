@@ -270,7 +270,8 @@ function toast(m) {
   const t = document.getElementById('toast'), bad = /fehler|fehlgeschlagen|nicht möglich|keine berechtigung|keine verbindung|stimmt nicht|zu spät|voll|bitte /i.test(m);
   if (bad) restoreRows();
   const it = document.createElement('div'); it.className = 'ti'; it.setAttribute('role', bad ? 'alert' : 'status');
-  if (!bad) it.insertAdjacentHTML('afterbegin', '<svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" pathLength="1"/><path d="M7 12.5l3.2 3.2L17 9" pathLength="1"/></svg>');
+  const hint = !bad && window.wexHint ? wexHint(m) : ''; if (hint) it.classList.add('hint');   // Hinweis („bitte … eingeben“): „!“ statt Haken
+  if (!bad) it.insertAdjacentHTML('afterbegin', hint || '<svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" pathLength="1"/><path d="M7 12.5l3.2 3.2L17 9" pathLength="1"/></svg>');
   const sp = document.createElement('span'); sp.textContent = m; it.append(sp);
   const gone = () => { it.classList.add('out'); setTimeout(() => { it.remove(); if (!t.children.length) t.hidden = true; }, 260); };
   it.onclick = gone; t.append(it); t.hidden = false;
@@ -421,7 +422,7 @@ const firebaseConfig = {
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.8.0';
+const APP_VERSION = '1.8.1';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -553,6 +554,7 @@ addEventListener('online', setNet); addEventListener('offline', setNet); setNet(
 function footRender() { $('foot').innerHTML = S.isSuper ? '<button type="button" class="fv" id="fVer" aria-label="Versionsverlauf (nur Super-Admin)">WexUmzug ' + APP_VERSION + '</button>' : 'WexUmzug ' + APP_VERSION; }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.8.1', ['Hinweise wie „Bitte … eingeben“ zeigen ein gelbes Ausrufezeichen statt eines Hakens.']],
   ['1.8.0', ['Versionsverlauf für den Super-Admin (Tippen auf die Versionsnummer unten).', 'WexUmzug erscheint in der Admin-App unter „Versionen & Update erzwingen“: welche Version wer nutzt, Update an alle erzwingen.']],
   ['1.7.1', ['Die gelbe Tab-Markierung gleitet vom aktuellen Tab zum neuen statt immer von ganz links.']],
   ['1.7.0', ['Knöpfe: Ladekreis und Haken beim Speichern, Wackeln bei Fehlern, „Kopiert“, gesperrte Knöpfe sagen, warum. Federnde Schalter.', 'Verwaltung: Plus-Menü mit „Neuer Termin“ und „Narrenfahrplan importieren“.']],
