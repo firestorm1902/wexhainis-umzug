@@ -422,7 +422,7 @@ const firebaseConfig = {
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.10.0';
+const APP_VERSION = '1.10.1';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -556,6 +556,7 @@ addEventListener('online', setNet); addEventListener('offline', setNet); setNet(
 function footRender() { $('foot').innerHTML = S.isSuper ? '<button type="button" class="fv" id="fVer" aria-label="Versionsverlauf (nur Super-Admin)">WexUmzug ' + APP_VERSION + '</button>' : 'WexUmzug ' + APP_VERSION; }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.10.1', ['Login-Intro endet so schnell wie in den anderen Apps.', 'Abmelden fragt nach (gedrückt halten) – wie in der Strichliste.']],
   ['1.10.0', ['Neue Version lädt von selbst: Die App schaut alle 5 Minuten und beim Zurückkehren nach Updates und lädt neu, sobald gerade niemand etwas eingibt.']],
   ['1.9.0', ['Zugang nur nach Freigabe: Der Super-Admin gibt Mitglieder in der Admin-App für WexUmzug frei. Ohne Freigabe erscheint ein Hinweis statt der Termine.']],
   ['1.8.1', ['Hinweise wie „Bitte … eingeben“ zeigen ein gelbes Ausrufezeichen statt eines Hakens.']],
@@ -976,7 +977,7 @@ document.addEventListener('click', async ev => {
       try { await F.sendPasswordResetEmail(auth, mail); } catch (e) { if (e.code === 'auth/invalid-email') { toast('Die E-Mail-Adresse ist ungültig.'); return; } }
       toast('Falls es das Konto gibt, kommt gleich eine E-Mail zum Zurücksetzen.'); return;
     }
-    case 'logout': await byeAnim(myName(), () => F.signOut(auth)); return;
+    case 'logout': if (!await ask('Abmelden', 'Wirklich abmelden?\nDu wirst meist auch in den anderen Apps abgemeldet.', 'Abmelden', true)) return; await byeAnim(myName(), () => F.signOut(auth)); return;
     case 'go': S.view = b.dataset.v; S.choose = null; render(); scrollTo({ top: 0 }); return;
     case 'past': S.past = b.dataset.p === '1'; render(); return;
     case 'choose': S.choose = id; render(); return;
@@ -1014,9 +1015,9 @@ document.addEventListener('submit', async ev => {
   if (ev.target.id === 'evForm') { const f = ev.target; run(() => saveEvent(f), 'Gespeichert.'); }
 });
 window.umzReady = () => !!(S.user && S.meLoaded && active());
-// Anmelden: Login-Intro (Maske, Trommel; Texte aus config/intro der Admin-App), sonst nichts
+// Anmelden: Login-Intro (Maske, Trommel; Texte aus config/intro der Admin-App) – endet wie in den anderen Apps, sobald das Profil da ist
 function welcomeAnim() {
-  try { if (window.wexIntro) wexIntro.play({ name: () => myName(), ready: () => S.meLoaded && (!active() || S.loaded.ev), load: () => F.getDoc(F.doc(db, 'config', 'intro')).then(x => x.exists() ? x.data() : null) }); } catch (e) {}
+  try { if (window.wexIntro) wexIntro.play({ name: () => myName(), ready: () => S.meLoaded, load: () => F.getDoc(F.doc(db, 'config', 'intro')).then(x => x.exists() ? x.data() : null) }); } catch (e) {}
 }
 // Konto: Name, Darstellung, Effekte (gilt für alle Wex-Apps auf diesem Handy), Abmelden
 $('who').onclick = () => {
@@ -1037,7 +1038,7 @@ $('who').onclick = () => {
   [['vmA11y', 'a11y', 'Barrierefreie Ansicht '], ['vmSimple', 'simple', 'Einfache Ansicht ']].forEach(([id, k, t]) => { $(id).onchange = () => { vmSet(k, $(id).checked); toast(t + ($(id).checked ? 'an' : 'aus')); }; });
   b.querySelectorAll('[data-h]').forEach(x => x.onclick = () => { setHandV(x.dataset.h); b.querySelectorAll('[data-h]').forEach(y => y.classList.toggle('on', y === x)); toast(x.dataset.h ? 'Einhandmodus an' : 'Einhandmodus aus'); });
   $('acX').onclick = () => { $('modal').hidden = true; };
-  $('acOut').onclick = () => { $('modal').hidden = true; byeAnim(myName(), () => F.signOut(auth)); };
+  $('acOut').onclick = async () => { if (!await ask('Abmelden', 'Wirklich abmelden?\nDu wirst meist auch in den anderen Apps abgemeldet.', 'Abmelden', true)) return; byeAnim(myName(), () => F.signOut(auth)); };
   $('modal').hidden = false;
 };
 $('modal').addEventListener('click', e => { if (e.target === $('modal') && $('acX')) $('modal').hidden = true; });
