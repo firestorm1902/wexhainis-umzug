@@ -419,7 +419,7 @@ const firebaseConfig = {
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.7.1';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -735,7 +735,7 @@ function render() {
   const tabs = [['list', 'Umzüge', ICON.list], ['mine', 'Meine', ICON.mine], ['swap', 'Tauschbörse', ICON.swap]].concat(isAdm() ? [['adm', 'Verwaltung', ICON.adm]] : []);
   nav.hidden = false;
   const navHtml = tabs.map(([k, l, ic]) => `<button type="button" data-v="${k}" class="${S.view === k ? 'on' : ''}" ${S.view === k ? 'aria-current="page"' : ''}><span class="ic">${svg(ic)}</span>${l}${k === 'swap' && offers.length ? `<span class="badge">${offers.length}</span>` : ''}</button>`).join('');
-  if (nav.dataset.h !== navHtml) { nav.dataset.h = navHtml; nav.innerHTML = navHtml; }
+  if (nav.dataset.h !== navHtml) { const pill = document.getElementById('navpill'); nav.dataset.h = navHtml; nav.innerHTML = navHtml; if (pill) nav.prepend(pill); navPill(); }   // Markierung behalten, sonst startet sie immer links
   document.documentElement.dataset.view = S.view;
   const ready = S.loaded.ev && S.loaded.seat && S.loaded.self;
   const err = S.err ? `<div class="err">${esc(S.err)}</div>` : '';
