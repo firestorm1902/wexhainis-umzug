@@ -14,6 +14,8 @@
   var m = 'auto'; try { m = localStorage.getItem('umzug_theme') || 'auto'; } catch (e) {}
   var dark = m === 'dark' || (m === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
   var r = document.documentElement; r.dataset.theme = dark ? 'dark' : 'light'; r.dataset.mode = m;
+  /* Ansicht und Einhandmodus: gleiche Schlüssel wie Strichliste und Stundentracker (gilt für alle Wex-Apps auf diesem Handy) */
+  try { if (localStorage.getItem('strichliste_a11y') === '1') r.classList.add('a11y'); if (localStorage.getItem('strichliste_simple') === '1') r.classList.add('simple'); var h = localStorage.getItem('wex_hand'); if (h) { r.classList.add('oh'); if (h === 'left') r.classList.add('ohl'); } } catch (e) {}
 })();
 </script>
 <meta name="format-detection" content="telephone=no" />
@@ -112,6 +114,8 @@ nav#nav{isolation:isolate}
 .modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}
 .modal .card{max-width:440px;width:100%;margin:0;background:var(--dlg);border:2px solid var(--ink);border-top:6px solid var(--wy);border-radius:18px;padding:20px 18px 16px;box-shadow:var(--edge),0 18px 50px rgba(0,0,0,.5)}
 .modal h3{font-size:1.3rem;margin:0 0 6px}
+.modal .card{max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain}
+html.oh .modal .card{max-height:calc(100dvh - 110px)}
 .modal .btns .btn{flex:1 1 0;min-width:0}
 .modal p{margin:6px 0 0}
 .skel i{display:block;height:92px;border-radius:14px;background:linear-gradient(100deg,var(--line) 30%,rgb(128 128 128 / .18) 50%,var(--line) 70%) 0 0/200% 100%;animation:shim 1.3s linear infinite;margin-bottom:12px}
@@ -189,6 +193,32 @@ html.vt-out main{opacity:0;transition:opacity 110ms ease-in}
 #vtBar{position:fixed;left:0;right:0;top:0;height:3px;z-index:200;pointer-events:none;background:var(--wy,#f5c400);transform-origin:0 50%;transform:scaleX(0);opacity:0}
 #vtBar.go{opacity:1;transform:scaleX(.7);transition:transform 260ms cubic-bezier(.22,1,.36,1),opacity 80ms}
 #vtBar.done{opacity:0;transform:scaleX(1);transition:transform 160ms ease-out,opacity 220ms 120ms}
+/* ---------- Barrierefreie Ansicht (wie Strichliste/Stundentracker) ---------- */
+html.a11y{font-size:118%;--mu:#3a372f;--line:#7f7966}html.a11y[data-theme=dark]{--mu:#dcd7c9;--line:#8a846f}
+html.a11y body{line-height:1.5;letter-spacing:.01em}html.a11y .btn{min-height:52px;border-width:2px}html.a11y .btn.sm{min-height:48px}
+html.a11y .card{border-width:2px}html.a11y input,html.a11y select,html.a11y textarea{border-width:2px}
+html.a11y button:focus-visible,html.a11y input:focus-visible,html.a11y select:focus-visible,html.a11y summary:focus-visible{outline:3px solid var(--wy);outline-offset:2px}
+html.a11y .kind{color:#141414;background:var(--wy)}html.a11y .kind.k-Intern{border-width:2px;color:var(--ink)}
+html.a11y nav#nav button{font-size:.8rem}html.a11y .seg button.on,html.a11y .seg2 button.on{outline:2px solid var(--wy);outline-offset:1px}
+html.a11y *,html.a11y *::before,html.a11y *::after{animation:none!important;transition:none!important}
+html.a11y .ck circle,html.a11y .ck path{stroke-dashoffset:0!important}
+/* ---------- Einfache Ansicht: nur das Wichtigste ---------- */
+html.simple .lead,html.simple .help,html.simple details.who,html.simple .seg.per{display:none!important}
+html.simple .card .meta{font-size:.95rem}
+/* ---------- Einhandmodus: Bildschirm-Inhalt in Daumenreichweite ---------- */
+html.oh body{padding-top:32vh}
+html.lowered body{padding-top:42vh!important}
+html.oh .modal{align-items:flex-end;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+html.oh .newfab{position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:35;width:auto;flex:none;border-radius:27px;padding:14px 24px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+html.ohl .newfab{right:auto;left:14px}
+html.oh .admv{padding-bottom:70px}
+#ohFab{position:fixed;z-index:150;width:52px;height:52px;border-radius:50%;border:0;padding:0;background:var(--wy);color:#141414;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.45);touch-action:none;-webkit-user-select:none;user-select:none;opacity:.94}
+#ohFab[hidden]{display:none}
+#ohTrash{position:fixed;z-index:149;left:50%;bottom:28px;transform:translateX(-50%);width:64px;height:64px;border-radius:50%;background:#2a2a2a;color:#fff;border:2px solid #666;display:flex;align-items:center;justify-content:center;transition:transform .12s,background .12s}
+#ohTrash[hidden]{display:none}
+#ohTrash.hot{background:#c62828;border-color:#ff8a80;transform:translateX(-50%) scale(1.25)}
+.vrow{display:flex;gap:10px;align-items:flex-start;margin-top:12px;color:var(--ink);font-size:.95rem}
+.vrow input{margin-top:2px}.vrow b{display:block}
 /* Konto-Fenster */
 .seg2{display:flex;gap:6px;margin-top:6px}
 .seg2 button{flex:1;border:1px solid var(--line);background:transparent;border-radius:10px;padding:8px 4px;min-height:44px;color:var(--mu);font-size:.88rem}
@@ -436,6 +466,60 @@ function navPill() {
   pillX = x;
 }
 addEventListener('resize', () => { pillX = null; navPill(); });
+
+/* Ansicht: barrierefrei / einfach (Schlüssel wie in Strichliste und Stundentracker) */
+const VM_KEYS = { simple: 'strichliste_simple', a11y: 'strichliste_a11y' };
+const vmOn = k => { try { return localStorage.getItem(VM_KEYS[k]) === '1'; } catch (e) { return false; } };
+function vmApply() { const h = document.documentElement; h.classList.toggle('a11y', vmOn('a11y')); h.classList.toggle('simple', vmOn('simple')); pillX = null; navPill(); }
+function vmSet(k, on) { try { localStorage.setItem(VM_KEYS[k], on ? '1' : '0'); } catch (e) {} vmApply(); }
+/* Einhandmodus (Schlüssel wex_hand wie in den anderen Apps) */
+const handMode = () => { try { return localStorage.getItem('wex_hand') || ''; } catch (e) { return ''; } };
+function handApply() { const v = handMode(), r = document.documentElement; r.classList.toggle('oh', !!v); r.classList.toggle('ohl', v === 'left'); document.querySelectorAll('[data-h]').forEach(b => b.classList.toggle('on', b.dataset.h === v)); }
+function setHandV(v) { try { if (v) localStorage.setItem('wex_hand', v); else localStorage.removeItem('wex_hand'); } catch (er) { } handApply(); }
+addEventListener('storage', e => { if (e.key === 'wex_hand') handApply(); if (e.key && /^strichliste_(a11y|simple)$/.test(e.key)) vmApply(); });
+/* Schwebender Einhand-Knopf: Tippen = Einhandmodus an/aus, Halten = Bildschirm absenken, in die Tonne ziehen = ausblenden (bis zum Neuladen) */
+(function () {
+  let gone = false, drag = false, pos = { s: 'r', y: 0.6 };
+  try { const p = JSON.parse(localStorage.getItem('wex_fab_pos') || 'null'); if (p && (p.s === 'l' || p.s === 'r') && p.y >= 0 && p.y <= 1) pos = p; } catch (e) { }
+  const b = document.createElement('button'); b.type = 'button'; b.id = 'ohFab'; b.hidden = true; b.setAttribute('aria-label', 'Einhandmodus');
+  b.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 013 0V12M11 11.5V4a1.5 1.5 0 013 0v7.5M14 11V5.5a1.5 1.5 0 013 0V15a6 6 0 01-6 6h-1a6 6 0 01-4.6-2.2L3.7 15.6a1.5 1.5 0 012.3-1.9L8 15.5"/></svg>';
+  const tr = document.createElement('div'); tr.id = 'ohTrash'; tr.hidden = true;
+  tr.innerHTML = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/></svg>';
+  document.body.append(b, tr);
+  const clampY = y => Math.min(Math.max(y, 90), innerHeight - 150);
+  function place() { b.style.top = clampY(pos.y * innerHeight - 26) + 'px'; b.style.left = pos.s === 'l' ? '10px' : 'auto'; b.style.right = pos.s === 'r' ? '10px' : 'auto'; }
+  const near = e => Math.hypot(e.clientX - innerWidth / 2, e.clientY - (innerHeight - 60)) < 70;
+  const low = on => { const r = document.documentElement; r.classList.toggle('lowered', on == null ? !r.classList.contains('lowered') : on); window.scrollTo(0, 0); };
+  function tap() {
+    const r = document.documentElement;
+    if (r.classList.contains('lowered')) return low(false);
+    const on = r.classList.contains('oh'); setHandV(on ? '' : (pos.s === 'l' ? 'left' : 'right'));
+    toast(on ? 'Einhandmodus aus' : 'Einhandmodus an');
+  }
+  let sx = 0, sy = 0, ox = 0, oy = 0, timer = 0, long = false;
+  b.addEventListener('pointerdown', e => {
+    b.setPointerCapture(e.pointerId); const r = b.getBoundingClientRect(); sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top; drag = false; long = false;
+    timer = setTimeout(() => { if (!drag) { long = true; low(); hap(20); } }, 550);
+  });
+  b.addEventListener('pointermove', e => {
+    if (!b.hasPointerCapture(e.pointerId)) return; const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (!drag && Math.hypot(dx, dy) > 8) { drag = true; clearTimeout(timer); tr.hidden = false; }
+    if (!drag) return; b.style.left = (ox + dx) + 'px'; b.style.top = (oy + dy) + 'px'; b.style.right = 'auto'; tr.classList.toggle('hot', near(e));
+  });
+  const end = (e, ok) => {
+    clearTimeout(timer); const was = drag; drag = false; tr.hidden = true; tr.classList.remove('hot');
+    if (was) { if (ok && near(e)) { gone = true; b.hidden = true; return; } const r = b.getBoundingClientRect(); pos = { s: r.left + 26 < innerWidth / 2 ? 'l' : 'r', y: Math.min(Math.max((r.top + 26) / innerHeight, 0.1), 0.85) }; try { localStorage.setItem('wex_fab_pos', JSON.stringify(pos)); } catch (er) { } place(); }
+    else if (ok && !long) tap();
+  };
+  b.addEventListener('pointerup', e => end(e, true)); b.addEventListener('pointercancel', e => end(e, false));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+  let hint = false;
+  setInterval(() => {
+    const show = !gone && !!(window.umzReady && window.umzReady());
+    if (show && b.hidden) { place(); if (!hint) { hint = true; try { if (!localStorage.getItem('wex_fab_hint')) { localStorage.setItem('wex_fab_hint', '1'); toast('Schwebender Knopf: tippen = Einhandmodus, halten = Bildschirm absenken, in die Tonne ziehen = ausblenden'); } } catch (er) { } } }
+    b.hidden = !show; if (show && !drag) place();
+  }, 1000);
+})();
 // Rückmeldung bei Knöpfen: kurzer Impuls am Knopf; Text unten nur, wenn sich danach wirklich etwas geändert hat (Knopf verschwunden/umbenannt)
 (function () {
   const SKIP = 'nav,.tabs,#sbar,#navpill,.hseg,.mode,summary,.dlg,.dlg-in,#modal,.modal-x,.hold,[data-nofx],.bcat,.chk,.swi,label';
@@ -472,7 +556,7 @@ const firebaseConfig = {
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -838,7 +922,7 @@ function people(e, adm) {
   const seats = seatsOf(e.id).sort((a, b) => a.name.localeCompare(b.name, 'de')), selfs = selfsOf(e.id).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   if (!seats.length && !selfs.length) return '';
   const chip = (s, k) => `<span class="chip${s.offer ? ' of' : ''}">${esc(s.name)}${s.offer ? ' · gibt ab' : ''}${adm ? `<button type="button" data-a="kick" data-k="${k}" data-id="${esc(s.id)}" aria-label="${esc(s.name)} abmelden">✕</button>` : ''}</span>`;
-  return `<details ${S.open[e.id] ? 'open' : ''} data-ev="${esc(e.id)}"><summary>Wer ist dabei? (${seats.length + selfs.length})</summary>
+  return `<details class="who" ${S.open[e.id] ? 'open' : ''} data-ev="${esc(e.id)}"><summary>Wer ist dabei? (${seats.length + selfs.length})</summary>
     ${e.bus ? `<small class="mut">Bus (${seats.length})</small><div class="ppl">${seats.map(s => chip(s, 'seat')).join('') || '<span class="mut" style="font-size:.85rem">–</span>'}</div>` : ''}
     <small class="mut" style="display:block;margin-top:8px">Fahren selber (${selfs.length})</small><div class="ppl">${selfs.map(s => chip(s, 'self')).join('') || '<span class="mut" style="font-size:.85rem">–</span>'}</div></details>`;
 }
@@ -871,7 +955,7 @@ function viewList() {
   const all = sorted(S.events), up = all.filter(e => !isPast(e)), past = all.filter(isPast).reverse();
   const list = S.past ? past : up;
   return `<h2>Umzüge</h2><p class="lead">Melde dich an und sag, wie du hinkommst.</p>
-    <div class="seg" role="group" aria-label="Zeitraum"><button type="button" data-a="past" data-p="0" class="${S.past ? '' : 'on'}">Kommende (${up.length})</button><button type="button" data-a="past" data-p="1" class="${S.past ? 'on' : ''}">Vergangene (${past.length})</button></div>
+    <div class="seg per" role="group" aria-label="Zeitraum"><button type="button" data-a="past" data-p="0" class="${S.past ? '' : 'on'}">Kommende (${up.length})</button><button type="button" data-a="past" data-p="1" class="${S.past ? 'on' : ''}">Vergangene (${past.length})</button></div>
     ${list.map(evCard).join('') || `<div class="card empty">${S.past ? 'Keine vergangenen Termine.' : 'Noch keine Termine eingetragen.' + (isAdm() ? '<br>Lege sie unter „Verwaltung“ an.' : '')}</div>`}`;
 }
 function viewMine() {
@@ -907,7 +991,7 @@ function viewSwap(offers) {
   return `<h2>Tauschbörse</h2><p class="lead">Freie Busplätze von anderen – wer zuerst kommt, fährt mit.</p>
     ${list.map(s => card(s, false)).join('') || `<div class="card empty">Gerade ist kein Busplatz frei.</div>`}
     ${own.length ? '<h3 style="margin:18px 0 8px">Von dir freigegeben</h3>' + own.map(s => card(s, true)).join('') : ''}
-    <p class="mut" style="font-size:.85rem;margin-top:14px">So funktioniert's: Wer nicht mitfahren kann, gibt seinen Platz unter „Meine“ frei und bleibt angemeldet, bis jemand übernimmt. Dann ist er automatisch abgemeldet.</p>`;
+    <p class="mut help" style="font-size:.85rem;margin-top:14px">So funktioniert's: Wer nicht mitfahren kann, gibt seinen Platz unter „Meine“ frei und bleibt angemeldet, bis jemand übernimmt. Dann ist er automatisch abgemeldet.</p>`;
 }
 function syncBusFields() { const f = $('evForm'); if (!f) return; const on = f.elements.bus.checked; $('busFields').hidden = !on; }
 function evForm(e) {
@@ -943,8 +1027,8 @@ function viewAdm() {
       ${S.users ? `<label for="admAdd">Admin hinzufügen</label><div class="btns" style="margin-top:0"><select id="admAdd" style="flex:1 1 200px"><option value="">Mitglied wählen …</option>${S.users.filter(u => !adm.includes(u.id)).map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('')}</select><button type="button" class="btn sm" data-a="admAdd">Hinzufügen</button></div>`
         : '<div class="btns"><button type="button" class="btn sec sm" data-a="users">Mitglieder laden</button></div>'}</section>`;
   }
-  return `<h2>Verwaltung</h2><p class="lead">Termine anlegen, Bus und Plätze einstellen, Anmeldungen verwalten.</p>
-    <div class="btns" style="margin:0 0 12px"><button type="button" class="btn" data-a="new">+ Neuer Termin</button><button type="button" class="btn sec" data-a="import">Narrenfahrplan importieren (.ics)</button></div>
+  return `<div class="admv"></div><h2>Verwaltung</h2><p class="lead">Termine anlegen, Bus und Plätze einstellen, Anmeldungen verwalten.</p>
+    <div class="btns" style="margin:0 0 12px"><button type="button" class="btn newfab" data-a="new">+ Neuer Termin</button><button type="button" class="btn sec" data-a="import">Narrenfahrplan importieren (.ics)</button></div>
     <div class="seg" role="group" aria-label="Zeitraum"><button type="button" data-a="past" data-p="0" class="${S.past ? '' : 'on'}">Kommende</button><button type="button" data-a="past" data-p="1" class="${S.past ? 'on' : ''}">Vergangene</button></div>
     ${rows || '<div class="card empty">Keine Termine.</div>'}${sup}`;
 }
@@ -997,6 +1081,7 @@ document.addEventListener('submit', async ev => {
   }
   if (ev.target.id === 'evForm') { const f = ev.target; run(() => saveEvent(f), 'Gespeichert.'); }
 });
+window.umzReady = () => !!(S.user && S.meLoaded && active());
 // Anmelden: Login-Intro (Maske, Trommel; Texte aus config/intro der Admin-App), sonst nichts
 function welcomeAnim() {
   try { if (window.wexIntro) wexIntro.play({ name: () => myName(), ready: () => S.meLoaded && (!active() || S.loaded.ev), load: () => F.getDoc(F.doc(db, 'config', 'intro')).then(x => x.exists() ? x.data() : null) }); } catch (e) {}
@@ -1009,9 +1094,16 @@ $('who').onclick = () => {
     <b class="lbl">Darstellung</b><div class="seg2" role="group" aria-label="Darstellung">${['auto', 'light', 'dark'].map(k => `<button type="button" data-th="${k}" class="${m === k ? 'on' : ''}">${THEME_NAME[k]}</button>`).join('')}</div>
     <b class="lbl">Effekte</b><small>Normal: alle Animationen. Dezent: nur Haken, Zahlen und Überblenden. Aus: keine Animationen. Gilt für alle Wex-Apps auf diesem Handy.</small>
     <div class="seg2" role="group" aria-label="Effekte">${[['normal', 'Normal'], ['dezent', 'Dezent'], ['aus', 'Aus']].map(([k, l]) => `<button type="button" data-fx="${k}" class="${fx === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <b class="lbl">Ansicht</b><small>Gilt für alle Wex-Apps auf diesem Handy.</small>
+    <label class="vrow"><input type="checkbox" id="vmA11y" ${vmOn('a11y') ? 'checked' : ''}><span><b>Barrierefreie Ansicht</b><small>Größere Schrift und Knöpfe, stärkere Kontraste und Rahmen, deutlich sichtbare Auswahl, keine Animationen.</small></span></label>
+    <label class="vrow"><input type="checkbox" id="vmSimple" ${vmOn('simple') ? 'checked' : ''}><span><b>Einfache Ansicht</b><small>Nur das Wichtigste: Termine, anmelden, Tauschbörse. Erklärtexte, Teilnehmerlisten und Vergangene sind ausgeblendet.</small></span></label>
+    <b class="lbl">Einhandmodus</b><small>Inhalt rutscht in Daumenreichweite, Dialoge und „Neuer Termin“ sitzen unten an der gewählten Seite. Schwebender Knopf: tippen = an/aus, halten = Bildschirm absenken, in die Tonne ziehen = ausblenden.</small>
+    <div class="seg2" role="group" aria-label="Einhandmodus">${[['', 'Aus'], ['right', 'Rechts'], ['left', 'Links']].map(([k, l]) => `<button type="button" data-h="${k}" class="${handMode() === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="btns" style="margin-top:16px"><button type="button" class="btn sec" id="acX">Schließen</button><button type="button" class="btn dng" id="acOut">Abmelden</button></div></div>`;
   b.querySelectorAll('[data-th]').forEach(x => x.onclick = () => { try { localStorage.setItem('umzug_theme', x.dataset.th); } catch (e) {} applyTheme(x.dataset.th); b.querySelectorAll('[data-th]').forEach(y => y.classList.toggle('on', y === x)); });
   b.querySelectorAll('[data-fx]').forEach(x => x.onclick = () => { fxSet(x.dataset.fx); hap(10); });
+  [['vmA11y', 'a11y', 'Barrierefreie Ansicht '], ['vmSimple', 'simple', 'Einfache Ansicht ']].forEach(([id, k, t]) => { $(id).onchange = () => { vmSet(k, $(id).checked); toast(t + ($(id).checked ? 'an' : 'aus')); }; });
+  b.querySelectorAll('[data-h]').forEach(x => x.onclick = () => { setHandV(x.dataset.h); b.querySelectorAll('[data-h]').forEach(y => y.classList.toggle('on', y === x)); toast(x.dataset.h ? 'Einhandmodus an' : 'Einhandmodus aus'); });
   $('acX').onclick = () => { $('modal').hidden = true; };
   $('acOut').onclick = () => { $('modal').hidden = true; byeAnim(myName(), () => F.signOut(auth)); };
   $('modal').hidden = false;
@@ -1041,7 +1133,8 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
       if (u && !u.hidden && u.offsetParent) bottom = Math.max(bottom, innerHeight - u.getBoundingClientRect().top + 10);
       const f = document.getElementById('ohFab');
       if (f && !f.hidden) left = f.getBoundingClientRect().left + 26 > innerWidth / 2;
-      const bs = document.getElementById('bs');
+      const bs = document.querySelector('.newfab');
+      if (R.classList.contains('oh') && fx(bs)) bottom = Math.max(bottom, innerHeight - bs.getBoundingClientRect().top + 12);
       if (R.classList.contains('oh') && fx(bs)) left = bs.getBoundingClientRect().left + bs.offsetWidth / 2 > innerWidth / 2;
       return { bottom, left };
     }
