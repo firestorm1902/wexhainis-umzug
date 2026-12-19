@@ -20,8 +20,8 @@
 </script>
 <meta name="format-detection" content="telephone=no" />
 <link rel="manifest" href="./manifest.webmanifest?v=2" />
-<link rel="icon" href="./favicon-32.png?v=2" sizes="32x32" type="image/png" />
-<link rel="apple-touch-icon" href="./apple-touch-icon.png?v=2" />
+<link rel="icon" href="./favicon-32.png?v=3" sizes="32x32" type="image/png" />
+<link rel="apple-touch-icon" href="./apple-touch-icon.png?v=3" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap" rel="stylesheet" />
@@ -423,7 +423,7 @@ const firebaseConfig = {
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.11.0';
+const APP_VERSION = '1.11.1';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -557,6 +557,7 @@ addEventListener('online', setNet); addEventListener('offline', setNet); setNet(
 function footRender() { $('foot').innerHTML = S.isSuper ? '<button type="button" class="fv" id="fVer" aria-label="Versionsverlauf (nur Super-Admin)">WexUmzug ' + APP_VERSION + '</button>' : 'WexUmzug ' + APP_VERSION; }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.11.1', ['Neues App-Logo: Wespe auf dem Bus.']],
   ['1.11.0', ['Nach dem Neuladen erscheint „Neu geladen“ mit grünem Haken – in allen Wex-Apps gleich.', 'Versionsverlauf: rundes X oben rechts statt Knopf unten, wie in der Strichliste.']],
   ['1.10.3', ['Haken überall im gleichen Grün. Versionsverlauf sieht aus wie in der Strichliste.']],
   ['1.10.2', ['Neue Version: Ablauf kommt jetzt aus der gemeinsamen Datei – gleich in allen Wex-Apps.']],
