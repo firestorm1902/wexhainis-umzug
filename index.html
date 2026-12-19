@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="WexUmzug" />
+<meta name="application-name" content="WexUmzug" />
+<meta name="theme-color" content="#141414" />
+<script>
+/* Hell/Dunkel: Auto (folgt dem Handy), Hell oder Dunkel – gemerkt auf diesem Gerät */
+(function () {
+  var m = 'auto'; try { m = localStorage.getItem('umzug_theme') || 'auto'; } catch (e) {}
+  var dark = m === 'dark' || (m === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  var r = document.documentElement; r.dataset.theme = dark ? 'dark' : 'light'; r.dataset.mode = m;
+})();
+</script>
+<meta name="format-detection" content="telephone=no" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="icon" href="./icon.svg" type="image/svg+xml" />
+<link rel="icon" href="./favicon-32.png" sizes="32x32" type="image/png" />
+<link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap" rel="stylesheet" />
+<title>Wexhainer Umzüge</title>
+<style>
+:root{--bg:oklch(.965 .008 90);--ink:#141414;--mu:#5c574b;--line:rgb(0 0 0 / .1);--wy:#f5c000;--wy2:#fff2bf;--card:#fff;--edge:0 0 0 0 transparent;--pen:oklch(.5 .17 27);--pet:oklch(.5 .12 150);--pet2:oklch(.94 .05 150);color-scheme:light}
+:root[data-theme=dark]{--bg:oklch(.16 .004 90);--ink:#f1ede2;--mu:#aaa392;--line:rgb(255 255 255 / .1);--card:oklch(.2 .004 90);--edge:inset 0 1px 0 rgb(255 255 255 / .06);--wy2:#3a3215;--pen:oklch(.78 .13 27);--pet:oklch(.78 .12 150);--pet2:oklch(.28 .05 150);color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;padding:0 14px calc(96px + env(safe-area-inset-bottom,0px))}
+button{font:inherit;color:inherit;cursor:pointer}
+[hidden]{display:none!important}
+.top{position:sticky;top:0;z-index:20;background:#141414;color:#fff;margin:0 -14px 14px;padding-top:env(safe-area-inset-top,0px)}
+.top-in{max-width:640px;margin:0 auto;padding:14px 16px 10px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand svg{flex:none;width:clamp(36px,10vw,44px);height:auto}
+#title{display:flex;flex-direction:column;line-height:1;margin:0;font-family:Oswald,"Arial Narrow",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+#title .t1{font-size:clamp(1.5rem,7.4vw,2rem);font-weight:700;color:#f5c000;text-transform:uppercase;letter-spacing:.01em}
+#title .t2{font-size:1.02rem;font-weight:500;color:#fff;margin-top:4px}
+.top-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.top-btns{display:flex;gap:6px}
+.hb svg{display:block;margin:auto}
+.hb{font-weight:600;font-size:.84rem;line-height:1.2;border:1.5px solid #f1ede2;background:#141414;color:#fff;border-radius:10px;padding:6px 10px;min-height:34px;min-width:36px;max-width:118px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.net{font-size:.78rem;font-weight:700;border:1.5px solid #f5c000;color:#f5c000;border-radius:999px;padding:4px 10px}
+.net::before{content:'';display:inline-block;width:.55em;height:.55em;border-radius:50%;background:#2bd45a;margin-right:.45em;vertical-align:.05em;box-shadow:0 0 0 3px rgba(43,212,90,.25)}
+.net.off{border-color:#ff7366;color:#ff7366}.net.off::before{background:#ff7366;box-shadow:none}
+.stripes{height:9px;background:repeating-linear-gradient(-45deg,#141414 0 9px,#f5c000 9px 18px)}
+main{max-width:640px;margin:0 auto}
+h2{font:700 1.6rem/1.15 Oswald,"Arial Narrow",system-ui,sans-serif;margin:4px 0 2px}
+h3{font:700 1.12rem/1.25 Oswald,"Arial Narrow",system-ui,sans-serif;margin:0}
+.lead{color:var(--mu);margin:0 0 12px;font-size:.95rem}
+.mut{color:var(--mu)}
+small{font-size:.82rem}
+.card{background:var(--card);border:2px solid var(--line);box-shadow:var(--edge);border-radius:14px;padding:14px;margin:0 0 12px}
+.card.me{border-color:var(--pet)}
+.card.offer{border-color:var(--wy)}
+.card.past{opacity:.72}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.date{font-size:.86rem;color:var(--mu)}
+.kind{font-size:.74rem;font-weight:700;color:#141414;background:var(--wy);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.kind.k-Intern{background:transparent;color:var(--mu);border:1.5px solid var(--line)}
+.meta{font-size:.88rem;color:var(--mu);margin:4px 0 0;display:flex;flex-wrap:wrap;gap:2px 12px}
+.bar{height:7px;border-radius:4px;background:var(--line);margin:8px 0 2px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px;background:var(--wy);transition:width .4s ease}
+.bar.full i{background:var(--pen)}
+.st{font-weight:700;color:var(--pet);font-size:.92rem;margin:8px 0 0}
+.st.wait{color:var(--mu)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn{font:700 1rem Oswald,system-ui,sans-serif;letter-spacing:.02em;border:2px solid transparent;border-radius:12px;padding:10px 14px;min-height:48px;background:var(--wy);color:#141414;flex:1 1 auto;text-align:center;text-decoration:none;transition:transform .12s ease,opacity .15s}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn.sec{background:transparent;color:var(--ink);border-color:var(--line);font-weight:500}
+.btn.ghost{background:transparent;color:var(--ink);border:2px dashed var(--wy);font-weight:500}
+.btn.dng{background:transparent;color:var(--pen);border-color:var(--line);font-weight:500}
+.btn.sm{min-height:40px;font-size:.88rem;padding:6px 10px;flex:0 1 auto}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,.hb:focus-visible,nav button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--wy);outline-offset:2px}
+.choose{background:var(--wy2);border-radius:12px;padding:10px;margin-top:10px}
+.choose b{display:block;margin-bottom:6px}
+.note{background:var(--wy2);border-radius:12px;padding:10px 12px;font-size:.9rem;margin-top:10px}
+.note.ok{background:var(--pet2)}
+details{margin-top:10px}
+summary{cursor:pointer;color:var(--mu);font-size:.88rem;min-height:32px;display:flex;align-items:center}
+.ppl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:.84rem;background:var(--bg)}
+.chip.of{border-color:var(--wy)}
+.chip button{border:0;background:transparent;color:var(--pen);font-size:.95rem;min-width:28px;min-height:28px;padding:0}
+label{display:block;font-size:.82rem;color:var(--mu);margin:10px 0 4px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px}
+textarea{min-height:70px;resize:vertical}
+input[type=checkbox]{width:22px;min-height:22px;height:22px;margin:0;accent-color:var(--wy);flex:none}
+.chk{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:.95rem;margin:12px 0 0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.seg{display:flex;gap:6px;margin:0 0 12px}
+.seg button{flex:1;border:1px solid var(--line);background:transparent;border-radius:10px;padding:8px 4px;min-height:40px;color:var(--mu);font-size:.88rem}
+.seg button.on{background:var(--wy2);color:var(--ink);border-color:var(--wy);font-weight:700}
+.empty{text-align:center;color:var(--mu);padding:22px 14px}
+.empty svg{display:block;margin:0 auto 8px}
+.err{background:var(--pen);color:#fff;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:.9rem}
+nav#nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:var(--card);border-top:1px solid var(--line);padding:0 max(0px,calc((100% - 640px)/2)) env(safe-area-inset-bottom,0px)}
+nav#nav button{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:transparent;color:var(--mu);font-weight:600;font-size:.72rem;padding:8px 2px 8px;min-height:60px}
+nav#nav button .ic{display:flex;align-items:center;justify-content:center;width:58px;height:30px;border-radius:15px;transition:background .2s}
+nav#nav button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav#nav button.on{color:var(--ink)}
+nav#nav button.on .ic{background:var(--wy);color:#141414}
+.badge{position:absolute;top:4px;left:calc(50% + 8px);min-width:18px;height:18px;line-height:18px;padding:0 4px;border-radius:9px;background:var(--pen);color:#fff;font-size:.66rem;font-weight:700;text-align:center;border:2px solid var(--card);box-sizing:content-box}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:20px;font-size:.92rem;z-index:40;max-width:min(92%,520px);text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+.modal .card{max-width:440px;width:100%;margin:0}
+.modal p{margin:6px 0 0}
+.skel i{display:block;height:92px;border-radius:14px;background:var(--line);margin-bottom:12px;animation:pl 1.2s ease-in-out infinite alternate}
+@keyframes pl{from{opacity:.5}to{opacity:1}}
+.view{animation:vin .22s ease-out}
+@keyframes vin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.view,.skel i{animation:none}.btn,.bar i{transition:none}}
+.foot{text-align:center;font-size:.76rem;color:var(--mu);margin-top:18px}
+.foot a{color:inherit}
+.pw{position:relative}
+.pw input{padding-right:52px}
+.pw button{position:absolute;right:4px;top:4px;bottom:4px;width:44px;border:0;background:transparent;color:var(--mu)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <svg width="44" height="44" viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="31" fill="#f5c000"/>
+        <path d="M22 14q-6-8-12-8M42 14q6-8 12-8" stroke="#141414" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <ellipse cx="32" cy="36" rx="18" ry="20" fill="#141414"/>
+        <path d="M16 30h32M15 40h34" stroke="#f5c000" stroke-width="4"/>
+        <circle cx="25" cy="28" r="5" fill="#f5c000"/><circle cx="39" cy="28" r="5" fill="#f5c000"/>
+        <circle cx="25" cy="28" r="2.2" fill="#141414"/><circle cx="39" cy="28" r="2.2" fill="#141414"/>
+        <path d="M24 48q8 5 16 0" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      </svg>
+      <h1 id="title"><span class="t1">Wexhainer</span><span class="t2">Umzüge &amp; Busplätze</span></h1>
+    </div>
+    <div class="top-side">
+      <span class="net" id="net">online</span>
+      <div class="top-btns"><button type="button" class="hb" id="themeBtn" aria-label="Hell- oder Dunkelmodus"></button><button type="button" class="hb" id="who" hidden aria-label="Mein Konto"></button></div>
+    </div>
+  </div>
+  <div class="stripes" aria-hidden="true"></div>
+</header>
+
+<main id="app"><div class="skel" role="status" aria-label="Lädt …"><i></i><i></i><i></i></div></main>
+<p class="foot" id="foot"></p>
+
+<nav id="nav" aria-label="Hauptmenü" hidden></nav>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<div class="modal" id="modal" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="mT"><h3 id="mT"></h3><p id="mX" class="mut"></p><div class="btns" id="mB"></div></div></div>
+
+<script type="module">
+/* =========================================================
+   Firebase: gleiches Projekt wie Strichliste, Stundentracker und WexSuperAdmin – gleiche Konten.
+   Der Web-API-Schlüssel darf öffentlich sein; geschützt sind die Daten durch die Firestore-Regeln
+   (Abschnitt „WexUmzug“ in firestore.rules, maßgeblich im Repo wexhainis-stundentracker).
+   ========================================================= */
+const firebaseConfig = {
+  apiKey: "AIzaSyAnNipndzNRd1jmZf_bJ0f4EqcQv5h6wBg",
+  authDomain: "wexhainis-getraenkestrichliste.firebaseapp.com",
+  projectId: "wexhainis-getraenkestrichliste",
+  storageBucket: "wexhainis-getraenkestrichliste.firebasestorage.app",
+  messagingSenderId: "561283415943",
+  appId: "1:561283415943:web:203c9735fb257aa5421d22"
+};
+const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
+
+// Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
+const APP_VERSION = '1.0.0';
+
+const KINDS = ['Umzug', 'Besuch', 'Veranstaltung', 'Intern'];
+// Narrenfahrplan Saison 2027 (aus der WexApp übernommen) – Import in der Verwaltung, Bus danach je Termin einstellen
+const SEASON = [
+  { date: '2026-11-07', title: 'Häsvorstellung Klosterbätscher' },
+  { date: '2026-11-14', title: 'Regionales Guggentreffen' },
+  { date: '2026-11-28', title: 'Narrentaufe Bäbenga Wildsäue' },
+  { date: '2027-01-03', title: 'Generalprobe Wefzg rauslassa', kind: 'Intern', time: '18:00–19:30', place: 'vor St. Coloman' },
+  { date: '2027-01-05', title: 'Wefzg rauslassa' },
+  { date: '2027-01-06', title: 'Rudo rauslassa' },
+  { date: '2027-01-08', title: 'Narrenbaumstellen Wörter Wunderfische', kind: 'Besuch', time: '17:30–21:30' },
+  { date: '2027-01-10', title: 'Brauchtumsumzug Hilpoltstein', kind: 'Umzug' }
+];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const todayISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const WD = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+const dlabel = s => { const d = new Date(s + 'T12:00:00'); return WD[d.getDay()] + ', ' + s.slice(8, 10) + '.' + s.slice(5, 7) + '.' + s.slice(0, 4); };
+const dshort = s => s.slice(8, 10) + '.' + s.slice(5, 7) + '.';
+const until = s => { const n = Math.round((new Date(s + 'T12:00:00') - new Date(todayISO() + 'T12:00:00')) / 864e5); return n === 0 ? 'heute' : n === 1 ? 'morgen' : n > 1 ? 'in ' + n + ' Tagen' : ''; };
+const ICON = {
+  list: 'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01',
+  mine: 'M9 11l3 3 8-8M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2h9',
+  swap: 'M7 7h13l-4-4M17 17H4l4 4',
+  adm: 'M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z',
+  bus: 'M5 17V6a3 3 0 013-3h8a3 3 0 013 3v11M5 17h14M5 17v2M19 17v2M5 11h14M8.5 14h.01M15.5 14h.01'
+};
+const svg = (d, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+
+let F, db, auth;
+const S = {
+  user: null, me: null, meLoaded: false, isSuper: false, view: 'list', past: false,
+  events: [], seats: [], selfs: [], cfg: {}, loaded: { ev: false, seat: false, self: false },
+  choose: null, open: {}, edit: null, users: null, busy: false, err: ''
+};
+const unsub = {};
+const stop = k => { if (unsub[k]) { try { unsub[k](); } catch (e) {} delete unsub[k]; } };
+
+/* ---------- kleine Helfer ---------- */
+let toastT;
+function toast(t) { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { e.hidden = true; }, 3800); }
+function ask(title, text, okLabel = 'OK', danger = false) {
+  return new Promise(res => {
+    $('mT').textContent = title; $('mX').textContent = text || '';
+    const b = $('mB'); b.innerHTML = '';
+    const ok = document.createElement('button'); ok.className = 'btn' + (danger ? ' dng' : ''); ok.textContent = okLabel;
+    const no = document.createElement('button'); no.className = 'btn sec'; no.textContent = 'Abbrechen';
+    const done = v => { $('modal').hidden = true; res(v); };
+    ok.onclick = () => done(true); no.onclick = () => done(false);
+    b.append(no, ok); $('modal').hidden = false; ok.focus();
+  });
+}
+const errMsg = e => e && e.code === 'permission-denied' ? 'Keine Berechtigung – evtl. ist die Anmeldung geschlossen oder der Platz schon weg.'
+  : e && e.code === 'unavailable' ? 'Keine Verbindung. Bitte später nochmal versuchen.' : (e && e.message) || 'Unbekannter Fehler';
+
+const myName = () => (S.me && S.me.name) || '';
+const active = () => S.isSuper || (S.me && S.me.pending !== true && S.me.blocked !== true && S.me.deleted !== true);
+const isAdm = () => S.isSuper || ((S.cfg.admins || []).includes(S.user && S.user.uid) && active());
+const evById = id => S.events.find(e => e.id === id);
+const seatsOf = eid => S.seats.filter(s => s.eid === eid);
+const selfsOf = eid => S.selfs.filter(s => s.eid === eid);
+const mySeat = eid => S.seats.find(s => s.eid === eid && s.uid === S.user.uid);
+const mySelf = eid => S.selfs.find(s => s.eid === eid && s.uid === S.user.uid);
+const isPast = e => e.date < todayISO();
+const sorted = list => list.slice().sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+
+/* ---------- Theme ---------- */
+const THEME_LABEL = {
+  auto: svg('M12 3a9 9 0 100 18 9 9 0 000-18zM12 3v18', 18),
+  light: svg('M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4', 18),
+  dark: svg('M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z', 18) }, THEME_NAME = { auto: 'Auto', light: 'Hell', dark: 'Dunkel' };
+function applyTheme(m) {
+  const r = document.documentElement;
+  const dark = m === 'dark' || (m === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  r.dataset.theme = dark ? 'dark' : 'light'; r.dataset.mode = m; $('themeBtn').innerHTML = THEME_LABEL[m]; $('themeBtn').setAttribute('aria-label', 'Darstellung: ' + THEME_NAME[m]); $('themeBtn').title = 'Darstellung: ' + THEME_NAME[m];
+}
+$('themeBtn').onclick = () => {
+  const order = ['auto', 'light', 'dark'], cur = document.documentElement.dataset.mode || 'auto', next = order[(order.indexOf(cur) + 1) % 3];
+  try { localStorage.setItem('umzug_theme', next); } catch (e) {}
+  applyTheme(next);
+};
+applyTheme(document.documentElement.dataset.mode || 'auto');
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(document.documentElement.dataset.mode || 'auto'));
+const setNet = () => { const on = navigator.onLine; $('net').textContent = on ? 'online' : 'offline'; $('net').classList.toggle('off', !on); };
+addEventListener('online', setNet); addEventListener('offline', setNet); setNet();
+$('foot').innerHTML = 'WexUmzug ' + APP_VERSION;
+
+/* ---------- Firebase ---------- */
+async function initFirebase() {
+  const [appM, authM, fsM] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js')]);
+  F = Object.assign({}, appM, authM, fsM);
+  const app = F.initializeApp(firebaseConfig);
+  try { db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); }
+  catch (e) { db = F.getFirestore(app); }
+  auth = F.getAuth(app);
+  F.onAuthStateChanged(auth, async u => {
+    Object.keys(unsub).forEach(stop);
+    Object.assign(S, { user: u, me: null, meLoaded: false, isSuper: false, events: [], seats: [], selfs: [], cfg: {}, loaded: { ev: false, seat: false, self: false }, users: null, choose: null, edit: null, err: '' });
+    if (!u) { render(); return; }
+    render();
+    unsub.me = F.onSnapshot(F.doc(db, 'users', u.uid), snap => { S.me = snap.exists() ? snap.data() : null; S.meLoaded = true; sync(); render(); }, e => { S.meLoaded = true; S.err = 'Profil: ' + errMsg(e); render(); });
+    // Super-Admin erkennen: supercheck/x lesen erlauben die Regeln nur Super-Admins
+    let sup = false;
+    try { await F.getDoc(F.doc(db, 'supercheck', 'x')); sup = true; } catch (e) { sup = false; }
+    if (S.user !== u) return;
+    S.isSuper = sup; sync(); render();
+  });
+}
+
+let syncKey = '';
+function sync() {
+  const key = S.user && S.meLoaded && active() ? S.user.uid : '';
+  if (key === syncKey) return;
+  ['ev', 'seat', 'self', 'cfg'].forEach(stop); syncKey = key;
+  if (!key) return;
+  const docs = snap => snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+  const fail = n => e => { S.err = n + ': ' + errMsg(e); render(); };
+  unsub.ev = F.onSnapshot(F.collection(db, 'umzuege'), s => { S.events = docs(s); S.loaded.ev = true; render(); }, fail('Termine'));
+  unsub.seat = F.onSnapshot(F.collection(db, 'umzSeat'), s => { S.seats = docs(s); S.loaded.seat = true; render(); }, fail('Busplätze'));
+  unsub.self = F.onSnapshot(F.collection(db, 'umzSelf'), s => { S.selfs = docs(s); S.loaded.self = true; render(); }, fail('Anmeldungen'));
+  unsub.cfg = F.onSnapshot(F.doc(db, 'umzcfg', 'main'), s => { S.cfg = s.exists() ? s.data() : {}; render(); }, () => {});
+}
+
+/* ---------- Aktionen: Anmelden, Abmelden, Tauschbörse ---------- */
+async function run(fn, okText) {
+  if (S.busy) return; S.busy = true; render();
+  try { await fn(); if (okText) toast(okText); }
+  catch (e) { console.warn(e); toast(e && e.userMsg ? e.userMsg : errMsg(e)); }
+  finally { S.busy = false; render(); }
+}
+const userErr = m => Object.assign(new Error(m), { userMsg: m });
+
+async function regBus(eid) {
+  const e = evById(eid); if (!e || !e.bus) throw userErr('Für diesen Termin fährt kein Bus.');
+  const uid = S.user.uid, taken = new Set(seatsOf(eid).map(s => s.n));
+  const free = []; for (let n = 1; n <= e.cap; n++) if (!taken.has(n)) free.push(n);
+  if (!free.length) throw userErr('Der Bus ist voll. Schau in die Tauschbörse.');
+  const selfRef = F.doc(db, 'umzSelf', eid + '_' + uid), busRef = F.doc(db, 'umzBus', eid + '_' + uid);
+  for (const n of free.slice(0, 6)) {
+    const seatRef = F.doc(db, 'umzSeat', eid + '_' + n);
+    const got = await F.runTransaction(db, async tx => {
+      const [seat, bus, self] = [await tx.get(seatRef), await tx.get(busRef), await tx.get(selfRef)];
+      if (bus.exists()) throw userErr('Du hast hier schon einen Busplatz.');
+      if (seat.exists()) return false;
+      tx.set(seatRef, { eid, n, uid, name: myName(), t: Date.now(), offer: false });
+      tx.set(busRef, { eid, uid, n });
+      if (self.exists()) tx.delete(selfRef);
+      return true;
+    });
+    if (got) return;
+  }
+  throw userErr('Gerade sind alle Plätze weg. Bitte nochmal versuchen.');
+}
+async function regSelf(eid) {
+  const uid = S.user.uid, b = F.writeBatch(db), s = mySeat(eid);
+  if (s) { b.delete(F.doc(db, 'umzSeat', s.id)); b.delete(F.doc(db, 'umzBus', eid + '_' + uid)); }
+  b.set(F.doc(db, 'umzSelf', eid + '_' + uid), { eid, uid, name: myName(), t: Date.now() });
+  await b.commit();
+}
+async function unreg(eid) {
+  const uid = S.user.uid, b = F.writeBatch(db), s = mySeat(eid);
+  if (s) { b.delete(F.doc(db, 'umzSeat', s.id)); b.delete(F.doc(db, 'umzBus', eid + '_' + uid)); }
+  if (mySelf(eid)) b.delete(F.doc(db, 'umzSelf', eid + '_' + uid));
+  await b.commit();
+}
+const setOffer = (sid, on) => F.updateDoc(F.doc(db, 'umzSeat', sid), { offer: on, offT: on ? Date.now() : null });
+async function takeSeat(sid) {
+  const uid = S.user.uid, seatRef = F.doc(db, 'umzSeat', sid);
+  await F.runTransaction(db, async tx => {
+    const seat = await tx.get(seatRef);
+    if (!seat.exists() || seat.data().offer !== true) throw userErr('Zu spät – der Platz ist schon weg.');
+    const d = seat.data();
+    if (d.uid === uid) throw userErr('Das ist dein eigener Platz.');
+    const busRef = F.doc(db, 'umzBus', d.eid + '_' + uid), selfRef = F.doc(db, 'umzSelf', d.eid + '_' + uid), oldRef = F.doc(db, 'umzBus', d.eid + '_' + d.uid);
+    const [bus, self, old] = [await tx.get(busRef), await tx.get(selfRef), await tx.get(oldRef)];
+    if (bus.exists()) throw userErr('Du fährst hier schon mit dem Bus.');
+    tx.update(seatRef, { uid, name: myName(), t: Date.now(), offer: false, offT: null, prev: d.uid, prevName: d.name, prevT: Date.now() });
+    tx.set(busRef, { eid: d.eid, uid, n: d.n });
+    if (old.exists()) tx.delete(oldRef);
+    if (self.exists()) tx.delete(selfRef);
+  });
+}
+
+/* ---------- Verwaltung ---------- */
+async function saveEvent(form) {
+  const g = n => form.elements[n];
+  const d = {
+    title: g('title').value.trim().slice(0, 80), date: g('date').value, time: g('time').value.trim().slice(0, 40), place: g('place').value.trim().slice(0, 80),
+    kind: g('kind').value, bus: g('bus').checked, cap: Math.max(0, Math.min(150, parseInt(g('cap').value, 10) || 0)),
+    dep: g('dep').value.trim().slice(0, 120), note: g('note').value.trim().slice(0, 500), closed: g('closed').checked
+  };
+  if (!d.title) throw userErr('Bitte einen Titel eingeben.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date)) throw userErr('Bitte ein Datum wählen.');
+  if (!d.bus) d.cap = 0;
+  if (d.bus && d.cap < 1) throw userErr('Bitte die Anzahl der Busplätze eingeben.');
+  const id = S.edit && S.edit !== 'new' ? S.edit : null;
+  if (id) {
+    const used = seatsOf(id);
+    if (used.length && (!d.bus || used.some(s => s.n > d.cap))) {
+      if (!d.bus) throw userErr('Es sind noch ' + used.length + ' Personen im Bus. Erst abmelden, dann den Bus ausschalten.');
+      throw userErr('Platz ' + Math.max(...used.map(s => s.n)) + ' ist belegt. Weniger Plätze geht erst, wenn diese Person abgemeldet ist.');
+    }
+    const old = evById(id) || {};
+    await F.setDoc(F.doc(db, 'umzuege', id), Object.assign({ by: old.by || S.user.uid, t: old.t || Date.now() }, d));
+  } else {
+    await F.addDoc(F.collection(db, 'umzuege'), Object.assign({ by: S.user.uid, t: Date.now() }, d));
+  }
+  S.edit = null;
+}
+async function delEvent(id) {
+  const e = evById(id), n = seatsOf(id).length + selfsOf(id).length;
+  if (!await ask('Termin löschen?', '„' + e.title + '“ am ' + dlabel(e.date) + (n ? ' – ' + n + ' Anmeldungen werden mit gelöscht.' : ''), 'Löschen', true)) return false;
+  const b = F.writeBatch(db);
+  seatsOf(id).forEach(s => { b.delete(F.doc(db, 'umzSeat', s.id)); b.delete(F.doc(db, 'umzBus', id + '_' + s.uid)); });
+  selfsOf(id).forEach(s => b.delete(F.doc(db, 'umzSelf', s.id)));
+  b.delete(F.doc(db, 'umzuege', id));
+  await b.commit(); return true;
+}
+async function kick(kind, id) {
+  const b = F.writeBatch(db);
+  if (kind === 'seat') { const s = S.seats.find(x => x.id === id); if (!s) return; if (!await ask('Abmelden?', s.name + ' vom Bus abmelden?', 'Abmelden', true)) return; b.delete(F.doc(db, 'umzSeat', id)); b.delete(F.doc(db, 'umzBus', s.eid + '_' + s.uid)); }
+  else { const s = S.selfs.find(x => x.id === id); if (!s) return; if (!await ask('Abmelden?', s.name + ' abmelden?', 'Abmelden', true)) return; b.delete(F.doc(db, 'umzSelf', id)); }
+  await b.commit(); toast('Abgemeldet.');
+}
+async function importSeason() {
+  const have = new Set(S.events.map(e => e.date + '|' + e.title));
+  const add = SEASON.filter(x => !have.has(x.date + '|' + x.title));
+  if (!add.length) { toast('Alle Termine sind schon da.'); return; }
+  if (!await ask('Saison 2027 übernehmen?', add.length + ' Termine aus dem Narrenfahrplan anlegen. Bus ist zunächst aus – danach je Termin einstellen.', 'Anlegen')) return;
+  const b = F.writeBatch(db);
+  add.forEach(x => b.set(F.doc(F.collection(db, 'umzuege')), { title: x.title, date: x.date, time: x.time || '', place: x.place || '', kind: x.kind || '', bus: false, cap: 0, dep: '', note: '', closed: false, by: S.user.uid, t: Date.now() }));
+  await b.commit(); toast(add.length + ' Termine angelegt.');
+}
+async function loadUsers() {
+  const snap = await F.getDocs(F.collection(db, 'users'));
+  S.users = snap.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(u => u.pending !== true && u.deleted !== true && u.name).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  render();
+}
+async function setAdmins(list) { await F.setDoc(F.doc(db, 'umzcfg', 'main'), { admins: list }, { merge: true }); }
+
+/* ---------- Anzeige ---------- */
+function render() {
+  const app = $('app'), nav = $('nav');
+  $('who').hidden = !S.user; if (S.user) $('who').textContent = myName() || S.user.email || 'Konto';
+  if (F === undefined) return;
+  if (!S.user) { nav.hidden = true; return renderLogin(app); }
+  if (!S.meLoaded) { nav.hidden = true; app.innerHTML = '<div class="skel" role="status" aria-label="Lädt …"><i></i><i></i><i></i></div>'; return; }
+  if (!active()) { nav.hidden = true; return renderGate(app); }
+  if (S.view === 'adm' && !isAdm()) S.view = 'list';
+  const offers = S.seats.filter(s => s.offer && s.uid !== S.user.uid && evById(s.eid) && !isPast(evById(s.eid)));
+  const tabs = [['list', 'Umzüge', ICON.list], ['mine', 'Meine', ICON.mine], ['swap', 'Tauschbörse', ICON.swap]].concat(isAdm() ? [['adm', 'Verwaltung', ICON.adm]] : []);
+  nav.hidden = false;
+  nav.innerHTML = tabs.map(([k, l, ic]) => `<button type="button" data-v="${k}" class="${S.view === k ? 'on' : ''}" ${S.view === k ? 'aria-current="page"' : ''}><span class="ic">${svg(ic)}</span>${l}${k === 'swap' && offers.length ? `<span class="badge">${offers.length}</span>` : ''}</button>`).join('');
+  const ready = S.loaded.ev && S.loaded.seat && S.loaded.self;
+  const err = S.err ? `<div class="err">${esc(S.err)}</div>` : '';
+  const keepFocus = document.activeElement && document.activeElement.id;
+  const html = !ready ? '<div class="skel" role="status" aria-label="Lädt …"><i></i><i></i><i></i></div>'
+    : S.view === 'list' ? viewList() : S.view === 'mine' ? viewMine() : S.view === 'swap' ? viewSwap(offers) : viewAdm();
+  const formState = S.view === 'adm' ? saveForm() : null;
+  const key = S.view;
+  app.innerHTML = `<div class="view${app.dataset.v === key ? '' : ''}">${err}${html}</div>`;
+  if (app.dataset.v === key) app.firstElementChild.style.animation = 'none';
+  app.dataset.v = key;
+  if (formState) restoreForm(formState);
+  if (keepFocus && $(keepFocus)) try { $(keepFocus).focus(); } catch (e) {}
+}
+// Formular der Verwaltung beim Neuaufbau (Live-Daten) nicht verlieren
+function saveForm() { const f = $('evForm'); if (!f) return null; const o = {}; [...f.elements].forEach(x => { if (x.name) o[x.name] = x.type === 'checkbox' ? x.checked : x.value; }); return o; }
+function restoreForm(o) { const f = $('evForm'); if (!f) return; [...f.elements].forEach(x => { if (x.name && x.name in o) { if (x.type === 'checkbox') x.checked = o[x.name]; else x.value = o[x.name]; } }); syncBusFields(); }
+
+function renderLogin(app) {
+  app.innerHTML = `<div class="view">
+    <h2>Anmelden</h2><p class="lead">Mit demselben Konto wie in der Getränke-Strichliste und im Stundentracker.</p>
+    <form class="card" id="login">
+      <label for="aMail">E-Mail</label><input id="aMail" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" required>
+      <label for="aPw">Passwort</label><div class="pw"><input id="aPw" type="password" autocomplete="current-password" required><button type="button" data-a="eye" aria-label="Passwort anzeigen">👁</button></div>
+      <div class="btns"><button class="btn" type="submit">Anmelden</button></div>
+      <div class="btns"><button class="btn sec" type="button" data-a="forgot">Passwort vergessen?</button></div>
+      <p class="mut" style="margin:12px 0 0;font-size:.85rem">Noch kein Konto? Registriere dich in der Getränke-Strichliste oder im Stundentracker. Nach der Freischaltung kannst du dich hier anmelden.</p>
+    </form></div>`;
+}
+function renderGate(app) {
+  const why = !S.me ? 'Für dein Konto gibt es noch kein Profil. Melde dich einmal in der Strichliste oder im Stundentracker an.'
+    : S.me.pending ? 'Dein Konto wartet noch auf die Freischaltung durch den Verein.' : 'Dein Konto ist gesperrt. Wende dich an den Vorstand.';
+  app.innerHTML = `<div class="view"><div class="card"><h3>Noch kein Zugang</h3><p class="mut">${esc(why)}</p><div class="btns"><button class="btn sec" data-a="logout">Abmelden</button></div></div></div>`;
+}
+
+function busLine(e) {
+  if (!e.bus) return '<span>Kein Bus – Anreise selbst</span>';
+  const n = seatsOf(e.id).length, full = n >= e.cap;
+  return `<span>Bus: ${n} von ${e.cap} Plätzen belegt${full ? ' · <b style="color:var(--pen)">voll</b>' : ''}</span>`;
+}
+function evHead(e) {
+  const u = until(e.date);
+  return `<div class="row"><span class="date">${dlabel(e.date)}${u ? ' · ' + u : ''}</span>${e.kind ? `<span class="kind k-${esc(e.kind)}">${esc(e.kind === 'Intern' ? 'Interne Veranstaltung' : e.kind)}</span>` : ''}</div>
+    <h3 style="margin-top:4px">${esc(e.title)}</h3>
+    <div class="meta">${e.time ? `<span>🕒 ${esc(e.time)}</span>` : ''}${e.place ? `<span>📍 ${esc(e.place)}</span>` : ''}${e.bus && e.dep ? `<span>🚌 ${esc(e.dep)}</span>` : ''}</div>
+    ${e.note ? `<p class="mut" style="margin:6px 0 0;font-size:.9rem;white-space:pre-line">${esc(e.note)}</p>` : ''}`;
+}
+function people(e, adm) {
+  const seats = seatsOf(e.id).sort((a, b) => a.name.localeCompare(b.name, 'de')), selfs = selfsOf(e.id).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  if (!seats.length && !selfs.length) return '';
+  const chip = (s, k) => `<span class="chip${s.offer ? ' of' : ''}">${esc(s.name)}${s.offer ? ' · gibt ab' : ''}${adm ? `<button type="button" data-a="kick" data-k="${k}" data-id="${esc(s.id)}" aria-label="${esc(s.name)} abmelden">✕</button>` : ''}</span>`;
+  return `<details ${S.open[e.id] ? 'open' : ''} data-ev="${esc(e.id)}"><summary>Wer ist dabei? (${seats.length + selfs.length})</summary>
+    ${e.bus ? `<small class="mut">Bus (${seats.length})</small><div class="ppl">${seats.map(s => chip(s, 'seat')).join('') || '<span class="mut" style="font-size:.85rem">–</span>'}</div>` : ''}
+    <small class="mut" style="display:block;margin-top:8px">Fahren selber (${selfs.length})</small><div class="ppl">${selfs.map(s => chip(s, 'self')).join('') || '<span class="mut" style="font-size:.85rem">–</span>'}</div></details>`;
+}
+function evCard(e) {
+  const seat = mySeat(e.id), self = mySelf(e.id), reg = seat || self, past = isPast(e);
+  const n = seatsOf(e.id).length, full = e.bus && n >= e.cap, offers = seatsOf(e.id).filter(s => s.offer && s.uid !== S.user.uid).length;
+  const dis = S.busy ? 'disabled' : '';
+  let act = '';
+  if (reg) {
+    act = `<p class="st">✓ Angemeldet · ${seat ? 'mit dem Bus' + (seat.offer ? ' (Platz in der Tauschbörse)' : '') : 'fahre selber'}</p>`;
+    if (!past) act += `<div class="btns">${seat && !seat.offer ? `<button type="button" class="btn sec sm" data-a="toSelf" data-id="${e.id}" ${dis}>Doch selber fahren</button>` : ''}${self && e.bus && !full && !e.closed ? `<button type="button" class="btn sec sm" data-a="toBus" data-id="${e.id}" ${dis}>Doch mit dem Bus</button>` : ''}<button type="button" class="btn dng sm" data-a="unreg" data-id="${e.id}" ${dis}>Abmelden</button></div>`;
+  } else if (past) {
+    act = '<p class="st wait">Vorbei</p>';
+  } else if (e.closed) {
+    act = '<p class="st wait">Anmeldung geschlossen</p>';
+  } else if (S.choose === e.id) {
+    act = `<div class="choose"><b>Wie kommst du hin?</b><div class="btns" style="margin-top:0">
+      ${e.bus ? `<button type="button" class="btn" data-a="bus" data-id="${e.id}" ${full ? 'disabled' : dis}>${full ? 'Bus voll' : 'Mit dem Bus'}</button>` : ''}
+      <button type="button" class="btn ${e.bus ? 'sec' : ''}" data-a="self" data-id="${e.id}" ${dis}>Ich fahre selber</button></div>
+      <div class="btns"><button type="button" class="btn sec sm" data-a="cancel">Abbrechen</button></div></div>`;
+  } else {
+    act = `<div class="btns"><button type="button" class="btn" data-a="choose" data-id="${e.id}">Anmelden</button></div>`;
+  }
+  if (!reg && !past && full && offers) act += `<div class="btns"><button type="button" class="btn ghost sm" data-a="go" data-v="swap">Bus voll – ${offers} ${offers === 1 ? 'Platz' : 'Plätze'} in der Tauschbörse</button></div>`;
+  return `<article class="card${reg ? ' me' : ''}${past ? ' past' : ''}">${evHead(e)}
+    <div class="meta">${busLine(e)}</div>${e.bus ? `<div class="bar${full ? ' full' : ''}"><i style="width:${Math.min(100, Math.round(n / Math.max(1, e.cap) * 100))}%"></i></div>` : ''}
+    ${act}${people(e, false)}</article>`;
+}
+function viewList() {
+  const all = sorted(S.events), up = all.filter(e => !isPast(e)), past = all.filter(isPast).reverse();
+  const list = S.past ? past : up;
+  return `<h2>Umzüge</h2><p class="lead">Melde dich an und sag, wie du hinkommst.</p>
+    <div class="seg" role="group" aria-label="Zeitraum"><button type="button" data-a="past" data-p="0" class="${S.past ? '' : 'on'}">Kommende (${up.length})</button><button type="button" data-a="past" data-p="1" class="${S.past ? 'on' : ''}">Vergangene (${past.length})</button></div>
+    ${list.map(evCard).join('') || `<div class="card empty">${svg(ICON.list, 34)}${S.past ? 'Keine vergangenen Termine.' : 'Noch keine Termine eingetragen.' + (isAdm() ? '<br>Lege sie unter „Verwaltung“ an.' : '')}</div>`}`;
+}
+function viewMine() {
+  const uid = S.user.uid;
+  const mine = sorted(S.events.filter(e => !isPast(e) && (mySeat(e.id) || mySelf(e.id))));
+  const lost = S.seats.filter(s => s.prev === uid && s.uid !== uid && evById(s.eid) && !isPast(evById(s.eid)) && !mySeat(s.eid) && !mySelf(s.eid));
+  const dis = S.busy ? 'disabled' : '';
+  const cards = mine.map(e => {
+    const seat = mySeat(e.id);
+    let x = `<p class="st">✓ ${seat ? 'Mit dem Bus' : 'Fahre selber'}</p>`;
+    if (seat && !seat.offer) x += `<div class="btns"><button type="button" class="btn ghost" data-a="offer" data-id="${esc(seat.id)}" ${dis}>Busplatz in der Tauschbörse freigeben</button></div>`;
+    if (seat && seat.offer) x += `<div class="note">Dein Platz ist in der Tauschbörse. Du bleibst angemeldet, bis ihn jemand übernimmt – dann bist du automatisch abgemeldet.</div><div class="btns"><button type="button" class="btn sec sm" data-a="unoffer" data-id="${esc(seat.id)}" ${dis}>Freigabe zurückziehen</button></div>`;
+    return `<article class="card me${seat && seat.offer ? ' offer' : ''}">${evHead(e)}${x}</article>`;
+  }).join('');
+  const notes = lost.map(s => `<div class="note">🚌 Dein Busplatz für <b>${esc(evById(s.eid).title)}</b> (${dshort(evById(s.eid).date)}) wurde von <b>${esc(s.name)}</b> übernommen. Du bist dafür abgemeldet.</div>`).join('');
+  return `<h2>Meine Anmeldungen</h2><p class="lead">Kannst du nicht mitfahren? Gib deinen Busplatz frei.</p>${notes ? notes + '<div style="height:12px"></div>' : ''}
+    ${cards || `<div class="card empty">${svg(ICON.mine, 34)}Noch keine Anmeldungen.<div class="btns" style="justify-content:center"><button type="button" class="btn sm" data-a="go" data-v="list">Zu den Umzügen</button></div></div>`}`;
+}
+function viewSwap(offers) {
+  const uid = S.user.uid, dis = S.busy ? 'disabled' : '';
+  const own = S.seats.filter(s => s.offer && s.uid === uid && evById(s.eid) && !isPast(evById(s.eid)));
+  const card = (s, mine) => {
+    const e = evById(s.eid), onBus = !!mySeat(s.eid);
+    return `<article class="card${mine ? ' offer' : ''}">${evHead(e)}
+      <p style="margin:8px 0 0">${mine ? '<b>Dein freigegebener Platz</b>' : `<b>${esc(s.name)}</b> gibt einen Busplatz frei`}</p>
+      ${mine ? `<div class="btns"><button type="button" class="btn sec sm" data-a="unoffer" data-id="${esc(s.id)}" ${dis}>Zurückziehen</button></div>`
+        : onBus ? '<p class="st wait">Du fährst hier schon mit dem Bus.</p>'
+        : e.closed ? '<p class="st wait">Anmeldung geschlossen</p>'
+        : `<div class="btns"><button type="button" class="btn" data-a="take" data-id="${esc(s.id)}" ${dis}>Platz übernehmen</button></div>${mySelf(s.eid) ? '<small class="mut">Deine Anmeldung „fahre selber“ wird dabei auf Bus umgestellt.</small>' : ''}`}
+    </article>`;
+  };
+  const list = sorted(offers.map(s => Object.assign({ date: evById(s.eid).date }, s)));
+  return `<h2>Tauschbörse</h2><p class="lead">Freie Busplätze von anderen – wer zuerst kommt, fährt mit.</p>
+    ${list.map(s => card(s, false)).join('') || `<div class="card empty">${svg(ICON.bus, 34)}Gerade ist kein Busplatz frei.</div>`}
+    ${own.length ? '<h3 style="margin:18px 0 8px">Von dir freigegeben</h3>' + own.map(s => card(s, true)).join('') : ''}
+    <p class="mut" style="font-size:.85rem;margin-top:14px">So funktioniert's: Wer nicht mitfahren kann, gibt seinen Platz unter „Meine“ frei und bleibt angemeldet, bis jemand übernimmt. Dann ist er automatisch abgemeldet.</p>`;
+}
+function syncBusFields() { const f = $('evForm'); if (!f) return; const on = f.elements.bus.checked; $('busFields').hidden = !on; }
+function evForm(e) {
+  const v = e || { title: '', date: '', time: '', place: '', kind: 'Umzug', bus: true, cap: 50, dep: '', note: '', closed: false };
+  return `<form class="card" id="evForm"><h3>${e ? 'Termin bearbeiten' : 'Neuer Termin'}</h3>
+    <label for="fT">Titel</label><input id="fT" name="title" maxlength="80" required value="${esc(v.title)}">
+    <div class="grid2"><div><label for="fD">Datum</label><input id="fD" name="date" type="date" required value="${esc(v.date)}"></div>
+    <div><label for="fK">Art</label><select id="fK" name="kind"><option value="">–</option>${KINDS.map(k => `<option ${v.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></div></div>
+    <div class="grid2"><div><label for="fZ">Uhrzeit</label><input id="fZ" name="time" maxlength="40" placeholder="z. B. 14:00–17:00" value="${esc(v.time)}"></div>
+    <div><label for="fO">Ort / Treffpunkt</label><input id="fO" name="place" maxlength="80" value="${esc(v.place)}"></div></div>
+    <label class="chk"><input type="checkbox" name="bus" id="fB" ${v.bus ? 'checked' : ''}>Es fährt ein Bus</label>
+    <div id="busFields" ${v.bus ? '' : 'hidden'}><div class="grid2"><div><label for="fC">Busplätze</label><input id="fC" name="cap" type="number" inputmode="numeric" min="1" max="150" value="${v.cap || 50}"></div>
+    <div><label for="fA">Abfahrt</label><input id="fA" name="dep" maxlength="120" placeholder="z. B. 12:30 am Rathaus" value="${esc(v.dep)}"></div></div></div>
+    <label for="fN">Hinweis</label><textarea id="fN" name="note" maxlength="500">${esc(v.note)}</textarea>
+    <label class="chk"><input type="checkbox" name="closed" ${v.closed ? 'checked' : ''}>Anmeldung geschlossen</label>
+    <div class="btns"><button type="button" class="btn sec" data-a="editX">Abbrechen</button><button type="submit" class="btn" ${S.busy ? 'disabled' : ''}>Speichern</button></div></form>`;
+}
+function viewAdm() {
+  if (S.edit) return `<h2>Verwaltung</h2>` + evForm(S.edit === 'new' ? null : evById(S.edit));
+  const all = sorted(S.events), up = all.filter(e => !isPast(e));
+  const rows = (S.past ? all.filter(isPast).reverse() : up).map(e => {
+    const n = seatsOf(e.id).length, m = selfsOf(e.id).length;
+    return `<article class="card">${evHead(e)}<div class="meta"><span>${e.bus ? `🚌 ${n}/${e.cap}` : 'kein Bus'}</span><span>🚗 ${m} selber</span>${e.closed ? '<span>🔒 geschlossen</span>' : ''}</div>
+      <div class="btns"><button type="button" class="btn sec sm" data-a="edit" data-id="${e.id}">Bearbeiten</button><button type="button" class="btn sec sm" data-a="close" data-id="${e.id}" data-c="${e.closed ? 0 : 1}">${e.closed ? 'Anmeldung öffnen' : 'Anmeldung schließen'}</button><button type="button" class="btn dng sm" data-a="del" data-id="${e.id}">Löschen</button></div>
+      ${people(e, true)}</article>`;
+  }).join('');
+  let sup = '';
+  if (S.isSuper) {
+    const adm = S.cfg.admins || [];
+    const name = id => { const u = (S.users || []).find(x => x.id === id); return u ? u.name : id.slice(0, 8) + '…'; };
+    sup = `<section class="card"><h3>Umzug-Admins</h3><p class="mut" style="margin:4px 0 0;font-size:.9rem">Dürfen Termine anlegen, Busplätze einstellen und Mitglieder abmelden. Nur du als Super-Admin vergibst das.</p>
+      <div class="ppl" style="margin-top:10px">${adm.map(id => `<span class="chip">${esc(name(id))}<button type="button" data-a="admDel" data-id="${esc(id)}" aria-label="Entfernen">✕</button></span>`).join('') || '<span class="mut">Noch keine.</span>'}</div>
+      ${S.users ? `<label for="admAdd">Admin hinzufügen</label><div class="btns" style="margin-top:0"><select id="admAdd" style="flex:1 1 200px"><option value="">Mitglied wählen …</option>${S.users.filter(u => !adm.includes(u.id)).map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('')}</select><button type="button" class="btn sm" data-a="admAdd">Hinzufügen</button></div>`
+        : '<div class="btns"><button type="button" class="btn sec sm" data-a="users">Mitglieder laden</button></div>'}</section>`;
+  }
+  return `<h2>Verwaltung</h2><p class="lead">Termine anlegen, Bus und Plätze einstellen, Anmeldungen verwalten.</p>
+    <div class="btns" style="margin:0 0 12px"><button type="button" class="btn" data-a="new">+ Neuer Termin</button><button type="button" class="btn sec" data-a="import">Narrenfahrplan 2027 übernehmen</button></div>
+    <div class="seg" role="group" aria-label="Zeitraum"><button type="button" data-a="past" data-p="0" class="${S.past ? '' : 'on'}">Kommende</button><button type="button" data-a="past" data-p="1" class="${S.past ? 'on' : ''}">Vergangene</button></div>
+    ${rows || '<div class="card empty">Keine Termine.</div>'}${sup}`;
+}
+
+/* ---------- Ereignisse ---------- */
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-a],[data-v]'); if (!b) return;
+  if (b.closest('nav#nav')) { S.view = b.dataset.v; S.choose = null; S.edit = null; S.past = false; render(); scrollTo({ top: 0 }); return; }
+  const a = b.dataset.a, id = b.dataset.id;
+  switch (a) {
+    case 'eye': { const i = $('aPw'); i.type = i.type === 'password' ? 'text' : 'password'; return; }
+    case 'forgot': {
+      const mail = $('aMail').value.trim(); if (!mail) { toast('Bitte zuerst die E-Mail-Adresse eingeben.'); $('aMail').focus(); return; }
+      try { await F.sendPasswordResetEmail(auth, mail); } catch (e) { if (e.code === 'auth/invalid-email') { toast('Die E-Mail-Adresse ist ungültig.'); return; } }
+      toast('Falls es das Konto gibt, kommt gleich eine E-Mail zum Zurücksetzen.'); return;
+    }
+    case 'logout': await F.signOut(auth); return;
+    case 'go': S.view = b.dataset.v; S.choose = null; render(); scrollTo({ top: 0 }); return;
+    case 'past': S.past = b.dataset.p === '1'; render(); return;
+    case 'choose': S.choose = id; render(); return;
+    case 'cancel': S.choose = null; render(); return;
+    case 'bus': S.choose = null; return run(() => regBus(id), 'Angemeldet – du fährst mit dem Bus.');
+    case 'self': S.choose = null; return run(() => regSelf(id), 'Angemeldet – du fährst selber.');
+    case 'toBus': return run(() => regBus(id), 'Geändert – du fährst mit dem Bus.');
+    case 'toSelf': if (!await ask('Selber fahren?', 'Dein Busplatz wird frei und kann sofort von jemand anderem genommen werden.', 'Ja, selber fahren')) return; return run(() => regSelf(id), 'Geändert – du fährst selber.');
+    case 'unreg': { const e = evById(id); if (!await ask('Abmelden?', '„' + e.title + '“ am ' + dlabel(e.date) + (mySeat(id) ? '. Dein Busplatz wird frei.' : ''), 'Abmelden', true)) return; return run(() => unreg(id), 'Abgemeldet.'); }
+    case 'offer': return run(() => setOffer(id, true), 'Busplatz in der Tauschbörse freigegeben.');
+    case 'unoffer': return run(() => setOffer(id, false), 'Freigabe zurückgezogen.');
+    case 'take': { const s = S.seats.find(x => x.id === id); const e = s && evById(s.eid); if (!e) return; if (!await ask('Platz übernehmen?', 'Du fährst bei „' + e.title + '“ mit dem Bus. ' + s.name + ' wird dafür abgemeldet.', 'Übernehmen')) return; return run(() => takeSeat(id), 'Platz übernommen – du fährst mit dem Bus.'); }
+    case 'new': S.edit = 'new'; render(); scrollTo({ top: 0 }); return;
+    case 'edit': S.edit = id; render(); scrollTo({ top: 0 }); return;
+    case 'editX': S.edit = null; render(); return;
+    case 'del': return run(async () => { if (await delEvent(id)) toast('Termin gelöscht.'); });
+    case 'close': { const e = evById(id); return run(() => F.updateDoc(F.doc(db, 'umzuege', id), { closed: b.dataset.c === '1' }), b.dataset.c === '1' ? 'Anmeldung geschlossen.' : 'Anmeldung geöffnet.'); }
+    case 'kick': return run(() => kick(b.dataset.k, id));
+    case 'import': return run(importSeason);
+    case 'users': return run(loadUsers);
+    case 'admAdd': { const v = $('admAdd').value; if (!v) return; return run(() => setAdmins([...(S.cfg.admins || []), v]), 'Admin hinzugefügt.'); }
+    case 'admDel': return run(() => setAdmins((S.cfg.admins || []).filter(x => x !== id)), 'Admin entfernt.');
+  }
+});
+document.addEventListener('toggle', ev => { const d = ev.target; if (d.tagName === 'DETAILS' && d.dataset.ev) S.open[d.dataset.ev] = d.open; }, true);
+document.addEventListener('change', ev => { if (ev.target.name === 'bus') syncBusFields(); });
+document.addEventListener('submit', async ev => {
+  ev.preventDefault();
+  if (ev.target.id === 'login') {
+    const mail = $('aMail').value.trim(), pw = $('aPw').value;
+    try { await F.signInWithEmailAndPassword(auth, mail, pw); }
+    catch (e) { toast(['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-email'].includes(e.code) ? 'E-Mail oder Passwort stimmt nicht.' : e.code === 'auth/too-many-requests' ? 'Zu viele Versuche. Bitte kurz warten.' : errMsg(e)); }
+  }
+  if (ev.target.id === 'evForm') { const f = ev.target; run(() => saveEvent(f), 'Gespeichert.'); }
+});
+$('who').onclick = async () => { if (await ask('Abmelden?', 'Angemeldet als ' + (myName() || '') + ' (' + (S.user.email || '') + ')', 'Abmelden')) F.signOut(auth); };
+
+initFirebase().then(render).catch(e => { $('app').innerHTML = '<div class="err">Firebase konnte nicht geladen werden. Bitte Verbindung prüfen und neu laden.</div>'; console.error(e); });
+
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+</script>
+</body>
+</html>
