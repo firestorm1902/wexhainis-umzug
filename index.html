@@ -195,6 +195,24 @@ html.oh .admv{padding-bottom:70px}
 .pw{position:relative}
 .pw input{padding-right:52px}
 .pw button{position:absolute;right:4px;top:4px;bottom:4px;width:44px;border:0;background:transparent;color:var(--mu)}
+/* Plus-Menü */
+.pm{position:relative;margin:0 0 12px;z-index:20}
+.pmb{display:inline-flex;align-items:center;justify-content:center;gap:10px;flex:none;width:auto}
+.pmx{position:relative;width:16px;height:16px;flex:none;transition:transform .4s cubic-bezier(.34,1.56,.64,1)}
+.pmx::before,.pmx::after{content:"";position:absolute;left:0;top:50%;width:16px;height:2.5px;margin-top:-1.25px;border-radius:2px;background:currentColor}
+.pmx::after{transform:rotate(90deg)}
+.pm.open .pmx{transform:rotate(135deg)}
+.pml{position:absolute;left:0;top:100%;padding-top:8px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;visibility:hidden;transition:visibility 0s .25s}
+.pm.open .pml{visibility:visible;transition:none}
+.pml .btn{flex:none;width:auto;white-space:nowrap;background:var(--card,#fff);border-color:var(--line);box-shadow:0 10px 28px rgb(0 0 0 / .22),0 0 0 1px rgb(0 0 0 / .04);opacity:0;transform:translateY(-10px) scale(.94);transform-origin:20px 0;transition:opacity .16s,transform .32s cubic-bezier(.34,1.56,.64,1)}
+.pm.open .pml .btn{opacity:1;transform:none}
+.pm.open .pml .btn:nth-child(2){transition-delay:.05s}
+html.oh .pml{position:fixed;left:auto;right:14px;top:auto;bottom:calc(76px + 64px + env(safe-area-inset-bottom,0px));flex-direction:column-reverse;align-items:flex-end;padding:0}
+html.ohl .pml{right:auto;left:14px;align-items:flex-start}
+html.oh .pml .btn{transform:translateY(10px) scale(.94);transform-origin:right bottom}
+html.oh .pm.open .pml .btn{transform:none}
+html.fx-off .pmx,html.fx-off .pml .btn{transition:none}
+@media (prefers-reduced-motion:reduce){.pmx,.pml .btn{transition:opacity .15s}.pml .btn{transform:none}}
 </style>
 </head>
 <body>
@@ -401,7 +419,7 @@ const firebaseConfig = {
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.7.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -540,6 +558,7 @@ async function initFirebase() {
   try { db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); }
   catch (e) { db = F.getFirestore(app); }
   auth = F.getAuth(app);
+  if (window.wexHook) wexHook(F, db);   // WexBase: Ladekreis/Haken bei Speichern & Co.
   F.onAuthStateChanged(auth, async u => {
     Object.keys(unsub).forEach(stop);
     Object.assign(S, { user: u, me: null, meLoaded: false, isSuper: false, events: [], seats: [], selfs: [], cfg: {}, loaded: { ev: false, seat: false, self: false }, users: null, choose: null, edit: null, err: '' });
@@ -785,7 +804,7 @@ function evCard(e) {
     act = '<p class="st wait">Anmeldung geschlossen</p>';
   } else if (S.choose === e.id) {
     act = `<div class="choose"><b>Wie kommst du hin?</b><div class="btns" style="margin-top:0">
-      ${e.bus ? `<button type="button" class="btn" data-a="bus" data-id="${e.id}" ${full ? 'disabled' : dis}>${full ? 'Bus voll' : 'Mit dem Bus'}</button>` : ''}
+      ${e.bus ? `<button type="button" class="btn" data-a="bus" data-id="${e.id}" ${full ? 'disabled data-why="Der Bus ist voll. In der Tauschbörse siehst du, ob jemand seinen Platz abgibt."' : dis}>${full ? 'Bus voll' : 'Mit dem Bus'}</button>` : ''}
       <button type="button" class="btn ${e.bus ? 'sec' : ''}" data-a="self" data-id="${e.id}" ${dis}>Ich fahre selber</button></div>
       <div class="btns"><button type="button" class="btn sec sm" data-a="cancel">Abbrechen</button></div></div>`;
   } else {
@@ -849,13 +868,22 @@ function evForm(e) {
     <div><label for="fK">Art</label><select id="fK" name="kind"><option value="">–</option>${KINDS.map(k => `<option ${v.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></div></div>
     <div class="grid2"><div><label for="fZ">Uhrzeit</label><input id="fZ" name="time" maxlength="40" placeholder="z. B. 14:00–17:00" value="${esc(v.time)}"></div>
     <div><label for="fO">Ort / Treffpunkt</label><input id="fO" name="place" maxlength="80" value="${esc(v.place)}"></div></div>
-    <label class="chk"><input type="checkbox" name="bus" id="fB" ${v.bus ? 'checked' : ''}>Es fährt ein Bus</label>
+    <label class="chk"><input type="checkbox" class="wsw" name="bus" id="fB" ${v.bus ? 'checked' : ''}>Es fährt ein Bus</label>
     <div id="busFields" ${v.bus ? '' : 'hidden'}><div class="grid2"><div><label for="fC">Busplätze</label><input id="fC" name="cap" type="number" inputmode="numeric" min="1" max="150" value="${v.cap || 50}"></div>
     <div><label for="fA">Abfahrt</label><input id="fA" name="dep" maxlength="120" placeholder="z. B. 12:30 am Rathaus" value="${esc(v.dep)}"></div></div></div>
     <label for="fN">Hinweis</label><textarea id="fN" name="note" maxlength="500">${esc(v.note)}</textarea>
-    <label class="chk"><input type="checkbox" name="closed" ${v.closed ? 'checked' : ''}>Anmeldung geschlossen</label>
+    <label class="chk"><input type="checkbox" class="wsw" name="closed" ${v.closed ? 'checked' : ''}>Anmeldung geschlossen</label>
     <div class="btns"><button type="button" class="btn sec" data-a="editX">Abbrechen</button><button type="submit" class="btn" ${S.busy ? 'disabled' : ''}>Speichern</button></div></form>`;
 }
+/* Plus-Menü (Verwaltung): Plus dreht sich zum X, die Optionen fächern auf; Esc oder Tippen daneben schließt */
+function pmSet(on) {
+  const m = $('pm'); if (!m) return;
+  m.classList.toggle('open', on); m.querySelector('.pmb').setAttribute('aria-expanded', on ? 'true' : 'false');
+  m.querySelectorAll('.pml .btn').forEach(b => { b.tabIndex = on ? 0 : -1; });
+  if (on) { hap(10); const f = m.querySelector('.pml .btn'); if (f) setTimeout(() => f.focus({ preventScroll: true }), 60); }
+}
+document.addEventListener('click', e => { const m = $('pm'); if (m && m.classList.contains('open') && !m.contains(e.target)) pmSet(false); }, true);
+document.addEventListener('keydown', e => { const m = $('pm'); if (e.key === 'Escape' && m && m.classList.contains('open')) { pmSet(false); m.querySelector('.pmb').focus(); } });
 function viewAdm() {
   if (S.edit) return `<h2>Verwaltung</h2>` + evForm(S.edit === 'new' ? null : evById(S.edit));
   const all = sorted(S.events), up = all.filter(e => !isPast(e));
@@ -875,7 +903,8 @@ function viewAdm() {
         : '<div class="btns"><button type="button" class="btn sec sm" data-a="users">Mitglieder laden</button></div>'}</section>`;
   }
   return `<div class="admv"></div><h2>Verwaltung</h2><p class="lead">Termine anlegen, Bus und Plätze einstellen, Anmeldungen verwalten.</p>
-    <div class="btns" style="margin:0 0 12px"><button type="button" class="btn newfab" data-a="new">+ Neuer Termin</button><button type="button" class="btn sec" data-a="import">Narrenfahrplan importieren (.ics)</button></div>
+    <div class="pm" id="pm"><button type="button" class="btn newfab pmb" data-a="pm" data-nobusy aria-expanded="false" aria-controls="pmL"><span class="pmx" aria-hidden="true"></span>Termine hinzufügen</button>
+      <div class="pml" id="pmL" role="menu" aria-label="Termine hinzufügen"><button type="button" role="menuitem" class="btn sec" data-a="new" tabindex="-1">📅 Neuer Termin</button><button type="button" role="menuitem" class="btn sec" data-a="import" tabindex="-1">📥 Narrenfahrplan importieren (.ics)</button></div></div>
     <div class="seg" role="group" aria-label="Zeitraum"><button type="button" data-a="past" data-p="0" class="${S.past ? '' : 'on'}">Kommende</button><button type="button" data-a="past" data-p="1" class="${S.past ? 'on' : ''}">Vergangene</button></div>
     ${rows || '<div class="card empty">Keine Termine.</div>'}${sup}`;
 }
@@ -905,13 +934,14 @@ document.addEventListener('click', async ev => {
     case 'offer': return run(() => setOffer(id, true), 'Busplatz in der Tauschbörse freigegeben.', b);
     case 'unoffer': return run(() => setOffer(id, false), 'Freigabe zurückgezogen.');
     case 'take': { const s = S.seats.find(x => x.id === id); const e = s && evById(s.eid); if (!e) return; if (!await ask('Platz übernehmen?', 'Du fährst bei „' + e.title + '“ mit dem Bus. ' + s.name + ' wird dafür abgemeldet.', 'Übernehmen')) return; return run(() => takeSeat(id), 'Platz übernommen – du fährst mit dem Bus.', b); }
-    case 'new': S.edit = 'new'; render(); scrollTo({ top: 0 }); return;
+    case 'pm': pmSet(!$('pm').classList.contains('open')); return;
+    case 'new': pmSet(false); S.edit = 'new'; render(); scrollTo({ top: 0 }); return;
     case 'edit': S.edit = id; render(); scrollTo({ top: 0 }); return;
     case 'editX': S.edit = null; render(); return;
     case 'del': return run(async () => { if (await delEvent(id)) toast('Termin gelöscht.'); });
     case 'close': { const e = evById(id); return run(() => F.updateDoc(F.doc(db, 'umzuege', id), { closed: b.dataset.c === '1' }), b.dataset.c === '1' ? 'Anmeldung geschlossen.' : 'Anmeldung geöffnet.'); }
     case 'kick': return run(() => kick(b.dataset.k, id));
-    case 'import': $('icsIn').value = ''; $('icsIn').click(); return;
+    case 'import': pmSet(false); $('icsIn').value = ''; $('icsIn').click(); return;
     case 'users': return run(loadUsers);
     case 'admAdd': { const v = $('admAdd').value; if (!v) return; return run(() => setAdmins([...(S.cfg.admins || []), v]), 'Admin hinzugefügt.'); }
     case 'admDel': return run(() => setAdmins((S.cfg.admins || []).filter(x => x !== id)), 'Admin entfernt.');
@@ -942,8 +972,8 @@ $('who').onclick = () => {
     <b class="lbl">Effekte</b><small>Normal: alle Animationen. Dezent: nur Haken, Zahlen und Überblenden. Aus: keine Animationen. Gilt für alle Wex-Apps auf diesem Handy.</small>
     <div class="seg2" role="group" aria-label="Effekte">${[['normal', 'Normal'], ['dezent', 'Dezent'], ['aus', 'Aus']].map(([k, l]) => `<button type="button" data-fx="${k}" class="${fx === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <b class="lbl">Ansicht</b><small>Gilt für alle Wex-Apps auf diesem Handy.</small>
-    <label class="vrow"><input type="checkbox" id="vmA11y" ${vmOn('a11y') ? 'checked' : ''}><span><b>Barrierefreie Ansicht</b><small>Größere Schrift und Knöpfe, stärkere Kontraste und Rahmen, deutlich sichtbare Auswahl, keine Animationen.</small></span></label>
-    <label class="vrow"><input type="checkbox" id="vmSimple" ${vmOn('simple') ? 'checked' : ''}><span><b>Einfache Ansicht</b><small>Nur das Wichtigste: Termine, anmelden, Tauschbörse. Erklärtexte, Teilnehmerlisten und Vergangene sind ausgeblendet.</small></span></label>
+    <label class="vrow"><input type="checkbox" class="wsw" id="vmA11y" ${vmOn('a11y') ? 'checked' : ''}><span><b>Barrierefreie Ansicht</b><small>Größere Schrift und Knöpfe, stärkere Kontraste und Rahmen, deutlich sichtbare Auswahl, keine Animationen.</small></span></label>
+    <label class="vrow"><input type="checkbox" class="wsw" id="vmSimple" ${vmOn('simple') ? 'checked' : ''}><span><b>Einfache Ansicht</b><small>Nur das Wichtigste: Termine, anmelden, Tauschbörse. Erklärtexte, Teilnehmerlisten und Vergangene sind ausgeblendet.</small></span></label>
     <b class="lbl">Einhandmodus</b><small>Inhalt rutscht in Daumenreichweite, Dialoge und „Neuer Termin“ sitzen unten an der gewählten Seite. Schwebender Knopf: tippen = an/aus, halten = Bildschirm absenken, in die Tonne ziehen = ausblenden.</small>
     <div class="seg2" role="group" aria-label="Einhandmodus">${[['', 'Aus'], ['right', 'Rechts'], ['left', 'Links']].map(([k, l]) => `<button type="button" data-h="${k}" class="${handMode() === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="btns" style="margin-top:16px"><button type="button" class="btn sec" id="acX">Schließen</button><button type="button" class="btn dng" id="acOut">Abmelden</button></div></div>`;
