@@ -115,6 +115,7 @@ nav#nav{isolation:isolate}
 .modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}
 .modal .card{max-width:440px;width:100%;margin:0;background:var(--dlg);border:2px solid var(--ink);border-top:6px solid var(--wy);border-radius:18px;padding:20px 18px 16px;box-shadow:var(--edge),0 18px 50px rgba(0,0,0,.5)}
 .modal h3{font-size:1.3rem;margin:0 0 6px}
+.modal .card{position:relative}
 .modal .card{max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain}
 html.oh .modal .card{max-height:calc(100dvh - 110px)}
 .modal .btns .btn{flex:1 1 0;min-width:0}
@@ -422,7 +423,7 @@ const firebaseConfig = {
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.10.3';
+const APP_VERSION = '1.11.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -556,6 +557,7 @@ addEventListener('online', setNet); addEventListener('offline', setNet); setNet(
 function footRender() { $('foot').innerHTML = S.isSuper ? '<button type="button" class="fv" id="fVer" aria-label="Versionsverlauf (nur Super-Admin)">WexUmzug ' + APP_VERSION + '</button>' : 'WexUmzug ' + APP_VERSION; }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.11.0', ['Nach dem Neuladen erscheint „Neu geladen“ mit grünem Haken – in allen Wex-Apps gleich.', 'Versionsverlauf: rundes X oben rechts statt Knopf unten, wie in der Strichliste.']],
   ['1.10.3', ['Haken überall im gleichen Grün. Versionsverlauf sieht aus wie in der Strichliste.']],
   ['1.10.2', ['Neue Version: Ablauf kommt jetzt aus der gemeinsamen Datei – gleich in allen Wex-Apps.']],
   ['1.10.1', ['Login-Intro endet so schnell wie in den anderen Apps.', 'Abmelden fragt nach (gedrückt halten) – wie in der Strichliste.']],
@@ -579,7 +581,7 @@ function showChangelog() {
   if (!S.isSuper) return;
   $('mT').textContent = '🕘 Versionsverlauf'; $('mX').textContent = '';
   $('mB').innerHTML = '<div style="flex:1 1 100%">' + (window.wexChangelogHTML ? wexChangelogHTML(CHANGELOG.map(x => ({ v: x[0], i: x[1] })), APP_VERSION) : '') +
-    '<div class="btns" style="margin-top:14px"><button type="button" class="btn sec" id="acX">Schließen</button></div></div>';
+    '<button type="button" class="wcl-x" id="acX" aria-label="Schließen">×</button></div>';   // rundes X oben rechts wie in der Strichliste
   $('acX').onclick = () => { $('modal').hidden = true; };
   $('modal').hidden = false;
 }
