@@ -148,6 +148,7 @@ nav#nav button.on .ic{background:var(--wy);color:#141414}
 <p class="foot" id="foot"></p>
 
 <nav id="nav" aria-label="Hauptmenü" hidden></nav>
+<input type="file" id="icsIn" accept=".ics,text/calendar" hidden aria-hidden="true">
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <div class="modal" id="modal" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="mT"><h3 id="mT"></h3><p id="mX" class="mut"></p><div class="btns" id="mB"></div></div></div>
 
@@ -168,20 +169,41 @@ const firebaseConfig = {
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.0.1';
+const APP_VERSION = '1.1.0';
 
-const KINDS = ['Umzug', 'Besuch', 'Veranstaltung', 'Intern'];
-// Narrenfahrplan Saison 2027 (aus der WexApp übernommen) – Import in der Verwaltung, Bus danach je Termin einstellen
-const SEASON = [
-  { date: '2026-11-07', title: 'Häsvorstellung Klosterbätscher' },
-  { date: '2026-11-14', title: 'Regionales Guggentreffen' },
-  { date: '2026-11-28', title: 'Narrentaufe Bäbenga Wildsäue' },
-  { date: '2027-01-03', title: 'Generalprobe Wefzg rauslassa', kind: 'Intern', time: '18:00–19:30', place: 'vor St. Coloman' },
-  { date: '2027-01-05', title: 'Wefzg rauslassa' },
-  { date: '2027-01-06', title: 'Rudo rauslassa' },
-  { date: '2027-01-08', title: 'Narrenbaumstellen Wörter Wunderfische', kind: 'Besuch', time: '17:30–21:30' },
-  { date: '2027-01-10', title: 'Brauchtumsumzug Hilpoltstein', kind: 'Umzug' }
-];
+const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
+
+/* Narrenfahrplan als Kalenderdatei (.ics, Export der WexApp) einlesen.
+   Beschreibung: Titel \n Art \n\n „Bus fährt“ / „Bus fährt nicht“ \n Beginn/Ende bzw. Abfahrt Parkplatz/Umzugsort */
+function parseIcs(txt) {
+  const lines = String(txt).replace(/\r\n/g, '\n').replace(/\n[ \t]/g, '').split('\n');
+  const un = v => v.replace(/\\n/gi, '\n').replace(/\\([,;\\])/g, '$1');
+  const out = []; let ev = null;
+  for (const ln of lines) {
+    if (ln === 'BEGIN:VEVENT') { ev = {}; continue; }
+    if (ln === 'END:VEVENT') { if (ev) out.push(ev); ev = null; continue; }
+    if (!ev) continue;
+    const k = ln.indexOf(':'); if (k < 0) continue;
+    const key = ln.slice(0, k).split(';')[0], val = ln.slice(k + 1);
+    if (key === 'SUMMARY') ev.sum = un(val).trim();
+    else if (key === 'DESCRIPTION') ev.desc = un(val);
+    else if (key === 'DTSTART') ev.start = val.trim();
+  }
+  const hm = v => { const m = /(\d{1,2}:\d{2})/.exec(v || ''); return m ? m[1] : ''; };
+  return out.filter(e => e.sum && /^\d{8}/.test(e.start || '')).map(e => {
+    const d = (e.desc || '').split('\n').map(x => x.trim());
+    const get = re => { const l = d.find(x => re.test(x)); return l ? hm(l.slice(l.indexOf(':') + 1)) : ''; };
+    let kind = d[1] && d[1] !== e.sum ? d[1] : (d[0] && d[0] !== e.sum ? d[0] : '');
+    if (/^interne? veranstaltung$/i.test(kind) || kind === 'Intern') kind = 'Intern';
+    kind = KINDS.find(x => x.toLowerCase() === kind.toLowerCase()) || kind.slice(0, 30);
+    const bus = d.some(x => /^bus fährt$/i.test(x));
+    const beg = get(/^beginn:/i), end = get(/^ende:/i), abP = get(/^abfahrt parkplatz/i), abU = get(/^abfahrt umzugsort/i);
+    const parkName = (d.find(x => /^abfahrt parkplatz/i.test(x)) || '').replace(/^abfahrt\s+/i, '').replace(/:.*$/, '').trim();
+    const dep = bus ? [abP ? abP + ' Uhr ab ' + (parkName || 'Parkplatz') : '', abU ? 'Rückfahrt ' + abU + ' Uhr' : ''].filter(Boolean).join(' · ') : '';
+    return { date: e.start.slice(0, 4) + '-' + e.start.slice(4, 6) + '-' + e.start.slice(6, 8), title: e.sum.slice(0, 80), kind, bus,
+      time: beg ? beg + (end ? '–' + end : '') + ' Uhr' : '', dep: dep.slice(0, 120) };
+  });
+}
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -211,15 +233,27 @@ const stop = k => { if (unsub[k]) { try { unsub[k](); } catch (e) {} delete unsu
 /* ---------- kleine Helfer ---------- */
 let toastT;
 function toast(t) { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { e.hidden = true; }, 3800); }
-function ask(title, text, okLabel = 'OK', danger = false) {
+function ask(title, text, okLabel = 'OK', danger = false, num = null) {
   return new Promise(res => {
     $('mT').textContent = title; $('mX').textContent = text || '';
     const b = $('mB'); b.innerHTML = '';
+    let inp = null;
+    if (num) {
+      const w = document.createElement('div'); w.style.cssText = 'flex:1 1 100%';
+      w.innerHTML = `<label for="mNum">${esc(num.label)}</label><input id="mNum" type="number" inputmode="numeric" min="${num.min}" max="${num.max}" required>`;
+      b.append(w); inp = w.querySelector('input');
+    }
     const ok = document.createElement('button'); ok.className = 'btn' + (danger ? ' dng' : ''); ok.textContent = okLabel;
     const no = document.createElement('button'); no.className = 'btn sec'; no.textContent = 'Abbrechen';
     const done = v => { $('modal').hidden = true; res(v); };
-    ok.onclick = () => done(true); no.onclick = () => done(false);
-    b.append(no, ok); $('modal').hidden = false; ok.focus();
+    ok.onclick = () => {
+      if (!inp) return done(true);
+      const v = parseInt(inp.value, 10);
+      if (!(v >= num.min && v <= num.max)) { toast('Bitte eine Zahl von ' + num.min + ' bis ' + num.max + ' eingeben.'); inp.focus(); return; }
+      done(v);
+    };
+    no.onclick = () => done(inp ? null : false);
+    b.append(no, ok); $('modal').hidden = false; (inp || ok).focus();
   });
 }
 const errMsg = e => e && e.code === 'permission-denied' ? 'Keine Berechtigung – evtl. ist die Anmeldung geschlossen oder der Platz schon weg.'
@@ -394,14 +428,32 @@ async function kick(kind, id) {
   else { const s = S.selfs.find(x => x.id === id); if (!s) return; if (!await ask('Abmelden?', s.name + ' abmelden?', 'Abmelden', true)) return; b.delete(F.doc(db, 'umzSelf', id)); }
   await b.commit(); toast('Abgemeldet.');
 }
-async function importSeason() {
-  const have = new Set(S.events.map(e => e.date + '|' + e.title));
-  const add = SEASON.filter(x => !have.has(x.date + '|' + x.title));
-  if (!add.length) { toast('Alle Termine sind schon da.'); return; }
-  if (!await ask('Saison 2027 übernehmen?', add.length + ' Termine aus dem Narrenfahrplan anlegen. Bus ist zunächst aus – danach je Termin einstellen.', 'Anlegen')) return;
+async function importIcs(file) {
+  const list = parseIcs(await file.text());
+  if (!list.length) throw userErr('In der Datei wurden keine Termine gefunden.');
+  const key = x => x.date + '|' + x.title.toLowerCase();
+  const have = new Map(S.events.map(e => [key(e), e]));
+  const add = list.filter(x => !have.has(key(x)));
+  // schon vorhandene Termine: nur leere Felder ergänzen, Bus nur einschalten (nie aus)
+  const upd = list.filter(x => have.has(key(x))).map(x => {
+    const e = have.get(key(x)), ch = {};
+    if (!e.time && x.time) ch.time = x.time;
+    if (!e.kind && x.kind) ch.kind = x.kind;
+    if (!e.dep && x.dep) ch.dep = x.dep;
+    if (!e.bus && x.bus) ch.bus = true;
+    return Object.keys(ch).length ? { e, ch } : null;
+  }).filter(Boolean);
+  const needCap = add.some(x => x.bus) || upd.some(u => u.ch.bus);
+  if (!add.length && !upd.length) { toast('Alle ' + list.length + ' Termine sind schon da.'); return; }
+  const text = (add.length ? add.length + ' neue Termine anlegen' : '') + (add.length && upd.length ? ', ' : '') + (upd.length ? upd.length + ' vorhandene ergänzen' : '') + '.'
+    + (needCap ? ' Wie viele Busplätze hat der Bus?' : '');
+  const cap = await ask('Narrenfahrplan übernehmen?', text, 'Übernehmen', false, needCap ? { min: 1, max: 150, label: 'Busplätze' } : null);
+  if (cap === false || cap === null) return;
+  const n = needCap ? cap : 0;
   const b = F.writeBatch(db);
-  add.forEach(x => b.set(F.doc(F.collection(db, 'umzuege')), { title: x.title, date: x.date, time: x.time || '', place: x.place || '', kind: x.kind || '', bus: false, cap: 0, dep: '', note: '', closed: false, by: S.user.uid, t: Date.now() }));
-  await b.commit(); toast(add.length + ' Termine angelegt.');
+  add.forEach(x => b.set(F.doc(F.collection(db, 'umzuege')), { title: x.title, date: x.date, time: x.time, place: '', kind: x.kind, bus: x.bus, cap: x.bus ? n : 0, dep: x.dep, note: '', closed: false, by: S.user.uid, t: Date.now() }));
+  upd.forEach(({ e, ch }) => { if (ch.bus) ch.cap = Math.max(n, e.cap || 0); b.update(F.doc(db, 'umzuege', e.id), ch); });
+  await b.commit(); toast((add.length ? add.length + ' Termine angelegt' : '') + (add.length && upd.length ? ', ' : '') + (upd.length ? upd.length + ' ergänzt' : '') + '.');
 }
 async function loadUsers() {
   const snap = await F.getDocs(F.collection(db, 'users'));
@@ -579,7 +631,7 @@ function viewAdm() {
         : '<div class="btns"><button type="button" class="btn sec sm" data-a="users">Mitglieder laden</button></div>'}</section>`;
   }
   return `<h2>Verwaltung</h2><p class="lead">Termine anlegen, Bus und Plätze einstellen, Anmeldungen verwalten.</p>
-    <div class="btns" style="margin:0 0 12px"><button type="button" class="btn" data-a="new">+ Neuer Termin</button><button type="button" class="btn sec" data-a="import">Narrenfahrplan 2027 übernehmen</button></div>
+    <div class="btns" style="margin:0 0 12px"><button type="button" class="btn" data-a="new">+ Neuer Termin</button><button type="button" class="btn sec" data-a="import">Narrenfahrplan importieren (.ics)</button></div>
     <div class="seg" role="group" aria-label="Zeitraum"><button type="button" data-a="past" data-p="0" class="${S.past ? '' : 'on'}">Kommende</button><button type="button" data-a="past" data-p="1" class="${S.past ? 'on' : ''}">Vergangene</button></div>
     ${rows || '<div class="card empty">Keine Termine.</div>'}${sup}`;
 }
@@ -615,14 +667,14 @@ document.addEventListener('click', async ev => {
     case 'del': return run(async () => { if (await delEvent(id)) toast('Termin gelöscht.'); });
     case 'close': { const e = evById(id); return run(() => F.updateDoc(F.doc(db, 'umzuege', id), { closed: b.dataset.c === '1' }), b.dataset.c === '1' ? 'Anmeldung geschlossen.' : 'Anmeldung geöffnet.'); }
     case 'kick': return run(() => kick(b.dataset.k, id));
-    case 'import': return run(importSeason);
+    case 'import': $('icsIn').value = ''; $('icsIn').click(); return;
     case 'users': return run(loadUsers);
     case 'admAdd': { const v = $('admAdd').value; if (!v) return; return run(() => setAdmins([...(S.cfg.admins || []), v]), 'Admin hinzugefügt.'); }
     case 'admDel': return run(() => setAdmins((S.cfg.admins || []).filter(x => x !== id)), 'Admin entfernt.');
   }
 });
 document.addEventListener('toggle', ev => { const d = ev.target; if (d.tagName === 'DETAILS' && d.dataset.ev) S.open[d.dataset.ev] = d.open; }, true);
-document.addEventListener('change', ev => { if (ev.target.name === 'bus') syncBusFields(); });
+document.addEventListener('change', ev => { if (ev.target.name === 'bus') syncBusFields(); if (ev.target.id === 'icsIn' && ev.target.files[0]) { const f = ev.target.files[0]; run(() => importIcs(f)); } });
 document.addEventListener('submit', async ev => {
   ev.preventDefault();
   if (ev.target.id === 'login') {
