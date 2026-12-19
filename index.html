@@ -422,7 +422,7 @@ const firebaseConfig = {
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.10.2';
+const APP_VERSION = '1.10.3';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -556,6 +556,7 @@ addEventListener('online', setNet); addEventListener('offline', setNet); setNet(
 function footRender() { $('foot').innerHTML = S.isSuper ? '<button type="button" class="fv" id="fVer" aria-label="Versionsverlauf (nur Super-Admin)">WexUmzug ' + APP_VERSION + '</button>' : 'WexUmzug ' + APP_VERSION; }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.10.3', ['Haken überall im gleichen Grün. Versionsverlauf sieht aus wie in der Strichliste.']],
   ['1.10.2', ['Neue Version: Ablauf kommt jetzt aus der gemeinsamen Datei – gleich in allen Wex-Apps.']],
   ['1.10.1', ['Login-Intro endet so schnell wie in den anderen Apps.', 'Abmelden fragt nach (gedrückt halten) – wie in der Strichliste.']],
   ['1.10.0', ['Neue Version lädt von selbst: Die App schaut alle 5 Minuten und beim Zurückkehren nach Updates und lädt neu, sobald gerade niemand etwas eingibt.']],
@@ -576,8 +577,8 @@ const CHANGELOG = [
 ];
 function showChangelog() {
   if (!S.isSuper) return;
-  $('mT').textContent = 'Versionsverlauf'; $('mX').textContent = 'WexUmzug ' + APP_VERSION + ' · nur für dich als Super-Admin sichtbar';
-  $('mB').innerHTML = '<div style="flex:1 1 100%">' + CHANGELOG.map((v, i) => '<details class="chg"' + (i < 2 ? ' open' : '') + '><summary><b>v' + v[0] + '</b>' + (v[0] === APP_VERSION ? ' <span class="kind">aktuell</span>' : '') + '</summary><ul>' + v[1].map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></details>').join('') +
+  $('mT').textContent = '🕘 Versionsverlauf'; $('mX').textContent = '';
+  $('mB').innerHTML = '<div style="flex:1 1 100%">' + (window.wexChangelogHTML ? wexChangelogHTML(CHANGELOG.map(x => ({ v: x[0], i: x[1] })), APP_VERSION) : '') +
     '<div class="btns" style="margin-top:14px"><button type="button" class="btn sec" id="acX">Schließen</button></div></div>';
   $('acX').onclick = () => { $('modal').hidden = true; };
   $('modal').hidden = false;
