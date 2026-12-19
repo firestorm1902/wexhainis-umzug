@@ -192,6 +192,8 @@ html.oh .admv{padding-bottom:70px}
 .acct b.lbl{display:block;margin-top:14px;font-size:.9rem}
 .foot{text-align:center;font-size:.76rem;color:var(--mu);margin-top:18px}
 .foot a{color:inherit}
+.fv{border:0;background:none;color:inherit;font:inherit;text-decoration:underline dotted;cursor:pointer;padding:6px 10px}
+.chg{border-top:1px solid var(--line);padding:6px 0}.chg summary{cursor:pointer;padding:4px 0}.chg ul{margin:4px 0 6px;padding-left:20px;font-size:.9rem}
 .pw{position:relative}
 .pw input{padding-right:52px}
 .pw button{position:absolute;right:4px;top:4px;bottom:4px;width:44px;border:0;background:transparent;color:var(--mu)}
@@ -419,7 +421,7 @@ const firebaseConfig = {
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.7.1';
+const APP_VERSION = '1.8.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -548,7 +550,32 @@ applyTheme(document.documentElement.dataset.mode || 'auto');
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(document.documentElement.dataset.mode || 'auto'));
 const setNet = () => { const on = navigator.onLine; $('net').textContent = on ? 'online' : 'offline'; $('net').classList.toggle('off', !on); };
 addEventListener('online', setNet); addEventListener('offline', setNet); setNet();
-$('foot').innerHTML = 'WexUmzug ' + APP_VERSION;
+function footRender() { $('foot').innerHTML = S.isSuper ? '<button type="button" class="fv" id="fVer" aria-label="Versionsverlauf (nur Super-Admin)">WexUmzug ' + APP_VERSION + '</button>' : 'WexUmzug ' + APP_VERSION; }
+/* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
+const CHANGELOG = [
+  ['1.8.0', ['Versionsverlauf für den Super-Admin (Tippen auf die Versionsnummer unten).', 'WexUmzug erscheint in der Admin-App unter „Versionen & Update erzwingen“: welche Version wer nutzt, Update an alle erzwingen.']],
+  ['1.7.1', ['Die gelbe Tab-Markierung gleitet vom aktuellen Tab zum neuen statt immer von ganz links.']],
+  ['1.7.0', ['Knöpfe: Ladekreis und Haken beim Speichern, Wackeln bei Fehlern, „Kopiert“, gesperrte Knöpfe sagen, warum. Federnde Schalter.', 'Verwaltung: Plus-Menü mit „Neuer Termin“ und „Narrenfahrplan importieren“.']],
+  ['1.6.0', ['Technik: Hilfsfunktionen und gemeinsames Design kommen aus der gemeinsamen Datei aller Wexhainer-Apps.']],
+  ['1.5.0', ['Technik: Animationen, Gesten, Icons und Login-Intro kommen aus der gemeinsamen Datei aller Wexhainer-Apps.']],
+  ['1.4.0', ['Wischgesten auf Zeilen: abmelden, Busplatz freigeben, Platz übernehmen.']],
+  ['1.3.0', ['Einhandmodus, barrierefreie und einfache Ansicht wie in den anderen Wex-Apps.']],
+  ['1.2.0', ['Design und Verhalten wie die anderen Wex-Apps.']],
+  ['1.1.1', ['Logo oben links entfernt.']],
+  ['1.1.0', ['Narrenfahrplan als .ics importieren (Art, Zeiten, Bus, Abfahrt). Neue Arten Nachtumzug und Tanzauftritt.']],
+  ['1.0.1', ['Neues App-Logo.']],
+  ['1.0.0', ['Erste Version: Umzüge anmelden, Bus oder selber fahren, Tauschbörse für Busplätze, Verwaltung.']]
+];
+function showChangelog() {
+  if (!S.isSuper) return;
+  $('mT').textContent = 'Versionsverlauf'; $('mX').textContent = 'WexUmzug ' + APP_VERSION + ' · nur für dich als Super-Admin sichtbar';
+  $('mB').innerHTML = '<div style="flex:1 1 100%">' + CHANGELOG.map((v, i) => '<details class="chg"' + (i < 2 ? ' open' : '') + '><summary><b>v' + v[0] + '</b>' + (v[0] === APP_VERSION ? ' <span class="kind">aktuell</span>' : '') + '</summary><ul>' + v[1].map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></details>').join('') +
+    '<div class="btns" style="margin-top:14px"><button type="button" class="btn sec" id="acX">Schließen</button></div></div>';
+  $('acX').onclick = () => { $('modal').hidden = true; };
+  $('modal').hidden = false;
+}
+document.addEventListener('click', e => { if (e.target.closest('#fVer')) showChangelog(); });
+footRender();
 
 /* ---------- Firebase ---------- */
 async function initFirebase() {
@@ -562,14 +589,14 @@ async function initFirebase() {
   F.onAuthStateChanged(auth, async u => {
     Object.keys(unsub).forEach(stop);
     Object.assign(S, { user: u, me: null, meLoaded: false, isSuper: false, events: [], seats: [], selfs: [], cfg: {}, loaded: { ev: false, seat: false, self: false }, users: null, choose: null, edit: null, err: '' });
-    if (!u) { render(); return; }
+    footRender(); if (!u) { render(); return; }
     render();
     unsub.me = F.onSnapshot(F.doc(db, 'users', u.uid), snap => { S.me = snap.exists() ? snap.data() : null; S.meLoaded = true; sync(); render(); }, e => { S.meLoaded = true; S.err = 'Profil: ' + errMsg(e); render(); });
     // Super-Admin erkennen: supercheck/x lesen erlauben die Regeln nur Super-Admins
     let sup = false;
     try { await F.getDoc(F.doc(db, 'supercheck', 'x')); sup = true; } catch (e) { sup = false; }
     if (S.user !== u) return;
-    S.isSuper = sup; sync(); render();
+    S.isSuper = sup; footRender(); sync(); render();
   });
 }
 
@@ -577,7 +604,7 @@ let syncKey = '';
 function sync() {
   const key = S.user && S.meLoaded && active() ? S.user.uid : '';
   if (key === syncKey) return;
-  ['ev', 'seat', 'self', 'cfg'].forEach(stop); syncKey = key;
+  ['ev', 'seat', 'self', 'cfg', 'app'].forEach(stop); syncKey = key;
   if (!key) return;
   const docs = snap => snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
   const fail = n => e => { S.err = n + ': ' + errMsg(e); render(); };
@@ -585,7 +612,27 @@ function sync() {
   unsub.seat = F.onSnapshot(F.collection(db, 'umzSeat'), s => { S.seats = docs(s); S.loaded.seat = true; render(); }, fail('Busplätze'));
   unsub.self = F.onSnapshot(F.collection(db, 'umzSelf'), s => { S.selfs = docs(s); S.loaded.self = true; render(); }, fail('Anmeldungen'));
   unsub.cfg = F.onSnapshot(F.doc(db, 'umzcfg', 'main'), s => { S.cfg = s.exists() ? s.data() : {}; render(); }, () => {});
+  // „Update erzwingen“ aus der Admin-App (config/umzapp.force): beim ersten Lesen nur merken, bei späterer Änderung neu laden
+  let forceSeen = null;
+  unsub.app = F.onSnapshot(F.doc(db, 'config', 'umzapp'), s => {
+    const v = (s.exists() && +s.data().force) || 0;
+    if (forceSeen === null || v <= forceSeen) { forceSeen = v; return; }
+    forceSeen = v; toast('Neue Version wird geladen …');
+    const go = () => { if (document.querySelector('.modal:not([hidden]) input:focus, textarea:focus') ) return setTimeout(go, 4000); softReload(); };
+    (navigator.serviceWorker ? navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {}) : Promise.resolve()).finally(() => setTimeout(go, 1500));
+  }, () => {});
+  seenLast = 0; seenPing();
 }
+/* „Zuletzt online“ + genutzte Version für die Admin-App: jedes Mitglied schreibt nur umzseen/{eigene uid} (Uhrzeit vom Server) */
+let seenLast = 0;
+function seenPing(off) {
+  if (!S.user || !syncKey || !db) return;
+  const now = Date.now(); if (!off && now - seenLast < 110000) return; seenLast = now;
+  F.setDoc(F.doc(db, 'umzseen', S.user.uid), { open: F.serverTimestamp(), on: !off && !document.hidden, v: APP_VERSION }, { merge: true }).catch(e => console.warn('Online-Status', e));
+}
+setInterval(() => { if (!document.hidden) seenPing(); }, 120000);
+document.addEventListener('visibilitychange', () => { seenLast = 0; seenPing(document.hidden); });
+addEventListener('pagehide', () => seenPing(true));
 
 /* ---------- Aktionen: Anmelden, Abmelden, Tauschbörse ---------- */
 async function run(fn, okText, btn) {
