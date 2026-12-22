@@ -459,7 +459,7 @@ const firebaseConfig = {
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.17.0';
+const APP_VERSION = '1.17.1';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -616,6 +616,7 @@ addEventListener('online', setNet); addEventListener('offline', setNet); setNet(
 function footRender() { $('foot').innerHTML = S.isSuper ? '<button type="button" class="fv" id="fVer" aria-label="Versionsverlauf (nur Super-Admin)">WexUmzug ' + APP_VERSION + '</button>' : 'WexUmzug ' + APP_VERSION; }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.17.1', ['Gemeinsame Bausteine werden immer frisch geladen – Korrekturen wie gegen nicht angezeigte Bereiche wirken sofort statt erst nach bis zu 10 Minuten.']],
   ['1.17.0', ['Intro (Maske mit Trommelschlag) jetzt auch beim Öffnen der App, wenn man schon angemeldet ist – einmal pro Start, nicht nach Updates und nicht in WexApps eingebettet.']],
   ['1.16.1', ['Neuer Reiter „Konto“ (wie in Strichliste und Stundentracker); der Name oben öffnet ihn ebenfalls.', 'Verwaltung: Namen der Umzug-Admins werden automatisch geladen.', 'Hell/Dunkel-Wechsel aus einer anderen App ohne Animation (behebt Absturz in WexApps).']],
   ['1.16.0', ['PC-Ansicht: ab 1100 px Breite Menü als Seitenleiste links, Termine in zwei Spalten, größerer Kalender.']],
