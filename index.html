@@ -465,7 +465,7 @@ const firebaseConfig = {
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.20.0';
+const APP_VERSION = '1.21.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -584,7 +584,7 @@ const sorted = list => list.slice().sort((a, b) => (a.date + (a.time || '')).loc
 const initials = n => { const p = String(n || '?').trim().split(/\s+/); return ((p[0] || '?')[0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase(); };
 let avImg = null, avFor = '';
 function whoRender() {
-  const w = $('who'); w.hidden = !S.user; if (!S.user) return;
+  const w = $('who'); w.hidden = !S.user || wexOneAcct(); if (!S.user) return;
   if (avFor !== S.user.uid && db) { avFor = S.user.uid; avImg = null; const uid = S.user.uid; F.getDoc(F.doc(db, 'avatars', uid)).then(x => { if (S.user && S.user.uid === uid && x.exists() && x.data().img) { avImg = x.data().img; whoRender(); } }).catch(() => {}); }
   const nm = myName(), ok = !!(S.me && nm);
   const html = (ok ? '<span class="av" aria-hidden="true">' + (avImg ? '<img src="' + esc(avImg) + '" alt="">' : esc(initials(nm))) + '</span><span>' + esc(nm) + ' · ' + (S.isSuper ? 'Super-Admin' : (S.cfg && isAdm()) ? 'Umzug-Admin' : 'Mitglied') + ' ▾</span>' : '<span>' + esc(S.user.email || 'Konto') + ' ▾</span>');
@@ -623,6 +623,7 @@ let FB_UI = null;   // Kontakt & Feedback (WexBase)
 function footRender() { if (db && F && window.wexContact) { FB_UI = FB_UI || wexContact({ app: 'WexUmzug', ver: APP_VERSION, F, db, user: () => S.user, name: () => myName() }); FB_UI.sync(); } $('foot').innerHTML = S.isSuper ? '<button type="button" class="fv" id="fVer" aria-label="Versionsverlauf (nur Super-Admin)">WexUmzug ' + APP_VERSION + '</button>' : 'WexUmzug ' + APP_VERSION; }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.21.0', ['In WexApps gibt es nur noch eine Kontoverwaltung auf der Startseite. Hier heißt der Reiter dort „Mehr“ und enthält das Kalender-Abo.']],
   ['1.20.0', ['Weiterleitung zu WexApps: Wen der Super-Admin dafür einstellt, der landet beim Öffnen automatisch in WexApps – dort ist diese App gleich offen.']],
   ['1.19.0', ['Neu unten auf jeder Seite: „Kontakt & Feedback“ – Frage, Fehler oder Idee schicken und die Antwort lesen.', 'Automatisches Backup jede Nacht (Server).']],
   ['1.18.6', ['Kalender-Abo am Handy: Die Google-Kalender-App kann keine Links abonnieren. Der Knopf zeigt jetzt, wie du es einmal am PC (oder in Chrome) einrichtest.']],
@@ -883,7 +884,7 @@ function render() {
   if (!active()) { nav.hidden = true; return renderGate(app); }
   if (S.view === 'adm' && !isAdm()) S.view = 'home';
   const offers = S.seats.filter(s => s.offer && s.uid !== S.user.uid && evById(s.eid) && !isPast(evById(s.eid)));
-  const tabs = [['home', 'Übersicht', ICON.home], ['list', 'Termine', ICON.list], ['mine', 'Meine', ICON.mine], ['swap', 'Tauschbörse', ICON.swap]].concat(isAdm() ? [['adm', 'Verwaltung', ICON.adm]] : []).concat([['konto', 'Konto', ICON.konto]]);
+  const tabs = [['home', 'Übersicht', ICON.home], ['list', 'Termine', ICON.list], ['mine', 'Meine', ICON.mine], ['swap', 'Tauschbörse', ICON.swap]].concat(isAdm() ? [['adm', 'Verwaltung', ICON.adm]] : []).concat([['konto', wexOneAcct() ? 'Mehr' : 'Konto', ICON.konto]]);
   nav.hidden = false;
   const navHtml = tabs.map(([k, l, ic]) => `<button type="button" data-v="${k}" class="${S.view === k ? 'on' : ''}" ${S.view === k ? 'aria-current="page"' : ''}><span class="ic">${svg(ic)}</span>${l}${k === 'swap' && offers.length ? `<span class="badge">${offers.length}</span>` : ''}</button>`).join('');
   if (nav.dataset.h !== navHtml) { const pill = document.getElementById('navpill'); nav.dataset.h = navHtml; nav.innerHTML = navHtml; if (pill) nav.prepend(pill); navPill(); }   // Markierung behalten, sonst startet sie immer links
@@ -892,7 +893,7 @@ function render() {
   const err = S.err ? `<div class="err">${esc(S.err)}</div>` : '';
   const keepFocus = document.activeElement && document.activeElement.id;
   const html = !ready ? '<div class="skel" role="status" aria-label="Lädt …"><i></i><i></i><i></i></div>'
-    : S.view === 'home' ? viewHome() : S.view === 'list' ? (S.lmode === 'cal' ? viewCal() : viewList()) : S.view === 'mine' ? viewMine() : S.view === 'swap' ? viewSwap(offers) : S.view === 'konto' ? '<h2>Mein Konto</h2><div id="acctV"></div>' + aboCard() : viewAdm();
+    : S.view === 'home' ? viewHome() : S.view === 'list' ? (S.lmode === 'cal' ? viewCal() : viewList()) : S.view === 'mine' ? viewMine() : S.view === 'swap' ? viewSwap(offers) : S.view === 'konto' ? (wexOneAcct() ? '<h2>Mehr</h2>' + wexAcctCard() : '<h2>Mein Konto</h2><div id="acctV"></div>') + aboCard() : viewAdm();
   const formState = S.view === 'adm' ? saveForm() : null;
   const key = S.view;
   /* 1.12.0: Aufgeklapptes und Scrollposition beim Neuzeichnen behalten (WexBase wexKeepUI) */
@@ -1260,6 +1261,7 @@ function welcomeAnim() {
 }
 // Konto: Name, Darstellung, Effekte (gilt für alle Wex-Apps auf diesem Handy), Abmelden
 /* Mein Konto: als Reiter „Konto“ (wie Strichliste/Stundentracker) und als Dialog über den Namen oben */
+addEventListener('wexav', e => { const d = e.detail || {}; if (!S.user || d.uid !== S.user.uid) return; avImg = (d.v && d.v.img) || null; whoRender(); });   // neues Profilbild aus WexApps
 $('who').onclick = () => { S.view = 'konto'; S.choose = null; S.edit = null; render(); scrollTo({ top: 0 }); };
 function acctFill(b, inView) {
   const m = document.documentElement.dataset.mode || 'auto', fx = fxMode();
