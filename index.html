@@ -244,6 +244,14 @@ html.fx-off .pmx,html.fx-off .pml .btn{transition:none}
 .cd i{display:flex;gap:2px;height:5px}.cd em{width:5px;height:5px;border-radius:50%;background:var(--pen)}.cd.me em{background:var(--ok,#2bb24c)}.cd.sel em{background:#141414}
 article.flash{animation:evFlash 1.6s ease}@keyframes evFlash{0%,40%{box-shadow:0 0 0 3px var(--wy)}100%{box-shadow:none}}
 @media (prefers-reduced-motion:reduce){article.flash{animation:none;outline:3px solid var(--wy)}}
+/* PC-Ansicht (html.wexpc aus core/wex-base.js) */
+html.wexpc body{padding-bottom:24px}
+html.wexpc #app .view{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-items:start}
+html.wexpc #app .view > :not(article){grid-column:1/-1}
+html.wexpc[data-view=home] #app .view,html.wexpc[data-view=adm] #app .view{display:block}
+html.wexpc .cal{max-width:720px}
+html.wexpc .toast{bottom:24px}
+html.wexpc:has(#login){--wexW:520px}
 </style>
 </head>
 <body>
@@ -258,10 +266,10 @@ article.flash{animation:evFlash 1.6s ease}@keyframes evFlash{0%,40%{box-shadow:0
   <div class="stripes" aria-hidden="true"></div>
 </header>
 
-<main id="app"><div class="skel" role="status" aria-label="Lädt …"><i></i><i></i><i></i></div></main>
+<main id="app" data-wexmain><div class="skel" role="status" aria-label="Lädt …"><i></i><i></i><i></i></div></main>
 <p class="foot" id="foot"></p>
 
-<nav id="nav" aria-label="Hauptmenü" hidden></nav>
+<nav id="nav" data-wexnav aria-label="Hauptmenü" hidden></nav>
 <input type="file" id="icsIn" accept=".ics,text/calendar" hidden aria-hidden="true">
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <div class="modal" id="modal" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="mT"><h3 id="mT"></h3><p id="mX" class="mut"></p><div class="btns" id="mB"></div></div></div>
@@ -449,7 +457,7 @@ const firebaseConfig = {
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.15.0';
+const APP_VERSION = '1.16.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -605,6 +613,7 @@ addEventListener('online', setNet); addEventListener('offline', setNet); setNet(
 function footRender() { $('foot').innerHTML = S.isSuper ? '<button type="button" class="fv" id="fVer" aria-label="Versionsverlauf (nur Super-Admin)">WexUmzug ' + APP_VERSION + '</button>' : 'WexUmzug ' + APP_VERSION; }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.16.0', ['PC-Ansicht: ab 1100 px Breite Menü als Seitenleiste links, Termine in zwei Spalten, größerer Kalender.']],
   ['1.15.0', ['Beim Öffnen blitzt die Anmeldung nicht mehr kurz auf, solange der Anmeldestand noch geladen wird.', 'Neue Startseite „Übersicht“: Termine der nächsten 7, 14 oder 30 Tage (einstellbar) mit deinem Anmeldestand; Tippen öffnet den Termin.', 'Kalender: unter „Termine“ zwischen Liste und Monatskalender wechseln; Tage mit Terminen sind markiert, deine Anmeldungen grün.', 'Hilfe ergänzt.']],
   ['1.14.1', ['Hell/Dunkel: bisherige Einstellung wird einmalig für alle Wex-Apps übernommen.']],
   ['1.14.0', ['Kopfzeile wie in Strichliste und Stundentracker: Hilfe-Knopf „?“, Online-Anzeige neben den Knöpfen, Konto-Knopf mit Profilbild/Initialen und „Name · Rolle“.', 'Hell/Dunkel gilt jetzt für alle Wex-Apps gemeinsam.']],
