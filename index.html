@@ -252,6 +252,7 @@ html.wexpc[data-view=home] #app .view,html.wexpc[data-view=adm] #app .view{displ
 html.wexpc .cal{max-width:720px}
 html.wexpc .toast{bottom:24px}
 html.wexpc:has(#login){--wexW:520px}
+.acard{display:flex;gap:14px;align-items:center;margin:0 0 14px}.acard>span:last-child{display:flex;flex-direction:column;gap:3px;min-width:0}.acard b{font-size:1.1rem}
 </style>
 </head>
 <body>
@@ -287,6 +288,7 @@ function themeSwap(cur, next, set) {
   try { red = matchMedia('(prefers-reduced-motion: reduce)').matches || fxMode() === 'aus'; } catch (e) {}
   if (!cur || cur === next || red || !document.body) { set(); return; }
   var x = thX == null ? innerWidth - 40 : thX, y = thY == null ? 40 : thY;
+  if (window.__thQuiet || document.hidden) { set(); return; }   // Wechsel aus einer anderen App bzw. Rahmen im Hintergrund: ohne Animation (mehrere gleichzeitige Übergänge brachten Chrome auf Android zum Absturz)
   if (document.startViewTransition && fxMode() === 'normal') {
     try {
       var t = document.startViewTransition(set);
@@ -457,7 +459,7 @@ const firebaseConfig = {
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.16.0';
+const APP_VERSION = '1.16.1';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -503,6 +505,7 @@ const until = s => { const n = Math.round((new Date(s + 'T12:00:00') - new Date(
 const ICON = {
   home: 'M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10',
   cal: 'M4 6h16v14H4zM4 10h16M9 3v4M15 3v4',
+  konto: 'M20 21a8 8 0 10-16 0M12 13a4 4 0 100-8 4 4 0 000 8z',
   list: 'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01',
   mine: 'M9 11l3 3 8-8M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2h9',
   swap: 'M7 7h13l-4-4M17 17H4l4 4',
@@ -606,13 +609,14 @@ $('themeBtn').onclick = () => {
 };
 applyTheme(document.documentElement.dataset.mode || 'auto');
 // Hell/Dunkel gilt für alle Wex-Apps (wex_theme): Änderung in einer anderen App/einem anderen Tab übernehmen
-addEventListener('storage', e => { if (e.key === 'wex_theme') applyTheme(e.newValue || 'auto'); });
+addEventListener('storage', e => { window.__thQuiet = true; try { if (e.key === 'wex_theme') applyTheme(e.newValue || 'auto'); } finally { window.__thQuiet = false; } });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(document.documentElement.dataset.mode || 'auto'));
 const setNet = () => { const on = navigator.onLine; $('net').textContent = on ? 'online' : 'offline'; $('net').classList.toggle('off', !on); };
 addEventListener('online', setNet); addEventListener('offline', setNet); setNet();
 function footRender() { $('foot').innerHTML = S.isSuper ? '<button type="button" class="fv" id="fVer" aria-label="Versionsverlauf (nur Super-Admin)">WexUmzug ' + APP_VERSION + '</button>' : 'WexUmzug ' + APP_VERSION; }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.16.1', ['Neuer Reiter „Konto“ (wie in Strichliste und Stundentracker); der Name oben öffnet ihn ebenfalls.', 'Verwaltung: Namen der Umzug-Admins werden automatisch geladen.', 'Hell/Dunkel-Wechsel aus einer anderen App ohne Animation (behebt Absturz in WexApps).']],
   ['1.16.0', ['PC-Ansicht: ab 1100 px Breite Menü als Seitenleiste links, Termine in zwei Spalten, größerer Kalender.']],
   ['1.15.0', ['Beim Öffnen blitzt die Anmeldung nicht mehr kurz auf, solange der Anmeldestand noch geladen wird.', 'Neue Startseite „Übersicht“: Termine der nächsten 7, 14 oder 30 Tage (einstellbar) mit deinem Anmeldestand; Tippen öffnet den Termin.', 'Kalender: unter „Termine“ zwischen Liste und Monatskalender wechseln; Tage mit Terminen sind markiert, deine Anmeldungen grün.', 'Hilfe ergänzt.']],
   ['1.14.1', ['Hell/Dunkel: bisherige Einstellung wird einmalig für alle Wex-Apps übernommen.']],
@@ -859,7 +863,7 @@ function render() {
   if (!active()) { nav.hidden = true; return renderGate(app); }
   if (S.view === 'adm' && !isAdm()) S.view = 'home';
   const offers = S.seats.filter(s => s.offer && s.uid !== S.user.uid && evById(s.eid) && !isPast(evById(s.eid)));
-  const tabs = [['home', 'Übersicht', ICON.home], ['list', 'Termine', ICON.list], ['mine', 'Meine', ICON.mine], ['swap', 'Tauschbörse', ICON.swap]].concat(isAdm() ? [['adm', 'Verwaltung', ICON.adm]] : []);
+  const tabs = [['home', 'Übersicht', ICON.home], ['list', 'Termine', ICON.list], ['mine', 'Meine', ICON.mine], ['swap', 'Tauschbörse', ICON.swap]].concat(isAdm() ? [['adm', 'Verwaltung', ICON.adm]] : []).concat([['konto', 'Konto', ICON.konto]]);
   nav.hidden = false;
   const navHtml = tabs.map(([k, l, ic]) => `<button type="button" data-v="${k}" class="${S.view === k ? 'on' : ''}" ${S.view === k ? 'aria-current="page"' : ''}><span class="ic">${svg(ic)}</span>${l}${k === 'swap' && offers.length ? `<span class="badge">${offers.length}</span>` : ''}</button>`).join('');
   if (nav.dataset.h !== navHtml) { const pill = document.getElementById('navpill'); nav.dataset.h = navHtml; nav.innerHTML = navHtml; if (pill) nav.prepend(pill); navPill(); }   // Markierung behalten, sonst startet sie immer links
@@ -868,12 +872,13 @@ function render() {
   const err = S.err ? `<div class="err">${esc(S.err)}</div>` : '';
   const keepFocus = document.activeElement && document.activeElement.id;
   const html = !ready ? '<div class="skel" role="status" aria-label="Lädt …"><i></i><i></i><i></i></div>'
-    : S.view === 'home' ? viewHome() : S.view === 'list' ? (S.lmode === 'cal' ? viewCal() : viewList()) : S.view === 'mine' ? viewMine() : S.view === 'swap' ? viewSwap(offers) : viewAdm();
+    : S.view === 'home' ? viewHome() : S.view === 'list' ? (S.lmode === 'cal' ? viewCal() : viewList()) : S.view === 'mine' ? viewMine() : S.view === 'swap' ? viewSwap(offers) : S.view === 'konto' ? '<h2>Mein Konto</h2><div id="acctV"></div>' : viewAdm();
   const formState = S.view === 'adm' ? saveForm() : null;
   const key = S.view;
   /* 1.12.0: Aufgeklapptes und Scrollposition beim Neuzeichnen behalten (WexBase wexKeepUI) */
   const draw = () => { app.innerHTML = `<div class="view">${err}${html}</div>`; app.dataset.v = key; if (formState) restoreForm(formState); };
   if (window.wexKeepUI) wexKeepUI(app, draw, key); else draw();
+  if (S.view === 'konto' && ready && $('acctV') && !$('acctV').firstChild) acctFill($('acctV'), true);
   if (keepFocus && $(keepFocus)) try { $(keepFocus).focus(); } catch (e) {}
 }
 // Formular der Verwaltung beim Neuaufbau (Live-Daten) nicht verlieren
@@ -1073,12 +1078,13 @@ function viewAdm() {
   }).join('');
   let sup = '';
   if (S.isSuper) {
+    if (!S.users && !S.usersLoading) { S.usersLoading = true; loadUsers().catch(e => { S.err = 'Mitglieder: ' + errMsg(e); render(); }).finally(() => { S.usersLoading = false; }); }
     const adm = S.cfg.admins || [];
-    const name = id => { const u = (S.users || []).find(x => x.id === id); return u ? u.name : id.slice(0, 8) + '…'; };
+    const name = id => { const u = (S.users || []).find(x => x.id === id); return u ? u.name : S.users ? 'Unbekannt (' + id.slice(0, 6) + '…)' : 'Lädt …'; };
     sup = `<section class="card"><h3>Umzug-Admins</h3><p class="mut" style="margin:4px 0 0;font-size:.9rem">Dürfen Termine anlegen, Busplätze einstellen und Mitglieder abmelden. Nur du als Super-Admin vergibst das.</p>
       <div class="ppl" style="margin-top:10px">${adm.map(id => `<span class="chip">${esc(name(id))}<button type="button" data-a="admDel" data-id="${esc(id)}" aria-label="Entfernen">✕</button></span>`).join('') || '<span class="mut">Noch keine.</span>'}</div>
       ${S.users ? `<label for="admAdd">Admin hinzufügen</label><div class="btns" style="margin-top:0"><select id="admAdd" style="flex:1 1 200px"><option value="">Mitglied wählen …</option>${S.users.filter(u => u.umz === true && !adm.includes(u.id)).map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('')}</select><button type="button" class="btn sm" data-a="admAdd">Hinzufügen</button></div>`
-        : '<div class="btns"><button type="button" class="btn sec sm" data-a="users">Mitglieder laden</button></div>'}</section>`;
+        : '<p class="mut" style="font-size:.9rem">Mitglieder werden geladen …</p>'}</section>`;
   }
   return `<div class="admv"></div><h2>Verwaltung</h2><p class="lead">Termine anlegen, Bus und Plätze einstellen, Anmeldungen verwalten.</p>
     <div class="pm" id="pm"><button type="button" class="btn newfab pmb" data-a="pm" data-nobusy aria-expanded="false" aria-controls="pmL"><span class="pmx" aria-hidden="true"></span>Termine hinzufügen</button>
@@ -1148,10 +1154,12 @@ function welcomeAnim() {
   try { if (window.wexIntro) wexIntro.play({ name: () => myName(), ready: () => S.meLoaded, load: () => F.getDoc(F.doc(db, 'config', 'intro')).then(x => x.exists() ? x.data() : null) }); } catch (e) {}
 }
 // Konto: Name, Darstellung, Effekte (gilt für alle Wex-Apps auf diesem Handy), Abmelden
-$('who').onclick = () => {
+/* Mein Konto: als Reiter „Konto“ (wie Strichliste/Stundentracker) und als Dialog über den Namen oben */
+$('who').onclick = () => { S.view = 'konto'; S.choose = null; S.edit = null; render(); scrollTo({ top: 0 }); };
+function acctFill(b, inView) {
   const m = document.documentElement.dataset.mode || 'auto', fx = fxMode();
-  $('mT').textContent = myName() || 'Mein Konto'; $('mX').textContent = S.user.email || '';
-  const b = $('mB'); b.innerHTML = `<div class="acct" style="flex:1 1 100%">
+  const nm = myName(), role = S.isSuper ? 'Super-Admin' : isAdm() ? 'Umzug-Admin' : 'Mitglied';
+  b.innerHTML = `<div class="acct" style="flex:1 1 100%">${inView ? `<div class="card acard"><span class="av" style="--s:52px" aria-hidden="true">${avImg ? '<img src="' + esc(avImg) + '" alt="">' : esc(initials(nm))}</span><span><b>${esc(nm || 'Konto')}</b><small class="mut">${esc(role)} · ${esc(S.user.email || '')}</small><small class="mut">Profilbild, Name und Passwort änderst du in der Strichliste oder im Stundentracker (gilt für alle Apps).</small></span></div>` : ''}
     <b class="lbl">Darstellung</b><div class="seg2" role="group" aria-label="Darstellung">${['auto', 'light', 'dark'].map(k => `<button type="button" data-th="${k}" class="${m === k ? 'on' : ''}">${THEME_NAME[k]}</button>`).join('')}</div>
     <b class="lbl">Effekte</b><small>Normal: alle Animationen. Dezent: nur Haken, Zahlen und Überblenden. Aus: keine Animationen. Gilt für alle Wex-Apps auf diesem Handy.</small>
     <div class="seg2" role="group" aria-label="Effekte">${[['normal', 'Normal'], ['dezent', 'Dezent'], ['aus', 'Aus']].map(([k, l]) => `<button type="button" data-fx="${k}" class="${fx === k ? 'on' : ''}">${l}</button>`).join('')}</div>
@@ -1160,15 +1168,14 @@ $('who').onclick = () => {
     <label class="vrow"><input type="checkbox" class="wsw" id="vmSimple" ${vmOn('simple') ? 'checked' : ''}><span><b>Einfache Ansicht</b><small>Nur das Wichtigste: Termine, anmelden, Tauschbörse. Erklärtexte, Teilnehmerlisten und Vergangene sind ausgeblendet.</small></span></label>
     <b class="lbl">Einhandmodus</b><small>Inhalt rutscht in Daumenreichweite, Dialoge und „Neuer Termin“ sitzen unten an der gewählten Seite. Schwebender Knopf: tippen = an/aus, halten = Bildschirm absenken, in die Tonne ziehen = ausblenden.</small>
     <div class="seg2" role="group" aria-label="Einhandmodus">${[['', 'Aus'], ['right', 'Rechts'], ['left', 'Links']].map(([k, l]) => `<button type="button" data-h="${k}" class="${handMode() === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-    <div class="btns" style="margin-top:16px"><button type="button" class="btn sec" id="acX">Schließen</button><button type="button" class="btn dng" id="acOut">Abmelden</button></div></div>`;
+    <div class="btns" style="margin-top:16px">${inView ? '' : '<button type="button" class="btn sec" id="acX">Schließen</button>'}<button type="button" class="btn dng" id="acOut">Abmelden</button></div></div>`;
   b.querySelectorAll('[data-th]').forEach(x => x.onclick = () => { try { localStorage.setItem('wex_theme', x.dataset.th); } catch (e) {} applyTheme(x.dataset.th); b.querySelectorAll('[data-th]').forEach(y => y.classList.toggle('on', y === x)); });
   b.querySelectorAll('[data-fx]').forEach(x => x.onclick = () => { fxSet(x.dataset.fx); hap(10); });
   [['vmA11y', 'a11y', 'Barrierefreie Ansicht '], ['vmSimple', 'simple', 'Einfache Ansicht ']].forEach(([id, k, t]) => { $(id).onchange = () => { vmSet(k, $(id).checked); toast(t + ($(id).checked ? 'an' : 'aus')); }; });
   b.querySelectorAll('[data-h]').forEach(x => x.onclick = () => { setHandV(x.dataset.h); b.querySelectorAll('[data-h]').forEach(y => y.classList.toggle('on', y === x)); toast(x.dataset.h ? 'Einhandmodus an' : 'Einhandmodus aus'); });
-  $('acX').onclick = () => { $('modal').hidden = true; };
+  if ($('acX')) $('acX').onclick = () => { $('modal').hidden = true; };
   $('acOut').onclick = async () => { if (!await ask('Abmelden', 'Wirklich abmelden?\nDu wirst meist auch in den anderen Apps abgemeldet.', 'Abmelden', true)) return; byeAnim(myName(), () => F.signOut(auth)); };
-  $('modal').hidden = false;
-};
+}
 $('modal').addEventListener('click', e => { if (e.target === $('modal') && $('acX')) $('modal').hidden = true; });
 
 initFirebase().then(render).catch(e => { $('app').innerHTML = '<div class="err">Firebase konnte nicht geladen werden. Bitte Verbindung prüfen und neu laden.</div>'; console.error(e); });
