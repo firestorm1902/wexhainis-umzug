@@ -465,7 +465,7 @@ const firebaseConfig = {
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.18.6';
+const APP_VERSION = '1.19.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -619,9 +619,11 @@ addEventListener('storage', e => { window.__thQuiet = true; try { if (e.key === 
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(document.documentElement.dataset.mode || 'auto'));
 const setNet = () => { const on = navigator.onLine; $('net').textContent = on ? 'online' : 'offline'; $('net').classList.toggle('off', !on); };
 addEventListener('online', setNet); addEventListener('offline', setNet); setNet();
-function footRender() { $('foot').innerHTML = S.isSuper ? '<button type="button" class="fv" id="fVer" aria-label="Versionsverlauf (nur Super-Admin)">WexUmzug ' + APP_VERSION + '</button>' : 'WexUmzug ' + APP_VERSION; }
+let FB_UI = null;   // Kontakt & Feedback (WexBase)
+function footRender() { if (db && F && window.wexContact) { FB_UI = FB_UI || wexContact({ app: 'WexUmzug', ver: APP_VERSION, F, db, user: () => S.user, name: () => myName() }); FB_UI.sync(); } $('foot').innerHTML = S.isSuper ? '<button type="button" class="fv" id="fVer" aria-label="Versionsverlauf (nur Super-Admin)">WexUmzug ' + APP_VERSION + '</button>' : 'WexUmzug ' + APP_VERSION; }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.19.0', ['Neu unten auf jeder Seite: „Kontakt & Feedback“ – Frage, Fehler oder Idee schicken und die Antwort lesen.', 'Automatisches Backup jede Nacht (Server).']],
   ['1.18.6', ['Kalender-Abo am Handy: Die Google-Kalender-App kann keine Links abonnieren. Der Knopf zeigt jetzt, wie du es einmal am PC (oder in Chrome) einrichtest.']],
   ['1.18.5', ['iPhone in WexApps: unten kein doppelter Abstand mehr für den Home-Balken (gemeinsamer Kern).']],
   ['1.18.4', ['Admin entfernen: Mülleimer. Mülleimer beim Löschen jetzt überall: kommt auch dann, wenn die gelöschte Zeile nicht erkannt wird (gemeinsamer Kern).']],
