@@ -423,7 +423,7 @@ const firebaseConfig = {
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.11.1';
+const APP_VERSION = '1.12.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -557,6 +557,7 @@ addEventListener('online', setNet); addEventListener('offline', setNet); setNet(
 function footRender() { $('foot').innerHTML = S.isSuper ? '<button type="button" class="fv" id="fVer" aria-label="Versionsverlauf (nur Super-Admin)">WexUmzug ' + APP_VERSION + '</button>' : 'WexUmzug ' + APP_VERSION; }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.12.0', ['Nach einer Aktion bleiben aufgeklappte Bereiche offen und du bleibst an derselben Stelle.']],
   ['1.11.1', ['Neues App-Logo: Wespe auf dem Bus.']],
   ['1.11.0', ['Nach dem Neuladen erscheint „Neu geladen“ mit grünem Haken – in allen Wex-Apps gleich.', 'Versionsverlauf: rundes X oben rechts statt Knopf unten, wie in der Strichliste.']],
   ['1.10.3', ['Haken überall im gleichen Grün. Versionsverlauf sieht aus wie in der Strichliste.']],
@@ -802,9 +803,9 @@ function render() {
     : S.view === 'list' ? viewList() : S.view === 'mine' ? viewMine() : S.view === 'swap' ? viewSwap(offers) : viewAdm();
   const formState = S.view === 'adm' ? saveForm() : null;
   const key = S.view;
-  app.innerHTML = `<div class="view">${err}${html}</div>`;
-  app.dataset.v = key;
-  if (formState) restoreForm(formState);
+  /* 1.12.0: Aufgeklapptes und Scrollposition beim Neuzeichnen behalten (WexBase wexKeepUI) */
+  const draw = () => { app.innerHTML = `<div class="view">${err}${html}</div>`; app.dataset.v = key; if (formState) restoreForm(formState); };
+  if (window.wexKeepUI) wexKeepUI(app, draw, key); else draw();
   if (keepFocus && $(keepFocus)) try { $(keepFocus).focus(); } catch (e) {}
 }
 // Formular der Verwaltung beim Neuaufbau (Live-Daten) nicht verlieren
