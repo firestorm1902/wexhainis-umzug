@@ -423,7 +423,7 @@ const firebaseConfig = {
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.12.0';
+const APP_VERSION = '1.13.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -557,6 +557,7 @@ addEventListener('online', setNet); addEventListener('offline', setNet); setNet(
 function footRender() { $('foot').innerHTML = S.isSuper ? '<button type="button" class="fv" id="fVer" aria-label="Versionsverlauf (nur Super-Admin)">WexUmzug ' + APP_VERSION + '</button>' : 'WexUmzug ' + APP_VERSION; }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.13.0', ['Anmeldung geschlossen: Abmelden und Umstellen (Bus/selber) sind gesperrt – auch in den Firestore-Regeln. Man kann seinen Busplatz nur noch in der Tauschbörse freigeben; er bleibt (mit Kosten) beim Inhaber, bis ihn jemand übernimmt.', 'Tauschbörse: Freigegebene Plätze können auch nach Anmeldeschluss übernommen werden.']],
   ['1.12.0', ['Nach einer Aktion bleiben aufgeklappte Bereiche offen und du bleibst an derselben Stelle.']],
   ['1.11.1', ['Neues App-Logo: Wespe auf dem Bus.']],
   ['1.11.0', ['Nach dem Neuladen erscheint „Neu geladen“ mit grünem Haken – in allen Wex-Apps gleich.', 'Versionsverlauf: rundes X oben rechts statt Knopf unten, wie in der Strichliste.']],
@@ -653,10 +654,12 @@ async function run(fn, okText, btn) {
   catch (e) { console.warn(e); toast(e && e.userMsg ? e.userMsg : errMsg(e)); }
   finally { S.busy = false; render(); }
 }
+const closedFor = eid => { const e = evById(eid); return !!(e && e.closed && !isAdm()); };
 const userErr = m => Object.assign(new Error(m), { userMsg: m });
 
 async function regBus(eid) {
   const e = evById(eid); if (!e || !e.bus) throw userErr('Für diesen Termin fährt kein Bus.');
+  if (closedFor(eid)) throw userErr('Die Anmeldung ist geschlossen.');
   const uid = S.user.uid, taken = new Set(seatsOf(eid).map(s => s.n));
   const free = []; for (let n = 1; n <= e.cap; n++) if (!taken.has(n)) free.push(n);
   if (!free.length) throw userErr('Der Bus ist voll. Schau in die Tauschbörse.');
@@ -677,12 +680,14 @@ async function regBus(eid) {
   throw userErr('Gerade sind alle Plätze weg. Bitte nochmal versuchen.');
 }
 async function regSelf(eid) {
+  if (closedFor(eid)) throw userErr('Die Anmeldung ist geschlossen.');
   const uid = S.user.uid, b = F.writeBatch(db), s = mySeat(eid);
   if (s) { b.delete(F.doc(db, 'umzSeat', s.id)); b.delete(F.doc(db, 'umzBus', eid + '_' + uid)); }
   b.set(F.doc(db, 'umzSelf', eid + '_' + uid), { eid, uid, name: myName(), t: Date.now() });
   await b.commit();
 }
 async function unreg(eid) {
+  if (closedFor(eid)) throw userErr('Die Anmeldung ist geschlossen – du kannst deinen Platz nur in der Tauschbörse freigeben.');
   const uid = S.user.uid, b = F.writeBatch(db), s = mySeat(eid);
   if (s) { b.delete(F.doc(db, 'umzSeat', s.id)); b.delete(F.doc(db, 'umzBus', eid + '_' + uid)); }
   if (mySelf(eid)) b.delete(F.doc(db, 'umzSelf', eid + '_' + uid));
@@ -859,7 +864,8 @@ function evCard(e) {
   let act = '';
   if (reg) {
     act = `<p class="st">✓ Angemeldet · ${seat ? 'mit dem Bus' + (seat.offer ? ' (Platz in der Tauschbörse)' : '') : 'fahre selber'}</p>`;
-    if (!past) act += `<div class="btns">${seat && !seat.offer ? `<button type="button" class="btn sec sm" data-a="toSelf" data-id="${e.id}" ${dis}>Doch selber fahren</button>` : ''}${self && e.bus && !full && !e.closed ? `<button type="button" class="btn sec sm" data-a="toBus" data-id="${e.id}" ${dis}>Doch mit dem Bus</button>` : ''}<button type="button" class="btn dng sm" data-a="unreg" data-id="${e.id}" ${dis}>Abmelden</button></div>`;
+    if (!past && e.closed) act += seat ? (seat.offer ? '<div class="note">Dein Platz ist in der Tauschbörse. Er bleibt bei dir, bis ihn jemand übernimmt.</div>' : `<div class="btns"><button type="button" class="btn ghost sm" data-a="offer" data-id="${esc(seat.id)}" ${dis}>Busplatz in der Tauschbörse freigeben</button></div>`) + '<div class="note">🔒 Anmeldung geschlossen – Abmelden und Umstellen geht nicht mehr. Du kannst deinen Busplatz nur noch in der Tauschbörse freigeben; er bleibt (mit eventuellen Kosten) bei dir, bis ihn jemand übernimmt.</div>' : '<p class="st wait">🔒 Anmeldung geschlossen</p>';
+    else if (!past) act += `<div class="btns">${seat && !seat.offer ? `<button type="button" class="btn sec sm" data-a="toSelf" data-id="${e.id}" ${dis}>Doch selber fahren</button>` : ''}${self && e.bus && !full && !e.closed ? `<button type="button" class="btn sec sm" data-a="toBus" data-id="${e.id}" ${dis}>Doch mit dem Bus</button>` : ''}<button type="button" class="btn dng sm" data-a="unreg" data-id="${e.id}" ${dis}>Abmelden</button></div>`;
   } else if (past) {
     act = '<p class="st wait">Vorbei</p>';
   } else if (e.closed) {
@@ -892,10 +898,11 @@ function viewMine() {
   const cards = mine.map(e => {
     const seat = mySeat(e.id);
     let x = `<p class="st">✓ ${seat ? 'Mit dem Bus' : 'Fahre selber'}</p>`;
-    const un = `<button type="button" class="btn dng sm" data-a="unreg" data-id="${e.id}" ${dis}>Abmelden</button>`;
+    const un = e.closed ? '' : `<button type="button" class="btn dng sm" data-a="unreg" data-id="${e.id}" ${dis}>Abmelden</button>`;
     if (seat && !seat.offer) x += `<div class="btns"><button type="button" class="btn ghost" data-a="offer" data-id="${esc(seat.id)}" ${dis}>Busplatz in der Tauschbörse freigeben</button>${un}</div>`;
     if (seat && seat.offer) x += `<div class="note">Dein Platz ist in der Tauschbörse. Du bleibst angemeldet, bis ihn jemand übernimmt – dann bist du automatisch abgemeldet.</div><div class="btns"><button type="button" class="btn sec sm" data-a="unoffer" data-id="${esc(seat.id)}" ${dis}>Freigabe zurückziehen</button>${un}</div>`;
-    if (!seat) x += `<div class="btns">${un}</div>`;
+    if (!seat && un) x += `<div class="btns">${un}</div>`;
+    if (e.closed) x += '<div class="note">🔒 Anmeldung geschlossen – Abmelden und Umstellen geht nicht mehr. ' + (seat ? 'Du kannst deinen Busplatz nur noch in der Tauschbörse freigeben; er bleibt (mit eventuellen Kosten) bei dir, bis ihn jemand übernimmt.' : '') + '</div>';
     return `<article class="card me${seat && seat.offer ? ' offer' : ''}">${evHead(e)}${x}</article>`;
   }).join('');
   const notes = lost.map(s => `<div class="note">🚌 Dein Busplatz für <b>${esc(evById(s.eid).title)}</b> (${dshort(evById(s.eid).date)}) wurde von <b>${esc(s.name)}</b> übernommen. Du bist dafür abgemeldet.</div>`).join('');
@@ -911,7 +918,6 @@ function viewSwap(offers) {
       <p style="margin:8px 0 0">${mine ? '<b>Dein freigegebener Platz</b>' : `<b>${esc(s.name)}</b> gibt einen Busplatz frei`}</p>
       ${mine ? `<div class="btns"><button type="button" class="btn sec sm" data-a="unoffer" data-id="${esc(s.id)}" ${dis}>Zurückziehen</button></div>`
         : onBus ? '<p class="st wait">Du fährst hier schon mit dem Bus.</p>'
-        : e.closed ? '<p class="st wait">Anmeldung geschlossen</p>'
         : `<div class="btns"><button type="button" class="btn" data-a="take" data-id="${esc(s.id)}" ${dis}>Platz übernehmen</button></div>${mySelf(s.eid) ? '<small class="mut">Deine Anmeldung „fahre selber“ wird dabei auf Bus umgestellt.</small>' : ''}`}
     </article>`;
   };
