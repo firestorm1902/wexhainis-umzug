@@ -467,7 +467,7 @@ const firebaseConfig = {
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.18.1';
+const APP_VERSION = '1.18.2';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -624,6 +624,7 @@ addEventListener('online', setNet); addEventListener('offline', setNet); setNet(
 function footRender() { $('foot').innerHTML = S.isSuper ? '<button type="button" class="fv" id="fVer" aria-label="Versionsverlauf (nur Super-Admin)">WexUmzug ' + APP_VERSION + '</button>' : 'WexUmzug ' + APP_VERSION; }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.18.2', ['Kalender: Termine heißen dort „🐝 Titel“, das Abo heißt „WexUmzüge“.']],
   ['1.18.1', ['Neues App-Bild (Wespe im Bus „Busfahrer Janni“).']],
   ['1.18.0', ['Termin „In meinen Kalender“: Google Kalender oder Kalenderdatei für Apple/Outlook (mit Erinnerung 2 Std. vorher).', 'Kalender-Abo unter Konto: alle oder nur meine Umzüge, bleibt in Google/Apple/Outlook automatisch aktuell (Server-Funktion umzKalender).', 'Kalender: eigene Google-Termine einblenden (nur lesen, nur im Browser; Super-Admin richtet die Google-Client-ID unter Verwaltung ein).', 'In WexApps kein leerer Streifen mehr über der Kopfzeile.', 'Kalender: Tageszahlen wieder in richtiger Schriftstärke.']],
   ['1.17.1', ['Gemeinsame Bausteine werden immer frisch geladen – Korrekturen wie gegen nicht angezeigte Bereiche wirken sofort statt erst nach bis zu 10 Minuten.']],
@@ -1133,13 +1134,13 @@ function icsOf(e) {
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
   const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Wexhainer//WexUmzug//DE', 'METHOD:PUBLISH', 'BEGIN:VEVENT', 'UID:' + e.id + '@wexhainer-umzug', 'DTSTAMP:' + stamp];
   if (t) L.push('DTSTART;TZID=' + TZ + ':' + t.s, 'DTEND;TZID=' + TZ + ':' + t.e); else L.push('DTSTART;VALUE=DATE:' + e.date.replace(/-/g, ''), 'DTEND;VALUE=DATE:' + nextDayISO(e.date).replace(/-/g, ''));
-  L.push('SUMMARY:' + x(e.title)); if (e.place) L.push('LOCATION:' + x(e.place));
+  L.push('SUMMARY:' + x('🐝 ' + e.title)); if (e.place) L.push('LOCATION:' + x(e.place));
   L.push('DESCRIPTION:' + x(evDesc(e)), 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + x(e.title), 'TRIGGER:-PT2H', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR');
   return L.join('\r\n') + '\r\n';
 }
 function gTemplate(e) {
   const t = evTimes(e), d = t ? t.s + '/' + t.e : e.date.replace(/-/g, '') + '/' + nextDayISO(e.date).replace(/-/g, '');
-  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(e.title) + '&dates=' + d + '&ctz=' + encodeURIComponent(TZ) + '&details=' + encodeURIComponent(evDesc(e)) + (e.place ? '&location=' + encodeURIComponent(e.place) : '');
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('🐝 ' + e.title) + '&dates=' + d + '&ctz=' + encodeURIComponent(TZ) + '&details=' + encodeURIComponent(evDesc(e)) + (e.place ? '&location=' + encodeURIComponent(e.place) : '');
 }
 function icsDownload(e) {
   const blob = new Blob([icsOf(e)], { type: 'text/calendar;charset=utf-8' }), name = (e.title.replace(/[^\wäöüÄÖÜß -]+/g, '').trim() || 'umzug') + '.ics';
