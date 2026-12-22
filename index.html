@@ -239,9 +239,9 @@ html.fx-off .pmx,html.fx-off .pml .btn{transition:none}
 .cal{padding:12px}.ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.ch b{font:700 1.1rem Oswald,system-ui,sans-serif}
 .hb2{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;min-width:40px;min-height:40px;font-size:1.3rem;cursor:pointer}
 .cg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cw{text-align:center;font-size:.72rem;color:var(--mu);font-weight:700;padding:2px 0}
-.cd{position:relative;aspect-ratio:1;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--ink);font:600 .9rem inherit;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0}
+.cd{position:relative;aspect-ratio:1;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--ink);font-weight:600;font-size:.9rem;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0}
 .cd.past{color:var(--mu)}.cd.has{background:var(--wy2)}.cd.today{border-color:var(--ink)}.cd.sel{background:var(--wy);color:#141414;border-color:var(--wy)}
-.cd i{display:flex;gap:2px;height:5px}.cd em{width:5px;height:5px;border-radius:50%;background:var(--pen)}.cd.me em{background:var(--ok,#2bb24c)}.cd.sel em{background:#141414}
+.cd i{display:flex;gap:2px;height:5px}.cd em{width:5px;height:5px;border-radius:50%;background:var(--pen)}.cd em.g,.cd.sel em.g{background:#4285f4}.cd.me em{background:var(--ok,#2bb24c)}.cd.sel em{background:#141414}
 article.flash{animation:evFlash 1.6s ease}@keyframes evFlash{0%,40%{box-shadow:0 0 0 3px var(--wy)}100%{box-shadow:none}}
 @media (prefers-reduced-motion:reduce){article.flash{animation:none;outline:3px solid var(--wy)}}
 /* PC-Ansicht (html.wexpc aus core/wex-base.js) */
@@ -253,6 +253,14 @@ html.wexpc .cal{max-width:720px}
 html.wexpc .toast{bottom:24px}
 html.wexpc:has(#login){--wexW:520px}
 .acard{display:flex;gap:14px;align-items:center;margin:0 0 14px}.acard>span:last-child{display:flex;flex-direction:column;gap:3px;min-width:0}.acard b{font-size:1.1rem}
+/* In WexApps eingebettet: kein Abstand für die Statusleiste (die Leiste von WexApps liegt schon darüber; Android meldet ihn dem Rahmen teils trotzdem → leerer Streifen über der Kopfzeile) */
+html.wex-emb .top{padding-top:0}
+.calbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.gitem{display:flex;gap:10px;align-items:baseline;padding:10px 14px;margin:0 0 8px;border-left:4px solid #4285f4}.gitem small{color:var(--mu);white-space:nowrap}
+.gbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 2px 0;font-size:.9rem}.gbar .gdot{width:10px;height:10px;border-radius:50%;background:#4285f4;display:inline-block}
+.calopt{display:flex;flex-direction:column;gap:8px;flex:1 1 100%}.calopt .btn{justify-content:flex-start;text-align:left}
+.abo code{display:block;word-break:break-all;font-size:.78rem;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;margin:8px 0;user-select:all}
+.gsteps{font-size:.88rem;margin:8px 0 0;padding-left:20px}.gsteps li{margin:3px 0}
 </style>
 </head>
 <body>
@@ -459,7 +467,7 @@ const firebaseConfig = {
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.17.1';
+const APP_VERSION = '1.18.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -616,6 +624,7 @@ addEventListener('online', setNet); addEventListener('offline', setNet); setNet(
 function footRender() { $('foot').innerHTML = S.isSuper ? '<button type="button" class="fv" id="fVer" aria-label="Versionsverlauf (nur Super-Admin)">WexUmzug ' + APP_VERSION + '</button>' : 'WexUmzug ' + APP_VERSION; }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.18.0', ['Termin „In meinen Kalender“: Google Kalender oder Kalenderdatei für Apple/Outlook (mit Erinnerung 2 Std. vorher).', 'Kalender-Abo unter Konto: alle oder nur meine Umzüge, bleibt in Google/Apple/Outlook automatisch aktuell (Server-Funktion umzKalender).', 'Kalender: eigene Google-Termine einblenden (nur lesen, nur im Browser; Super-Admin richtet die Google-Client-ID unter Verwaltung ein).', 'In WexApps kein leerer Streifen mehr über der Kopfzeile.', 'Kalender: Tageszahlen wieder in richtiger Schriftstärke.']],
   ['1.17.1', ['Gemeinsame Bausteine werden immer frisch geladen – Korrekturen wie gegen nicht angezeigte Bereiche wirken sofort statt erst nach bis zu 10 Minuten.']],
   ['1.17.0', ['Intro (Maske mit Trommelschlag) jetzt auch beim Öffnen der App, wenn man schon angemeldet ist – einmal pro Start, nicht nach Updates und nicht in WexApps eingebettet.']],
   ['1.16.1', ['Neuer Reiter „Konto“ (wie in Strichliste und Stundentracker); der Name oben öffnet ihn ebenfalls.', 'Verwaltung: Namen der Umzug-Admins werden automatisch geladen.', 'Hell/Dunkel-Wechsel aus einer anderen App ohne Animation (behebt Absturz in WexApps).']],
@@ -876,7 +885,7 @@ function render() {
   const err = S.err ? `<div class="err">${esc(S.err)}</div>` : '';
   const keepFocus = document.activeElement && document.activeElement.id;
   const html = !ready ? '<div class="skel" role="status" aria-label="Lädt …"><i></i><i></i><i></i></div>'
-    : S.view === 'home' ? viewHome() : S.view === 'list' ? (S.lmode === 'cal' ? viewCal() : viewList()) : S.view === 'mine' ? viewMine() : S.view === 'swap' ? viewSwap(offers) : S.view === 'konto' ? '<h2>Mein Konto</h2><div id="acctV"></div>' : viewAdm();
+    : S.view === 'home' ? viewHome() : S.view === 'list' ? (S.lmode === 'cal' ? viewCal() : viewList()) : S.view === 'mine' ? viewMine() : S.view === 'swap' ? viewSwap(offers) : S.view === 'konto' ? '<h2>Mein Konto</h2><div id="acctV"></div>' + aboCard() : viewAdm();
   const formState = S.view === 'adm' ? saveForm() : null;
   const key = S.view;
   /* 1.12.0: Aufgeklapptes und Scrollposition beim Neuzeichnen behalten (WexBase wexKeepUI) */
@@ -950,6 +959,7 @@ function evCard(e) {
   } else {
     act = `<div class="btns"><button type="button" class="btn" data-a="choose" data-id="${e.id}">Anmelden</button></div>`;
   }
+  if (!past) act += `<div class="btns" style="margin-top:6px"><button type="button" class="btn ghost sm" data-a="toCalApp" data-id="${esc(e.id)}" data-nobusy>📅 In meinen Kalender</button></div>`;
   if (!reg && !past && full && offers) act += `<div class="btns"><button type="button" class="btn ghost sm" data-a="go" data-v="swap">Bus voll – ${offers} ${offers === 1 ? 'Platz' : 'Plätze'} in der Tauschbörse</button></div>`;
   return `<article data-ev="${esc(e.id)}" class="card${reg ? ' me' : ''}${past ? ' past' : ''}">${evHead(e)}
     <div class="meta">${busLine(e)}</div>${e.bus ? `<div class="bar${full ? ' full' : ''}"><i data-k="${esc(e.id)}" style="width:${Math.min(100, Math.round(n / Math.max(1, e.cap) * 100))}%"></i></div>` : ''}
@@ -997,17 +1007,20 @@ function viewCal() {
   const t = todayISO(); if (!S.calM) S.calM = t.slice(0, 7);
   const [y, m] = S.calM.split('-').map(Number), first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate(), lead = (first.getDay() + 6) % 7;
   const byDay = {}; S.events.forEach(e => { if (e.date && e.date.startsWith(S.calM)) (byDay[e.date] = byDay[e.date] || []).push(e); });
+  const gDay = gcDays(S.calM); gcFetch(S.calM); if (S.cfg.gcid) gsiLoad().catch(() => {});
   if (!S.calSel || !S.calSel.startsWith(S.calM)) S.calSel = t.startsWith(S.calM) ? t : (Object.keys(byDay).sort()[0] || S.calM + '-01');
   let g = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(d => `<span class="cw">${d}</span>`).join('') + '<span></span>'.repeat(lead);
   for (let d = 1; d <= days; d++) {
     const iso = S.calM + '-' + String(d).padStart(2, '0'), ev = byDay[iso] || [], me = ev.some(e => mySeat(e.id) || mySelf(e.id));
-    g += `<button type="button" class="cd${iso === t ? ' today' : ''}${iso === S.calSel ? ' sel' : ''}${ev.length ? ' has' : ''}${me ? ' me' : ''}${iso < t ? ' past' : ''}" data-a="calDay" data-d="${iso}" aria-label="${d}. ${MON[m - 1]}${ev.length ? ', ' + ev.length + (ev.length === 1 ? ' Termin' : ' Termine') : ''}">${d}${ev.length ? `<i>${'<em></em>'.repeat(Math.min(3, ev.length))}</i>` : ''}</button>`;
+    g += `<button type="button" class="cd${iso === t ? ' today' : ''}${iso === S.calSel ? ' sel' : ''}${ev.length ? ' has' : ''}${me ? ' me' : ''}${iso < t ? ' past' : ''}" data-a="calDay" data-d="${iso}" aria-label="${d}. ${MON[m - 1]}${ev.length ? ', ' + ev.length + (ev.length === 1 ? ' Termin' : ' Termine') : ''}">${d}${ev.length || gDay[iso] ? `<i>${'<em></em>'.repeat(Math.min(3, ev.length))}${gDay[iso] ? '<em class="g"></em>' : ''}</i>` : ''}</button>`;
   }
   const sel = sorted(byDay[S.calSel] || []);
   return `<h2>Termine</h2><p class="lead">Tippe auf einen Tag, um seine Termine zu sehen.</p>${lmodeSeg()}
     <div class="card cal"><div class="ch"><button type="button" class="hb2" data-a="calNav" data-n="-1" aria-label="Voriger Monat">‹</button><b>${MON[m - 1]} ${y}</b><button type="button" class="hb2" data-a="calNav" data-n="1" aria-label="Nächster Monat">›</button></div>
     <div class="cg">${g}</div>${S.calM !== t.slice(0, 7) ? '<div class="btns" style="justify-content:center;margin-top:6px"><button type="button" class="btn sec sm" data-a="calNav" data-n="0">Heute</button></div>' : ''}</div>
-    <h3 style="margin:16px 2px 8px">${dlabel(S.calSel)}</h3>${sel.map(evCard).join('') || '<div class="card empty">Keine Termine an diesem Tag.</div>'}`;
+    ${gcBar()}
+    <h3 style="margin:16px 2px 8px">${dlabel(S.calSel)}</h3>${sel.map(evCard).join('') || (gDay[S.calSel] ? '' : '<div class="card empty">Keine Termine an diesem Tag.</div>')}
+    ${(gDay[S.calSel] || []).map(g => `<div class="card gitem"><small>${esc(g.when)}</small><span>${esc(g.t)}</span></div>`).join('')}`;
 }
 function viewMine() {
   const uid = S.user.uid;
@@ -1088,13 +1101,154 @@ function viewAdm() {
     sup = `<section class="card"><h3>Umzug-Admins</h3><p class="mut" style="margin:4px 0 0;font-size:.9rem">Dürfen Termine anlegen, Busplätze einstellen und Mitglieder abmelden. Nur du als Super-Admin vergibst das.</p>
       <div class="ppl" style="margin-top:10px">${adm.map(id => `<span class="chip">${esc(name(id))}<button type="button" data-a="admDel" data-id="${esc(id)}" aria-label="Entfernen">✕</button></span>`).join('') || '<span class="mut">Noch keine.</span>'}</div>
       ${S.users ? `<label for="admAdd">Admin hinzufügen</label><div class="btns" style="margin-top:0"><select id="admAdd" style="flex:1 1 200px"><option value="">Mitglied wählen …</option>${S.users.filter(u => u.umz === true && !adm.includes(u.id)).map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('')}</select><button type="button" class="btn sm" data-a="admAdd">Hinzufügen</button></div>`
-        : '<p class="mut" style="font-size:.9rem">Mitglieder werden geladen …</p>'}</section>`;
+        : '<p class="mut" style="font-size:.9rem">Mitglieder werden geladen …</p>'}</section>` + gcAdminCard();
   }
   return `<div class="admv"></div><h2>Verwaltung</h2><p class="lead">Termine anlegen, Bus und Plätze einstellen, Anmeldungen verwalten.</p>
     <div class="pm" id="pm"><button type="button" class="btn newfab pmb" data-a="pm" data-nobusy aria-expanded="false" aria-controls="pmL"><span class="pmx" aria-hidden="true"></span>Termine hinzufügen</button>
       <div class="pml" id="pmL" role="menu" aria-label="Termine hinzufügen"><button type="button" role="menuitem" class="btn sec" data-a="new" tabindex="-1">📅 Neuer Termin</button><button type="button" role="menuitem" class="btn sec" data-a="import" tabindex="-1">📥 Narrenfahrplan importieren (.ics)</button></div></div>
     <div class="seg" role="group" aria-label="Zeitraum"><button type="button" data-a="past" data-p="0" class="${S.past ? '' : 'on'}">Kommende</button><button type="button" data-a="past" data-p="1" class="${S.past ? 'on' : ''}">Vergangene</button></div>
     ${rows || '<div class="card empty">Keine Termine.</div>'}${sup}`;
+}
+
+/* ---------- Kalender: Termin übernehmen, Abo, Google-Kalender ---------- */
+const TZ = 'Europe/Berlin', CAL_FN = 'https://europe-west3-wexhainis-getraenkestrichliste.cloudfunctions.net/umzKalender';
+const p2 = n => String(n).padStart(2, '0');
+const nextDayISO = iso => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + 1); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
+// „17:30–21:30 Uhr“, „ab 14 Uhr“ → Beginn/Ende (ohne Ende: 3 Stunden); ohne Uhrzeit ganztägig – wie die Server-Funktion umzKalender
+function evTimes(e) {
+  const m = String(e.time || '').match(/(\d{1,2})(?:[:.](\d{2}))?\s*(?:Uhr)?\s*(?:(?:–|-|bis)\s*(\d{1,2})(?:[:.](\d{2}))?)?/);
+  if (!m || +m[1] > 23) return null;
+  const st = [+m[1], +(m[2] || 0)]; let en = m[3] != null && +m[3] <= 24 ? [+m[3], +(m[4] || 0)] : null;
+  if (!en) en = [Math.min(23, st[0] + 3), st[1]];
+  const nd = en[0] * 60 + en[1] <= st[0] * 60 + st[1];
+  return { s: e.date.replace(/-/g, '') + 'T' + p2(st[0]) + p2(st[1]) + '00', e: (nd ? nextDayISO(e.date) : e.date).replace(/-/g, '') + 'T' + p2(en[0] % 24) + p2(en[1]) + '00' };
+}
+function evDesc(e) {
+  const st = mySeat(e.id) ? 'mit dem Bus' : mySelf(e.id) ? 'fahre selber' : '';
+  return [e.kind && 'Art: ' + e.kind, e.time && 'Zeit: ' + e.time, e.bus ? 'Bus' + (e.dep ? ': ' + e.dep : '') : 'Kein Bus', st && 'Ich: ' + st, e.note, 'WexUmzug: ' + location.origin + '/wexhainis-umzug/'].filter(Boolean).join('\n');
+}
+function icsOf(e) {
+  const x = s => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'), t = evTimes(e);
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Wexhainer//WexUmzug//DE', 'METHOD:PUBLISH', 'BEGIN:VEVENT', 'UID:' + e.id + '@wexhainer-umzug', 'DTSTAMP:' + stamp];
+  if (t) L.push('DTSTART;TZID=' + TZ + ':' + t.s, 'DTEND;TZID=' + TZ + ':' + t.e); else L.push('DTSTART;VALUE=DATE:' + e.date.replace(/-/g, ''), 'DTEND;VALUE=DATE:' + nextDayISO(e.date).replace(/-/g, ''));
+  L.push('SUMMARY:' + x(e.title)); if (e.place) L.push('LOCATION:' + x(e.place));
+  L.push('DESCRIPTION:' + x(evDesc(e)), 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + x(e.title), 'TRIGGER:-PT2H', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR');
+  return L.join('\r\n') + '\r\n';
+}
+function gTemplate(e) {
+  const t = evTimes(e), d = t ? t.s + '/' + t.e : e.date.replace(/-/g, '') + '/' + nextDayISO(e.date).replace(/-/g, '');
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(e.title) + '&dates=' + d + '&ctz=' + encodeURIComponent(TZ) + '&details=' + encodeURIComponent(evDesc(e)) + (e.place ? '&location=' + encodeURIComponent(e.place) : '');
+}
+function icsDownload(e) {
+  const blob = new Blob([icsOf(e)], { type: 'text/calendar;charset=utf-8' }), name = (e.title.replace(/[^\wäöüÄÖÜß -]+/g, '').trim() || 'umzug') + '.ics';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function calAppDlg(id) {
+  const e = evById(id); if (!e) return;
+  $('mT').textContent = '📅 In meinen Kalender'; $('mX').textContent = '„' + e.title + '“ am ' + dlabel(e.date) + (e.time ? ', ' + e.time : '') + '. Wähle deine Kalender-App:';
+  const b = $('mB'); b.innerHTML = `<div class="calopt"><a class="btn sec" id="calG" href="${esc(gTemplate(e))}" target="_blank" rel="noopener">Google Kalender</a><button type="button" class="btn sec" id="calI">Apple Kalender / Outlook (Datei)</button>
+    <small class="mut">Ändert sich der Termin später, wird er dort nicht mit geändert. Immer aktuell bleibt das <b>Kalender-Abo</b> unter Konto.</small>
+    <div class="btns"><button type="button" class="btn sec" id="calX">Schließen</button><button type="button" class="btn ghost" id="calA">Kalender-Abo …</button></div></div>`;
+  $('calG').onclick = () => { $('modal').hidden = true; };
+  $('calI').onclick = () => { icsDownload(e); $('modal').hidden = true; toast('Kalenderdatei erstellt – öffnen, um den Termin zu übernehmen.'); };
+  $('calX').onclick = () => { $('modal').hidden = true; };
+  $('calA').onclick = () => { $('modal').hidden = true; S.view = 'konto'; render(); requestAnimationFrame(() => { const c = $('aboCard'); if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); }); };
+  $('modal').hidden = false;
+}
+// Kalender-Abo: geheimer Schlüssel in umzCal/{uid}; die Server-Funktion umzKalender liefert damit die Termine (alle oder nur meine)
+const aboMode = () => localStorage.getItem('umz_abo') === 'meine' ? 'meine' : 'alle';
+const aboUrl = sch => { const u = CAL_FN + '?t=' + S.calTok + '&m=' + aboMode(); return sch === 'webcal' ? u.replace(/^https:/, 'webcal:') : u; };
+function aboLoad() {
+  if (S.calTok !== undefined || S.calTokLoading) return; S.calTokLoading = true;
+  F.getDoc(F.doc(db, 'umzCal', S.user.uid)).then(d => { S.calTok = d.exists() ? d.data().tok : null; }).catch(() => { S.calTok = null; }).finally(() => { S.calTokLoading = false; render(); });
+}
+async function aboMake() {
+  const a = new Uint8Array(20); crypto.getRandomValues(a); const tok = [...a].map(x => x.toString(16).padStart(2, '0')).join('');
+  await F.setDoc(F.doc(db, 'umzCal', S.user.uid), { tok, t: Date.now() }); S.calTok = tok;
+}
+async function aboDel() { await F.deleteDoc(F.doc(db, 'umzCal', S.user.uid)); S.calTok = null; }
+function aboCard() {
+  aboLoad(); const m = aboMode();
+  const seg = `<div class="seg" role="group" aria-label="Welche Termine"><button type="button" data-a="aboMode" data-m="alle" class="${m === 'alle' ? 'on' : ''}">Alle Umzüge</button><button type="button" data-a="aboMode" data-m="meine" class="${m === 'meine' ? 'on' : ''}">Nur meine</button></div>`;
+  let body;
+  if (S.calTok === undefined) body = '<p class="mut">Lädt …</p>';
+  else if (!S.calTok) body = `<div class="btns"><button type="button" class="btn" data-a="aboMake">Kalender-Link erstellen</button></div>`;
+  else body = `${seg}<div class="calbtns"><a class="btn" href="${esc(aboUrl('webcal'))}">Apple Kalender abonnieren</a><a class="btn" href="https://calendar.google.com/calendar/render?cid=${encodeURIComponent(aboUrl('webcal'))}" target="_blank" rel="noopener">Google Kalender abonnieren</a><button type="button" class="btn sec" data-a="aboCopy">Link kopieren</button></div>
+      <details style="margin-top:10px"><summary class="mut">Mehr</summary><p class="mut" style="font-size:.88rem">Outlook und andere: „Kalender aus dem Internet abonnieren“ und den kopierten Link einfügen.<br>Google holt Änderungen nur etwa alle paar Stunden ab, Apple meist schneller. Am Handy: Google-Abos erscheinen nach dem Hinzufügen am PC/Browser auch in der Google-Kalender-App.</p>
+      <code>${esc(aboUrl('https'))}</code><div class="btns"><button type="button" class="btn sec sm" data-a="aboNew">Neuen Link erstellen</button><button type="button" class="btn dng sm" data-a="aboDel">Abo-Link löschen</button></div></details>`;
+  return `<section class="card abo" id="aboCard"><h3>📅 Kalender-Abo</h3><p class="mut" style="margin:4px 0 10px;font-size:.92rem">Die Umzüge erscheinen in deinem Google-, Apple- oder Outlook-Kalender und bleiben dort automatisch aktuell. Der Link ist persönlich – nicht weitergeben.</p>${body}</section>`;
+}
+// Google-Kalender einblenden: Anmeldung bei Google nur im Browser (Zugriff nur lesen, Schlüssel nur für diese Sitzung), nichts wird gespeichert
+const GC = { tok: null, exp: 0, ev: {}, busy: {}, err: '' };
+try { const x = JSON.parse(sessionStorage.getItem('umz_gtok') || 'null'); if (x && x.exp > Date.now()) { GC.tok = x.tok; GC.exp = x.exp; } } catch (e) {}
+const gcLive = () => !!(GC.tok && GC.exp > Date.now());
+let gsiP = null;
+function gsiLoad() {
+  if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
+  if (!gsiP) gsiP = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true; sc.onload = ok; sc.onerror = () => { gsiP = null; no(userErr('Google ist gerade nicht erreichbar.')); }; document.head.append(sc); });
+  return gsiP;
+}
+async function gcConnect() {
+  if (!S.cfg.gcid) throw userErr('Google-Kalender ist noch nicht eingerichtet.');
+  await gsiLoad();
+  return new Promise((ok, no) => {
+    const c = google.accounts.oauth2.initTokenClient({
+      client_id: S.cfg.gcid, scope: 'https://www.googleapis.com/auth/calendar.events.readonly',
+      callback: r => {
+        if (r.error || !r.access_token) return no(userErr(r.error === 'access_denied' ? 'Zugriff nicht erlaubt.' : 'Google-Anmeldung fehlgeschlagen.'));
+        GC.tok = r.access_token; GC.exp = Date.now() + (Math.max(120, +r.expires_in || 3600) - 60) * 1000; GC.ev = {}; GC.err = '';
+        try { sessionStorage.setItem('umz_gtok', JSON.stringify({ tok: GC.tok, exp: GC.exp })); localStorage.setItem('umz_gcal', '1'); } catch (e) {}
+        ok();
+      },
+      error_callback: e => no(userErr(e && e.type === 'popup_closed' ? 'Abgebrochen.' : e && e.type === 'popup_failed_to_open' ? 'Das Google-Fenster wurde blockiert. Bitte nochmal tippen.' : 'Google-Anmeldung fehlgeschlagen.'))
+    });
+    c.requestAccessToken({ prompt: localStorage.getItem('umz_gcal') === '1' ? '' : 'consent' });
+  });
+}
+function gcOff() {
+  try { if (GC.tok && window.google && google.accounts) google.accounts.oauth2.revoke(GC.tok, () => {}); } catch (e) {}
+  GC.tok = null; GC.exp = 0; GC.ev = {}; try { sessionStorage.removeItem('umz_gtok'); localStorage.removeItem('umz_gcal'); } catch (e) {}
+}
+async function gcFetch(month) {
+  if (!gcLive() || GC.ev[month] || GC.busy[month]) return; GC.busy[month] = true;
+  const [y, m] = month.split('-').map(Number), a = new Date(y, m - 1, 1), b = new Date(y, m, 1);
+  try {
+    const r = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin=' + encodeURIComponent(a.toISOString()) + '&timeMax=' + encodeURIComponent(b.toISOString()), { headers: { Authorization: 'Bearer ' + GC.tok } });
+    if (r.status === 401) { GC.tok = null; try { sessionStorage.removeItem('umz_gtok'); } catch (e) {} }
+    else if (!r.ok) GC.err = 'Google-Kalender: Fehler ' + r.status;
+    else { const j = await r.json(); GC.err = ''; GC.ev[month] = (j.items || []).filter(x => x.status !== 'cancelled' && x.start && !/@wexhainer-umzug$/.test(x.iCalUID || '')); }
+  } catch (e) { GC.err = 'Google-Kalender nicht erreichbar.'; }
+  finally { delete GC.busy[month]; render(); }
+}
+// Google-Termine je Tag des Monats (mehrtägige auf jeden Tag), mit Uhrzeit-Text
+function gcDays(month) {
+  const out = {}, list = GC.ev[month]; if (!list || !gcLive()) return out;
+  const hm = d => p2(d.getHours()) + ':' + p2(d.getMinutes()), iso = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+  list.forEach(x => {
+    const all = !x.start.dateTime, s = new Date(x.start.dateTime || x.start.date + 'T00:00:00'), e = new Date(x.end.dateTime || x.end.date + 'T00:00:00');
+    let d = new Date(s); d.setHours(0, 0, 0, 0); const last = new Date(all ? e.getTime() - 1 : e.getTime() - 1); last.setHours(0, 0, 0, 0);
+    for (let k = 0; k < 62 && d <= last; k++) {
+      const i = iso(d); if (i.startsWith(month)) (out[i] = out[i] || []).push({ t: x.summary || '(ohne Titel)', when: 'Google · ' + (all ? 'ganztägig' : iso(s) === i ? hm(s) + (iso(e) === i ? '–' + hm(e) : ' …') : iso(e) === i ? '… ' + hm(e) : 'ganztägig') });
+      d.setDate(d.getDate() + 1);
+    }
+  });
+  return out;
+}
+function gcBar() {
+  if (!S.cfg.gcid) return S.isSuper ? '<p class="mut gbar">Eigene Google-Termine einblenden: unter Verwaltung einrichten (Google-Client-ID).</p>' : '';
+  if (gcLive()) return `<div class="gbar"><span class="gdot" aria-hidden="true"></span><span>Google-Kalender eingeblendet${GC.busy[S.calM] ? ' · lädt …' : ''}</span><button type="button" class="btn sec sm" data-a="gcOff">Ausblenden</button>${GC.err ? `<span class="mut">${esc(GC.err)}</span>` : ''}</div>`;
+  return `<div class="gbar"><button type="button" class="btn sec sm" data-a="gcOn" data-nobusy><span class="gdot" aria-hidden="true"></span> ${localStorage.getItem('umz_gcal') === '1' ? 'Google-Kalender wieder einblenden' : 'Meine Google-Termine einblenden'}</button></div>`;
+}
+function gcAdminCard() {
+  return `<section class="card"><h3>Google-Kalender</h3><p class="mut" style="margin:4px 0 0;font-size:.9rem">Damit Mitglieder ihre eigenen Google-Termine im Umzug-Kalender sehen können, braucht es eine Google-Client-ID (einmalig, nur du als Super-Admin). ${S.cfg.gcid ? '<b>Eingerichtet.</b>' : 'Noch nicht eingerichtet.'}</p>
+    <details style="margin-top:8px"><summary>So richtest du es ein</summary><ol class="gsteps">
+      <li>console.cloud.google.com öffnen, Projekt <b>wexhainis-getraenkestrichliste</b> wählen.</li>
+      <li>„APIs &amp; Dienste“ → „Bibliothek“ → <b>Google Calendar API</b> aktivieren.</li>
+      <li>„OAuth-Zustimmungsbildschirm“ (Google Auth Platform): Typ „Extern“, App-Name „WexUmzug“, Bereich <code>calendar.events.readonly</code> hinzufügen. Solange die App im Status „Test“ ist, nur eingetragene Testnutzer (bis 100 Google-Konten); für alle: veröffentlichen und von Google prüfen lassen.</li>
+      <li>„Anmeldedaten“ (Clients) → „OAuth-Client-ID erstellen“ → Webanwendung, autorisierter JavaScript-Ursprung <code>https://firestorm1902.github.io</code>.</li>
+      <li>Die Client-ID (endet auf .apps.googleusercontent.com) hier eintragen.</li></ol></details>
+    <label for="gcid">Google-Client-ID</label><div class="btns" style="margin-top:0"><input id="gcid" style="flex:1 1 240px" value="${esc(S.cfg.gcid || '')}" placeholder="123…-abc….apps.googleusercontent.com" autocomplete="off"><button type="button" class="btn sm" data-a="gcSave">Speichern</button></div></section>`;
 }
 
 /* ---------- Ereignisse ---------- */
@@ -1116,6 +1270,15 @@ document.addEventListener('click', async ev => {
     case 'lmode': S.lmode = b.dataset.m; render(); return;
     case 'toCal': S.view = 'list'; S.lmode = 'cal'; S.calM = ''; S.calSel = ''; render(); scrollTo({ top: 0 }); return;
     case 'calDay': S.calSel = b.dataset.d; render(); return;
+    case 'toCalApp': return calAppDlg(id);
+    case 'aboMake': return run(aboMake, 'Kalender-Link erstellt.', b);
+    case 'aboNew': if (!await ask('Neuen Link erstellen?', 'Der bisherige Link funktioniert danach nicht mehr. Abos in Google oder Apple musst du dann mit dem neuen Link neu anlegen.', 'Neuer Link')) return; return run(aboMake, 'Neuer Kalender-Link erstellt.', b);
+    case 'aboDel': if (!await ask('Kalender-Abo löschen?', 'Der Link funktioniert danach nicht mehr. Bestehende Abos in Google oder Apple bekommen keine Termine mehr.', 'Löschen', true)) return; return run(aboDel, 'Kalender-Link gelöscht.');
+    case 'aboMode': try { localStorage.setItem('umz_abo', b.dataset.m); } catch (e) {} render(); return;
+    case 'aboCopy': { const u = aboUrl('https'); try { await navigator.clipboard.writeText(u); toast('Link kopiert.'); } catch (e) { await ask('Link kopieren', u, 'OK'); } return; }
+    case 'gcOn': return gcConnect().then(() => { toast('Google-Kalender eingeblendet.'); render(); }).catch(e => toast(e.userMsg || 'Google-Kalender: ' + errMsg(e)));
+    case 'gcOff': gcOff(); toast('Google-Kalender ausgeblendet.'); render(); return;
+    case 'gcSave': { const v = ($('gcid') && $('gcid').value || '').trim(); if (v && !/^[0-9]+-[0-9a-z]+\.apps\.googleusercontent\.com$/.test(v)) { toast('Das sieht nicht wie eine Google-Client-ID aus (…apps.googleusercontent.com).'); return; } return run(() => F.setDoc(F.doc(db, 'umzcfg', 'main'), { gcid: v }, { merge: true }), v ? 'Google-Client-ID gespeichert.' : 'Google-Kalender abgeschaltet.', b); }
     case 'calNav': { const n = +b.dataset.n; if (!n) { S.calM = todayISO().slice(0, 7); S.calSel = todayISO(); } else { const [y, m] = S.calM.split('-').map(Number), d = new Date(y, m - 1 + n, 1); S.calM = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); S.calSel = ''; } render(); return; }
     case 'openEv': { const e = evById(id); if (!e) return; S.view = 'list'; S.lmode = 'list'; S.past = isPast(e); S.open[id] = true; render(); requestAnimationFrame(() => { const c = document.querySelector('article[data-ev="' + CSS.escape(id) + '"]'); if (c) { c.scrollIntoView({ block: 'center', behavior: 'smooth' }); c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1600); } }); return; }
     case 'choose': S.choose = id; render(); return;
