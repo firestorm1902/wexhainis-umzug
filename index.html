@@ -227,6 +227,23 @@ html.oh .pml .btn{transform:translateY(10px) scale(.94);transform-origin:right b
 html.oh .pm.open .pml .btn{transform:none}
 html.fx-off .pmx,html.fx-off .pml .btn{transition:none}
 @media (prefers-reduced-motion:reduce){.pmx,.pml .btn{transition:opacity .15s}.pml .btn{transform:none}}
+/* Übersicht (nächste Tage) und Kalender */
+.hks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
+.hk{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}.hk b{display:block;font:700 1.5rem/1.1 Oswald,system-ui,sans-serif}.hk small{color:var(--mu);font-size:.78rem}
+.hlist{padding:4px 0}
+.hrow{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);padding:10px 14px;color:var(--ink);font:inherit;cursor:pointer}.hrow:last-child{border-bottom:0}
+.hd{flex:none;width:46px;border-radius:10px;background:var(--wy2);border:1px solid var(--wy);display:flex;flex-direction:column;align-items:center;padding:4px 0;line-height:1.1}.hd b{font:700 1.25rem Oswald,system-ui,sans-serif}.hd small{font-size:.7rem;color:var(--mu)}
+.hm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.hm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hm small{font-size:.82rem}
+.hs{font-size:.78rem;font-weight:700}.hs.ok{color:var(--ok,#2bb24c)}.hs.open{color:var(--pen)}.hs.no{color:var(--mu)}
+.hgo{color:var(--mu);font-size:1.4rem}
+.cal{padding:12px}.ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.ch b{font:700 1.1rem Oswald,system-ui,sans-serif}
+.hb2{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;min-width:40px;min-height:40px;font-size:1.3rem;cursor:pointer}
+.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cw{text-align:center;font-size:.72rem;color:var(--mu);font-weight:700;padding:2px 0}
+.cd{position:relative;aspect-ratio:1;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--ink);font:600 .9rem inherit;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0}
+.cd.past{color:var(--mu)}.cd.has{background:var(--wy2)}.cd.today{border-color:var(--ink)}.cd.sel{background:var(--wy);color:#141414;border-color:var(--wy)}
+.cd i{display:flex;gap:2px;height:5px}.cd em{width:5px;height:5px;border-radius:50%;background:var(--pen)}.cd.me em{background:var(--ok,#2bb24c)}.cd.sel em{background:#141414}
+article.flash{animation:evFlash 1.6s ease}@keyframes evFlash{0%,40%{box-shadow:0 0 0 3px var(--wy)}100%{box-shadow:none}}
+@media (prefers-reduced-motion:reduce){article.flash{animation:none;outline:3px solid var(--wy)}}
 </style>
 </head>
 <body>
@@ -432,7 +449,7 @@ const firebaseConfig = {
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.14.1';
+const APP_VERSION = '1.15.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -476,6 +493,8 @@ const dlabel = s => { const d = new Date(s + 'T12:00:00'); return WD[d.getDay()]
 const dshort = s => s.slice(8, 10) + '.' + s.slice(5, 7) + '.';
 const until = s => { const n = Math.round((new Date(s + 'T12:00:00') - new Date(todayISO() + 'T12:00:00')) / 864e5); return n === 0 ? 'heute' : n === 1 ? 'morgen' : n > 1 ? 'in ' + n + ' Tagen' : ''; };
 const ICON = {
+  home: 'M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10',
+  cal: 'M4 6h16v14H4zM4 10h16M9 3v4M15 3v4',
   list: 'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01',
   mine: 'M9 11l3 3 8-8M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2h9',
   swap: 'M7 7h13l-4-4M17 17H4l4 4',
@@ -486,7 +505,7 @@ const svg = (d, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" 
 
 let F, db, auth;
 const S = {
-  user: null, me: null, meLoaded: false, isSuper: false, view: 'list', past: false,
+  user: null, me: null, meLoaded: false, isSuper: false, view: 'home', past: false, lmode: 'list', calM: '', calSel: '',
   events: [], seats: [], selfs: [], cfg: {}, loaded: { ev: false, seat: false, self: false },
   choose: null, open: {}, edit: null, users: null, busy: false, err: ''
 };
@@ -557,7 +576,7 @@ function whoRender() {
 /* ---------- Hilfe (Knopf „?“ oben, wie in Strichliste und Stundentracker) ---------- */
 $('helpBtn').onclick = () => {
   $('mT').textContent = 'So funktioniert WexUmzug'; $('mX').textContent = '';
-  $('mB').innerHTML = '<div style="flex:1 1 100%"><div class="help"><p>Hier meldest du dich für Umzüge und Auftritte an – mit dem Bus oder selbst.</p><h4>Anmelden</h4><ul><li><b>Mit dem Bus:</b> Du bekommst einen festen Platz, solange welche frei sind.</li><li><b>Selber fahren:</b> Du bist dabei, brauchst aber keinen Busplatz.</li><li>Umstellen oder abmelden geht, solange die Anmeldung offen ist.</li></ul><h4>Anmeldung geschlossen</h4><p>Dann kannst du nichts mehr ändern – nur deinen Busplatz in der <b>Tauschbörse</b> freigeben. Er bleibt (mit eventuellen Kosten) bei dir, bis ihn jemand übernimmt.</p><h4>Tauschbörse</h4><p>Freigegebene Busplätze anderer kannst du übernehmen – auch wenn der Bus voll ist.</p><h4>Konto</h4><p>Tippe oben auf deinen Namen: Darstellung, Effekte, Ansicht, Einhandmodus und Abmelden. Hell/Dunkel und die Ansicht gelten für alle Wex-Apps auf diesem Handy.</p></div><div class="btns"><button type="button" class="btn sec" id="acX">Schließen</button></div></div>';
+  $('mB').innerHTML = '<div style="flex:1 1 100%"><div class="help"><p>Hier meldest du dich für Umzüge und Auftritte an – mit dem Bus oder selbst.</p><h4>Übersicht und Kalender</h4><p>Die Startseite zeigt, was in den nächsten 7, 14 oder 30 Tagen ansteht. Unter „Termine“ wechselst du zwischen Liste und Kalender.</p><h4>Anmelden</h4><ul><li><b>Mit dem Bus:</b> Du bekommst einen festen Platz, solange welche frei sind.</li><li><b>Selber fahren:</b> Du bist dabei, brauchst aber keinen Busplatz.</li><li>Umstellen oder abmelden geht, solange die Anmeldung offen ist.</li></ul><h4>Anmeldung geschlossen</h4><p>Dann kannst du nichts mehr ändern – nur deinen Busplatz in der <b>Tauschbörse</b> freigeben. Er bleibt (mit eventuellen Kosten) bei dir, bis ihn jemand übernimmt.</p><h4>Tauschbörse</h4><p>Freigegebene Busplätze anderer kannst du übernehmen – auch wenn der Bus voll ist.</p><h4>Konto</h4><p>Tippe oben auf deinen Namen: Darstellung, Effekte, Ansicht, Einhandmodus und Abmelden. Hell/Dunkel und die Ansicht gelten für alle Wex-Apps auf diesem Handy.</p></div><div class="btns"><button type="button" class="btn sec" id="acX">Schließen</button></div></div>';
   $('acX').onclick = () => { $('modal').hidden = true; };
   $('modal').hidden = false;
 };
@@ -586,6 +605,7 @@ addEventListener('online', setNet); addEventListener('offline', setNet); setNet(
 function footRender() { $('foot').innerHTML = S.isSuper ? '<button type="button" class="fv" id="fVer" aria-label="Versionsverlauf (nur Super-Admin)">WexUmzug ' + APP_VERSION + '</button>' : 'WexUmzug ' + APP_VERSION; }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.15.0', ['Beim Öffnen blitzt die Anmeldung nicht mehr kurz auf, solange der Anmeldestand noch geladen wird.', 'Neue Startseite „Übersicht“: Termine der nächsten 7, 14 oder 30 Tage (einstellbar) mit deinem Anmeldestand; Tippen öffnet den Termin.', 'Kalender: unter „Termine“ zwischen Liste und Monatskalender wechseln; Tage mit Terminen sind markiert, deine Anmeldungen grün.', 'Hilfe ergänzt.']],
   ['1.14.1', ['Hell/Dunkel: bisherige Einstellung wird einmalig für alle Wex-Apps übernommen.']],
   ['1.14.0', ['Kopfzeile wie in Strichliste und Stundentracker: Hilfe-Knopf „?“, Online-Anzeige neben den Knöpfen, Konto-Knopf mit Profilbild/Initialen und „Name · Rolle“.', 'Hell/Dunkel gilt jetzt für alle Wex-Apps gemeinsam.']],
   ['1.13.2', ['Hell/Dunkel-Knopf zeigt wie in allen Wex-Apps Symbol und Text (Auto, Hell, Dunkel).']],
@@ -634,7 +654,7 @@ async function initFirebase() {
   auth = F.getAuth(app);
   if (window.wexHook) wexHook(F, db);   // WexBase: Ladekreis/Haken bei Speichern & Co.
   F.onAuthStateChanged(auth, async u => {
-    Object.keys(unsub).forEach(stop);
+    S.authKnown = true; Object.keys(unsub).forEach(stop);
     Object.assign(S, { user: u, me: null, meLoaded: false, isSuper: false, supChecked: false, events: [], seats: [], selfs: [], cfg: {}, loaded: { ev: false, seat: false, self: false }, users: null, choose: null, edit: null, err: '' });
     footRender(); if (!u) { render(); return; }
     render();
@@ -824,12 +844,13 @@ function render() {
   const app = $('app'), nav = $('nav');
   whoRender();
   if (F === undefined) return;
+  if (!S.user && !S.authKnown) { nav.hidden = true; if (!app.querySelector('.skel')) app.innerHTML = '<div class="skel" role="status" aria-label="Lädt …"><i></i><i></i><i></i></div>'; return; }   // Anmeldestand noch unbekannt: kein kurzes Aufblitzen der Anmeldung
   if (!S.user) { nav.hidden = true; delete nav.dataset.h; if (!$('login')) renderLogin(app); return; }
   if (!S.meLoaded) { nav.hidden = true; app.innerHTML = '<div class="skel" role="status" aria-label="Lädt …"><i></i><i></i><i></i></div>'; return; }
   if (!active()) { nav.hidden = true; return renderGate(app); }
-  if (S.view === 'adm' && !isAdm()) S.view = 'list';
+  if (S.view === 'adm' && !isAdm()) S.view = 'home';
   const offers = S.seats.filter(s => s.offer && s.uid !== S.user.uid && evById(s.eid) && !isPast(evById(s.eid)));
-  const tabs = [['list', 'Umzüge', ICON.list], ['mine', 'Meine', ICON.mine], ['swap', 'Tauschbörse', ICON.swap]].concat(isAdm() ? [['adm', 'Verwaltung', ICON.adm]] : []);
+  const tabs = [['home', 'Übersicht', ICON.home], ['list', 'Termine', ICON.list], ['mine', 'Meine', ICON.mine], ['swap', 'Tauschbörse', ICON.swap]].concat(isAdm() ? [['adm', 'Verwaltung', ICON.adm]] : []);
   nav.hidden = false;
   const navHtml = tabs.map(([k, l, ic]) => `<button type="button" data-v="${k}" class="${S.view === k ? 'on' : ''}" ${S.view === k ? 'aria-current="page"' : ''}><span class="ic">${svg(ic)}</span>${l}${k === 'swap' && offers.length ? `<span class="badge">${offers.length}</span>` : ''}</button>`).join('');
   if (nav.dataset.h !== navHtml) { const pill = document.getElementById('navpill'); nav.dataset.h = navHtml; nav.innerHTML = navHtml; if (pill) nav.prepend(pill); navPill(); }   // Markierung behalten, sonst startet sie immer links
@@ -838,7 +859,7 @@ function render() {
   const err = S.err ? `<div class="err">${esc(S.err)}</div>` : '';
   const keepFocus = document.activeElement && document.activeElement.id;
   const html = !ready ? '<div class="skel" role="status" aria-label="Lädt …"><i></i><i></i><i></i></div>'
-    : S.view === 'list' ? viewList() : S.view === 'mine' ? viewMine() : S.view === 'swap' ? viewSwap(offers) : viewAdm();
+    : S.view === 'home' ? viewHome() : S.view === 'list' ? (S.lmode === 'cal' ? viewCal() : viewList()) : S.view === 'mine' ? viewMine() : S.view === 'swap' ? viewSwap(offers) : viewAdm();
   const formState = S.view === 'adm' ? saveForm() : null;
   const key = S.view;
   /* 1.12.0: Aufgeklapptes und Scrollposition beim Neuzeichnen behalten (WexBase wexKeepUI) */
@@ -919,9 +940,56 @@ function evCard(e) {
 function viewList() {
   const all = sorted(S.events), up = all.filter(e => !isPast(e)), past = all.filter(isPast).reverse();
   const list = S.past ? past : up;
-  return `<h2>Umzüge</h2><p class="lead">Melde dich an und sag, wie du hinkommst.</p>
+  return `<h2>Termine</h2><p class="lead">Melde dich an und sag, wie du hinkommst.</p>${lmodeSeg()}
     <div class="seg per" role="group" aria-label="Zeitraum"><button type="button" data-a="past" data-p="0" class="${S.past ? '' : 'on'}">Kommende (${up.length})</button><button type="button" data-a="past" data-p="1" class="${S.past ? 'on' : ''}">Vergangene (${past.length})</button></div>
     ${list.map(evCard).join('') || `<div class="card empty">${S.past ? 'Keine vergangenen Termine.' : 'Noch keine Termine eingetragen.' + (isAdm() ? '<br>Lege sie unter „Verwaltung“ an.' : '')}</div>`}`;
+}
+/* ---------- Übersicht: was steht in den nächsten Tagen an (Zeitraum je Gerät einstellbar) ---------- */
+const HDAYS = [7, 14, 30];
+const hDays = () => { const n = +(localStorage.getItem('umz_days') || 7); return HDAYS.includes(n) ? n : 7; };
+const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function myState(e) {
+  const seat = mySeat(e.id), self = mySelf(e.id);
+  if (seat) return ['ok', seat.offer ? '✓ Bus (in Tauschbörse)' : '✓ mit dem Bus'];
+  if (self) return ['ok', '✓ fahre selber'];
+  if (e.closed) return ['no', 'Anmeldung geschlossen'];
+  return ['open', 'noch nicht angemeldet'];
+}
+function hRow(e) {
+  const d = new Date(e.date + 'T12:00:00'), [k, t] = myState(e), u = until(e.date);
+  return `<button type="button" class="hrow" data-a="openEv" data-id="${esc(e.id)}"><span class="hd"><small>${WD[d.getDay()].slice(0, 2)}</small><b>${e.date.slice(8, 10)}</b><small>${e.date.slice(5, 7)}.</small></span>
+    <span class="hm"><b>${esc(e.title)}</b><small class="mut">${[u, e.time, e.place].filter(Boolean).map(esc).join(' · ')}</small><span class="hs ${k}">${t}</span></span><span class="hgo" aria-hidden="true">›</span></button>`;
+}
+function viewHome() {
+  const n = hDays(), t = todayISO(), end = addDays(t, n - 1);
+  const up = sorted(S.events.filter(e => !isPast(e))), inR = up.filter(e => e.date <= end), next = up.find(e => e.date > end);
+  const mine = inR.filter(e => mySeat(e.id) || mySelf(e.id)).length, open = inR.filter(e => myState(e)[0] === 'open').length;
+  const seg = `<div class="seg" role="group" aria-label="Zeitraum">${HDAYS.map(d => `<button type="button" data-a="days" data-d="${d}" class="${d === n ? 'on' : ''}" ${d === n ? 'aria-pressed="true"' : 'aria-pressed="false"'}>${d} Tage</button>`).join('')}</div>`;
+  const kpi = (v, l) => `<div class="hk"><b>${v}</b><small>${l}</small></div>`;
+  return `<h2>Übersicht</h2><p class="lead">Was steht in den nächsten ${n} Tagen an?</p>${seg}
+    <div class="hks">${kpi(inR.length, inR.length === 1 ? 'Termin' : 'Termine')}${kpi(mine, 'angemeldet')}${kpi(open, 'offen für dich')}</div>
+    ${inR.length ? `<div class="card hlist">${inR.map(hRow).join('')}</div>` : `<div class="card empty">Keine Termine in den nächsten ${n} Tagen.</div>`}
+    ${next ? `<p class="mut" style="font-size:.9rem;margin:12px 2px">Danach: <b>${esc(next.title)}</b> am ${dlabel(next.date)} (${until(next.date)})</p>` : ''}
+    <div class="btns"><button type="button" class="btn sec sm" data-a="go" data-v="list">Alle Termine</button><button type="button" class="btn sec sm" data-a="toCal">Kalender</button></div>`;
+}
+/* ---------- Kalender (Monatsansicht unter „Termine“) ---------- */
+const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const lmodeSeg = () => `<div class="seg" role="group" aria-label="Ansicht"><button type="button" data-a="lmode" data-m="list" class="${S.lmode === 'list' ? 'on' : ''}">Liste</button><button type="button" data-a="lmode" data-m="cal" class="${S.lmode === 'cal' ? 'on' : ''}">Kalender</button></div>`;
+function viewCal() {
+  const t = todayISO(); if (!S.calM) S.calM = t.slice(0, 7);
+  const [y, m] = S.calM.split('-').map(Number), first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate(), lead = (first.getDay() + 6) % 7;
+  const byDay = {}; S.events.forEach(e => { if (e.date && e.date.startsWith(S.calM)) (byDay[e.date] = byDay[e.date] || []).push(e); });
+  if (!S.calSel || !S.calSel.startsWith(S.calM)) S.calSel = t.startsWith(S.calM) ? t : (Object.keys(byDay).sort()[0] || S.calM + '-01');
+  let g = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(d => `<span class="cw">${d}</span>`).join('') + '<span></span>'.repeat(lead);
+  for (let d = 1; d <= days; d++) {
+    const iso = S.calM + '-' + String(d).padStart(2, '0'), ev = byDay[iso] || [], me = ev.some(e => mySeat(e.id) || mySelf(e.id));
+    g += `<button type="button" class="cd${iso === t ? ' today' : ''}${iso === S.calSel ? ' sel' : ''}${ev.length ? ' has' : ''}${me ? ' me' : ''}${iso < t ? ' past' : ''}" data-a="calDay" data-d="${iso}" aria-label="${d}. ${MON[m - 1]}${ev.length ? ', ' + ev.length + (ev.length === 1 ? ' Termin' : ' Termine') : ''}">${d}${ev.length ? `<i>${'<em></em>'.repeat(Math.min(3, ev.length))}</i>` : ''}</button>`;
+  }
+  const sel = sorted(byDay[S.calSel] || []);
+  return `<h2>Termine</h2><p class="lead">Tippe auf einen Tag, um seine Termine zu sehen.</p>${lmodeSeg()}
+    <div class="card cal"><div class="ch"><button type="button" class="hb2" data-a="calNav" data-n="-1" aria-label="Voriger Monat">‹</button><b>${MON[m - 1]} ${y}</b><button type="button" class="hb2" data-a="calNav" data-n="1" aria-label="Nächster Monat">›</button></div>
+    <div class="cg">${g}</div>${S.calM !== t.slice(0, 7) ? '<div class="btns" style="justify-content:center;margin-top:6px"><button type="button" class="btn sec sm" data-a="calNav" data-n="0">Heute</button></div>' : ''}</div>
+    <h3 style="margin:16px 2px 8px">${dlabel(S.calSel)}</h3>${sel.map(evCard).join('') || '<div class="card empty">Keine Termine an diesem Tag.</div>'}`;
 }
 function viewMine() {
   const uid = S.user.uid;
@@ -1025,6 +1093,12 @@ document.addEventListener('click', async ev => {
     case 'logout': if (!await ask('Abmelden', 'Wirklich abmelden?\nDu wirst meist auch in den anderen Apps abgemeldet.', 'Abmelden', true)) return; await byeAnim(myName(), () => F.signOut(auth)); return;
     case 'go': S.view = b.dataset.v; S.choose = null; render(); scrollTo({ top: 0 }); return;
     case 'past': S.past = b.dataset.p === '1'; render(); return;
+    case 'days': try { localStorage.setItem('umz_days', b.dataset.d); } catch (e) {} render(); return;
+    case 'lmode': S.lmode = b.dataset.m; render(); return;
+    case 'toCal': S.view = 'list'; S.lmode = 'cal'; S.calM = ''; S.calSel = ''; render(); scrollTo({ top: 0 }); return;
+    case 'calDay': S.calSel = b.dataset.d; render(); return;
+    case 'calNav': { const n = +b.dataset.n; if (!n) { S.calM = todayISO().slice(0, 7); S.calSel = todayISO(); } else { const [y, m] = S.calM.split('-').map(Number), d = new Date(y, m - 1 + n, 1); S.calM = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); S.calSel = ''; } render(); return; }
+    case 'openEv': { const e = evById(id); if (!e) return; S.view = 'list'; S.lmode = 'list'; S.past = isPast(e); S.open[id] = true; render(); requestAnimationFrame(() => { const c = document.querySelector('article[data-ev="' + CSS.escape(id) + '"]'); if (c) { c.scrollIntoView({ block: 'center', behavior: 'smooth' }); c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1600); } }); return; }
     case 'choose': S.choose = id; render(); return;
     case 'cancel': S.choose = null; render(); return;
     case 'bus': S.choose = null; return run(() => regBus(id), 'Angemeldet – du fährst mit dem Bus.', b);
