@@ -21,8 +21,8 @@
 </script>
 <meta name="format-detection" content="telephone=no" />
 <link rel="manifest" href="./manifest.webmanifest?v=2" />
-<link rel="icon" href="./favicon-32.png?v=3" sizes="32x32" type="image/png" />
-<link rel="apple-touch-icon" href="./apple-touch-icon.png?v=3" />
+<link rel="icon" href="./favicon-32.png?v=4" sizes="32x32" type="image/png" />
+<link rel="apple-touch-icon" href="./apple-touch-icon.png?v=4" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap" rel="stylesheet" />
@@ -467,7 +467,7 @@ const firebaseConfig = {
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.18.0';
+const APP_VERSION = '1.18.1';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -624,6 +624,7 @@ addEventListener('online', setNet); addEventListener('offline', setNet); setNet(
 function footRender() { $('foot').innerHTML = S.isSuper ? '<button type="button" class="fv" id="fVer" aria-label="Versionsverlauf (nur Super-Admin)">WexUmzug ' + APP_VERSION + '</button>' : 'WexUmzug ' + APP_VERSION; }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.18.1', ['Neues App-Bild (Wespe im Bus „Busfahrer Janni“).']],
   ['1.18.0', ['Termin „In meinen Kalender“: Google Kalender oder Kalenderdatei für Apple/Outlook (mit Erinnerung 2 Std. vorher).', 'Kalender-Abo unter Konto: alle oder nur meine Umzüge, bleibt in Google/Apple/Outlook automatisch aktuell (Server-Funktion umzKalender).', 'Kalender: eigene Google-Termine einblenden (nur lesen, nur im Browser; Super-Admin richtet die Google-Client-ID unter Verwaltung ein).', 'In WexApps kein leerer Streifen mehr über der Kopfzeile.', 'Kalender: Tageszahlen wieder in richtiger Schriftstärke.']],
   ['1.17.1', ['Gemeinsame Bausteine werden immer frisch geladen – Korrekturen wie gegen nicht angezeigte Bereiche wirken sofort statt erst nach bis zu 10 Minuten.']],
   ['1.17.0', ['Intro (Maske mit Trommelschlag) jetzt auch beim Öffnen der App, wenn man schon angemeldet ist – einmal pro Start, nicht nach Updates und nicht in WexApps eingebettet.']],
