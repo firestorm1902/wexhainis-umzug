@@ -465,7 +465,7 @@ const firebaseConfig = {
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.18.4';
+const APP_VERSION = '1.18.5';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -622,6 +622,7 @@ addEventListener('online', setNet); addEventListener('offline', setNet); setNet(
 function footRender() { $('foot').innerHTML = S.isSuper ? '<button type="button" class="fv" id="fVer" aria-label="Versionsverlauf (nur Super-Admin)">WexUmzug ' + APP_VERSION + '</button>' : 'WexUmzug ' + APP_VERSION; }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.18.5', ['iPhone in WexApps: unten kein doppelter Abstand mehr für den Home-Balken (gemeinsamer Kern).']],
   ['1.18.4', ['Admin entfernen: Mülleimer. Mülleimer beim Löschen jetzt überall: kommt auch dann, wenn die gelöschte Zeile nicht erkannt wird (gemeinsamer Kern).']],
   ['1.18.3', ['Eigenen Google-Kalender im Umzug-Kalender einblenden wieder entfernt (inkl. Einstellung Google-Client-ID). „In meinen Kalender“ und das Kalender-Abo bleiben.']],
   ['1.18.2', ['Kalender: Termine heißen dort „🐝 Titel“, das Abo heißt „WexUmzüge“.']],
