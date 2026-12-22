@@ -459,7 +459,7 @@ const firebaseConfig = {
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.16.1';
+const APP_VERSION = '1.17.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -616,6 +616,7 @@ addEventListener('online', setNet); addEventListener('offline', setNet); setNet(
 function footRender() { $('foot').innerHTML = S.isSuper ? '<button type="button" class="fv" id="fVer" aria-label="Versionsverlauf (nur Super-Admin)">WexUmzug ' + APP_VERSION + '</button>' : 'WexUmzug ' + APP_VERSION; }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.17.0', ['Intro (Maske mit Trommelschlag) jetzt auch beim Öffnen der App, wenn man schon angemeldet ist – einmal pro Start, nicht nach Updates und nicht in WexApps eingebettet.']],
   ['1.16.1', ['Neuer Reiter „Konto“ (wie in Strichliste und Stundentracker); der Name oben öffnet ihn ebenfalls.', 'Verwaltung: Namen der Umzug-Admins werden automatisch geladen.', 'Hell/Dunkel-Wechsel aus einer anderen App ohne Animation (behebt Absturz in WexApps).']],
   ['1.16.0', ['PC-Ansicht: ab 1100 px Breite Menü als Seitenleiste links, Termine in zwei Spalten, größerer Kalender.']],
   ['1.15.0', ['Beim Öffnen blitzt die Anmeldung nicht mehr kurz auf, solange der Anmeldestand noch geladen wird.', 'Neue Startseite „Übersicht“: Termine der nächsten 7, 14 oder 30 Tage (einstellbar) mit deinem Anmeldestand; Tippen öffnet den Termin.', 'Kalender: unter „Termine“ zwischen Liste und Monatskalender wechseln; Tage mit Terminen sind markiert, deine Anmeldungen grün.', 'Hilfe ergänzt.']],
@@ -666,7 +667,9 @@ async function initFirebase() {
   catch (e) { db = F.getFirestore(app); }
   auth = F.getAuth(app);
   if (window.wexHook) wexHook(F, db);   // WexBase: Ladekreis/Haken bei Speichern & Co.
+  let introTried = false;
   F.onAuthStateChanged(auth, async u => {
+    if (u && !u.isAnonymous && !introTried) { introTried = true; try { if (window.wexIntro && wexIntro.auto) wexIntro.auto({ name: () => myName(), ready: () => S.meLoaded, load: () => F.getDoc(F.doc(db, 'config', 'intro')).then(x => x.exists() ? x.data() : null) }); } catch (e) {} }   // Intro beim Öffnen der App
     S.authKnown = true; Object.keys(unsub).forEach(stop);
     Object.assign(S, { user: u, me: null, meLoaded: false, isSuper: false, supChecked: false, events: [], seats: [], selfs: [], cfg: {}, loaded: { ev: false, seat: false, self: false }, users: null, choose: null, edit: null, err: '' });
     footRender(); if (!u) { render(); return; }
