@@ -465,7 +465,7 @@ const firebaseConfig = {
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.18.3';
+const APP_VERSION = '1.18.4';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -622,6 +622,7 @@ addEventListener('online', setNet); addEventListener('offline', setNet); setNet(
 function footRender() { $('foot').innerHTML = S.isSuper ? '<button type="button" class="fv" id="fVer" aria-label="Versionsverlauf (nur Super-Admin)">WexUmzug ' + APP_VERSION + '</button>' : 'WexUmzug ' + APP_VERSION; }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.18.4', ['Admin entfernen: Mülleimer. Mülleimer beim Löschen jetzt überall: kommt auch dann, wenn die gelöschte Zeile nicht erkannt wird (gemeinsamer Kern).']],
   ['1.18.3', ['Eigenen Google-Kalender im Umzug-Kalender einblenden wieder entfernt (inkl. Einstellung Google-Client-ID). „In meinen Kalender“ und das Kalender-Abo bleiben.']],
   ['1.18.2', ['Kalender: Termine heißen dort „🐝 Titel“, das Abo heißt „WexUmzüge“.']],
   ['1.18.1', ['Neues App-Bild (Wespe im Bus „Busfahrer Janni“).']],
@@ -1224,7 +1225,7 @@ document.addEventListener('click', async ev => {
     case 'import': pmSet(false); $('icsIn').value = ''; $('icsIn').click(); return;
     case 'users': return run(loadUsers);
     case 'admAdd': { const v = $('admAdd').value; if (!v) return; return run(() => setAdmins([...(S.cfg.admins || []), v]), 'Admin hinzugefügt.'); }
-    case 'admDel': return run(() => setAdmins((S.cfg.admins || []).filter(x => x !== id)), 'Admin entfernt.');
+    case 'admDel': collapseRow(b.closest('.chip')); return run(() => setAdmins((S.cfg.admins || []).filter(x => x !== id)), 'Admin entfernt.');
   }
 });
 document.addEventListener('toggle', ev => { const d = ev.target; if (d.tagName === 'DETAILS' && d.dataset.ev) S.open[d.dataset.ev] = d.open; }, true);
