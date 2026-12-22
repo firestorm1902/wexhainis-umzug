@@ -465,7 +465,7 @@ const firebaseConfig = {
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.18.5';
+const APP_VERSION = '1.18.6';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -622,6 +622,7 @@ addEventListener('online', setNet); addEventListener('offline', setNet); setNet(
 function footRender() { $('foot').innerHTML = S.isSuper ? '<button type="button" class="fv" id="fVer" aria-label="Versionsverlauf (nur Super-Admin)">WexUmzug ' + APP_VERSION + '</button>' : 'WexUmzug ' + APP_VERSION; }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.18.6', ['Kalender-Abo am Handy: Die Google-Kalender-App kann keine Links abonnieren. Der Knopf zeigt jetzt, wie du es einmal am PC (oder in Chrome) einrichtest.']],
   ['1.18.5', ['iPhone in WexApps: unten kein doppelter Abstand mehr für den Home-Balken (gemeinsamer Kern).']],
   ['1.18.4', ['Admin entfernen: Mülleimer. Mülleimer beim Löschen jetzt überall: kommt auch dann, wenn die gelöschte Zeile nicht erkannt wird (gemeinsamer Kern).']],
   ['1.18.3', ['Eigenen Google-Kalender im Umzug-Kalender einblenden wieder entfernt (inkl. Einstellung Google-Client-ID). „In meinen Kalender“ und das Kalender-Abo bleiben.']],
@@ -1158,6 +1159,14 @@ function calAppDlg(id) {
 }
 // Kalender-Abo: geheimer Schlüssel in umzCal/{uid}; die Server-Funktion umzKalender liefert damit die Termine (alle oder nur meine)
 const aboMode = () => localStorage.getItem('umz_abo') === 'meine' ? 'meine' : 'alle';
+// Die Google-Kalender-App (Android, iPhone) kann keine Kalender per Link abonnieren und fängt den Web-Link ab → dort Anleitung statt Link
+const IS_MOB = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const IS_IOS = IS_MOB && !/Android/i.test(navigator.userAgent);
+const aboGuide = () => `<div class="aboG" id="aboG" style="margin-top:12px"><b>Google Kalender: einmal am PC einrichten</b>
+  <p class="mut" style="margin:4px 0 8px">Die Google-Kalender-App kann keine Kalender per Link abonnieren, das geht nur auf der Webseite. Danach erscheinen die Umzüge auch in der App.</p>
+  <ol style="margin:0;padding-left:20px"><li>WexUmzug am PC öffnen und anmelden.</li><li>Konto → Kalender-Abo → „Google Kalender abonnieren“ und bei Google auf „Hinzufügen“ klicken.</li><li>Am Handy in der Google-Kalender-App das Menü ☰ öffnen und den Kalender „WexUmzüge“ anhaken. Fehlt er noch, etwas warten oder in den Einstellungen der App die Synchronisierung dafür einschalten.</li></ol>
+  ${IS_IOS ? '<p style="margin:8px 0 0"><b>Ohne PC:</b> Nimm am iPhone „Apple Kalender abonnieren“.</p>' : '<p style="margin:8px 0 0"><b>Ohne PC:</b> Link kopieren, in Chrome <b>calendar.google.com</b> von Hand eintippen, im Menü ⋮ „Desktopwebsite“ wählen, dann links bei „Weitere Kalender“ auf + → „Per URL“ und den Link einfügen.</p>'}
+  <p class="mut" style="margin:8px 0 0">Einzelne Umzüge kannst du auch direkt am Termin in deinen Kalender eintragen.</p></div>`;
 const aboUrl = sch => { const u = CAL_FN + '?t=' + S.calTok + '&m=' + aboMode(); return sch === 'webcal' ? u.replace(/^https:/, 'webcal:') : u; };
 function aboLoad() {
   if (S.calTok !== undefined || S.calTokLoading) return; S.calTokLoading = true;
@@ -1174,7 +1183,7 @@ function aboCard() {
   let body;
   if (S.calTok === undefined) body = '<p class="mut">Lädt …</p>';
   else if (!S.calTok) body = `<div class="btns"><button type="button" class="btn" data-a="aboMake">Kalender-Link erstellen</button></div>`;
-  else body = `${seg}<div class="calbtns"><a class="btn" href="${esc(aboUrl('webcal'))}">Apple Kalender abonnieren</a><a class="btn" href="https://calendar.google.com/calendar/render?cid=${encodeURIComponent(aboUrl('webcal'))}" target="_blank" rel="noopener">Google Kalender abonnieren</a><button type="button" class="btn sec" data-a="aboCopy">Link kopieren</button></div>
+  else body = `${seg}<div class="calbtns"><a class="btn" href="${esc(aboUrl('webcal'))}">Apple Kalender abonnieren</a>${IS_MOB ? `<button type="button" class="btn" data-a="aboGoo" aria-expanded="${!!S.aboG}">Google Kalender abonnieren</button>` : `<a class="btn" href="https://calendar.google.com/calendar/render?cid=${encodeURIComponent(aboUrl('webcal'))}" target="_blank" rel="noopener">Google Kalender abonnieren</a>`}<button type="button" class="btn sec" data-a="aboCopy">Link kopieren</button></div>${IS_MOB && S.aboG ? aboGuide() : ''}
       <details style="margin-top:10px"><summary class="mut">Mehr</summary><p class="mut" style="font-size:.88rem">Outlook und andere: „Kalender aus dem Internet abonnieren“ und den kopierten Link einfügen.<br>Google holt Änderungen nur etwa alle paar Stunden ab, Apple meist schneller. Am Handy: Google-Abos erscheinen nach dem Hinzufügen am PC/Browser auch in der Google-Kalender-App.</p>
       <code>${esc(aboUrl('https'))}</code><div class="btns"><button type="button" class="btn sec sm" data-a="aboNew">Neuen Link erstellen</button><button type="button" class="btn dng sm" data-a="aboDel">Abo-Link löschen</button></div></details>`;
   return `<section class="card abo" id="aboCard"><h3>📅 Kalender-Abo</h3><p class="mut" style="margin:4px 0 10px;font-size:.92rem">Die Umzüge erscheinen in deinem Google-, Apple- oder Outlook-Kalender und bleiben dort automatisch aktuell. Der Link ist persönlich – nicht weitergeben.</p>${body}</section>`;
@@ -1203,6 +1212,7 @@ document.addEventListener('click', async ev => {
     case 'aboNew': if (!await ask('Neuen Link erstellen?', 'Der bisherige Link funktioniert danach nicht mehr. Abos in Google oder Apple musst du dann mit dem neuen Link neu anlegen.', 'Neuer Link')) return; return run(aboMake, 'Neuer Kalender-Link erstellt.', b);
     case 'aboDel': if (!await ask('Kalender-Abo löschen?', 'Der Link funktioniert danach nicht mehr. Bestehende Abos in Google oder Apple bekommen keine Termine mehr.', 'Löschen', true)) return; return run(aboDel, 'Kalender-Link gelöscht.');
     case 'aboMode': try { localStorage.setItem('umz_abo', b.dataset.m); } catch (e) {} render(); return;
+    case 'aboGoo': S.aboG = !S.aboG; render(); if (S.aboG) document.getElementById('aboG')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return;
     case 'aboCopy': { const u = aboUrl('https'); try { await navigator.clipboard.writeText(u); toast('Link kopiert.'); } catch (e) { await ask('Link kopieren', u, 'OK'); } return; }
     case 'calNav': { const n = +b.dataset.n; if (!n) { S.calM = todayISO().slice(0, 7); S.calSel = todayISO(); } else { const [y, m] = S.calM.split('-').map(Number), d = new Date(y, m - 1 + n, 1); S.calM = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); S.calSel = ''; } render(); return; }
     case 'openEv': { const e = evById(id); if (!e) return; S.view = 'list'; S.lmode = 'list'; S.past = isPast(e); S.open[id] = true; render(); requestAnimationFrame(() => { const c = document.querySelector('article[data-ev="' + CSS.escape(id) + '"]'); if (c) { c.scrollIntoView({ block: 'center', behavior: 'smooth' }); c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1600); } }); return; }
