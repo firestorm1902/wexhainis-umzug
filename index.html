@@ -11,7 +11,7 @@
 <script>
 /* Hell/Dunkel: Auto (folgt dem Handy), Hell oder Dunkel – gemerkt auf diesem Gerät */
 (function () {
-  var m = 'auto'; try { m = localStorage.getItem('umzug_theme') || 'auto'; } catch (e) {}
+  var m = 'auto'; try { m = (localStorage.getItem('wex_theme') || localStorage.getItem('umzug_theme')) || 'auto'; } catch (e) {}
   var dark = m === 'dark' || (m === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
   var r = document.documentElement; r.dataset.theme = dark ? 'dark' : 'light'; r.dataset.mode = m;
   /* Ansicht und Einhandmodus: gleiche Schlüssel wie Strichliste und Stundentracker (gilt für alle Wex-Apps auf diesem Handy) */
@@ -45,6 +45,15 @@ button{font:inherit;color:inherit;cursor:pointer}
 .top-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .top-btns{display:flex;gap:6px}
 .hb svg{display:block;margin:auto}
+.top-side{display:flex;flex-direction:row;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+#helpBtn{min-width:34px;font-weight:800}
+.acct-row{max-width:640px;margin:0 auto;padding:0 16px 10px;display:flex;justify-content:flex-end;gap:8px}
+.acct-row:not(:has(button:not([hidden]))){display:none}
+.hb.whoami{display:inline-flex;align-items:center;gap:7px;max-width:min(100%,360px);padding:4px 10px;font-size:.84rem}
+.av{--s:22px;width:var(--s);height:var(--s);flex:none;border-radius:50%;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;background:var(--wy2);border:1px solid var(--wy);color:var(--ink);font-weight:700;font-size:calc(var(--s) * .42)}
+.av img{width:100%;height:100%;object-fit:cover}
+.help h4{font:700 1rem Oswald,system-ui,sans-serif;margin:14px 0 4px}.help p,.help li{font-size:.92rem;margin:4px 0}.help ul{padding-left:20px;margin:4px 0}
+
 #themeBtn{display:inline-flex;align-items:center;gap:5px}#themeBtn svg{margin:0;flex:none}
 .hb{font-weight:600;font-size:.84rem;line-height:1.2;border:1.5px solid #f1ede2;background:#141414;color:#fff;border-radius:10px;padding:6px 10px;min-height:34px;min-width:36px;max-width:118px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .net{font-size:.78rem;font-weight:700;border:1.5px solid #f5c000;color:#f5c000;border-radius:999px;padding:4px 10px}
@@ -225,11 +234,9 @@ html.fx-off .pmx,html.fx-off .pml .btn{transition:none}
     <div class="brand">
       <h1 id="title"><span class="t1">Wexhainer</span><span class="t2">Umzüge &amp; Busplätze</span></h1>
     </div>
-    <div class="top-side">
-      <span class="net" id="net">online</span>
-      <div class="top-btns"><button type="button" class="hb" id="themeBtn" aria-label="Hell- oder Dunkelmodus"></button><button type="button" class="hb" id="who" hidden aria-label="Mein Konto"></button></div>
-    </div>
+    <div class="top-side"><button type="button" class="hb" id="helpBtn" aria-label="Hilfe und Infos">?</button><button type="button" class="hb" id="themeBtn" aria-label="Hell- oder Dunkelmodus"></button><span class="net" id="net">online</span></div>
   </div>
+  <div class="acct-row"><button type="button" class="hb whoami" id="who" hidden aria-label="Mein Konto"></button></div>
   <div class="stripes" aria-hidden="true"></div>
 </header>
 
@@ -424,7 +431,7 @@ const firebaseConfig = {
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.13.2';
+const APP_VERSION = '1.14.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -536,6 +543,23 @@ const mySelf = eid => S.selfs.find(s => s.eid === eid && s.uid === S.user.uid);
 const isPast = e => e.date < todayISO();
 const sorted = list => list.slice().sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
 
+/* ---------- Konto-Knopf oben (wie Strichliste/Stundentracker): Profilbild bzw. Initialen, „Name · Rolle ▾“ ---------- */
+const initials = n => { const p = String(n || '?').trim().split(/\s+/); return ((p[0] || '?')[0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase(); };
+let avImg = null, avFor = '';
+function whoRender() {
+  const w = $('who'); w.hidden = !S.user; if (!S.user) return;
+  if (avFor !== S.user.uid && db) { avFor = S.user.uid; avImg = null; const uid = S.user.uid; F.getDoc(F.doc(db, 'avatars', uid)).then(x => { if (S.user && S.user.uid === uid && x.exists() && x.data().img) { avImg = x.data().img; whoRender(); } }).catch(() => {}); }
+  const nm = myName(), ok = !!(S.me && nm);
+  const html = (ok ? '<span class="av" aria-hidden="true">' + (avImg ? '<img src="' + esc(avImg) + '" alt="">' : esc(initials(nm))) + '</span><span>' + esc(nm) + ' · ' + (S.isSuper ? 'Super-Admin' : (S.cfg && isAdm()) ? 'Umzug-Admin' : 'Mitglied') + ' ▾</span>' : '<span>' + esc(S.user.email || 'Konto') + ' ▾</span>');
+  if (w.dataset.h !== html) { w.dataset.h = html; w.innerHTML = html; }
+}
+/* ---------- Hilfe (Knopf „?“ oben, wie in Strichliste und Stundentracker) ---------- */
+$('helpBtn').onclick = () => {
+  $('mT').textContent = 'So funktioniert WexUmzug'; $('mX').textContent = '';
+  $('mB').innerHTML = '<div style="flex:1 1 100%"><div class="help"><p>Hier meldest du dich für Umzüge und Auftritte an – mit dem Bus oder selbst.</p><h4>Anmelden</h4><ul><li><b>Mit dem Bus:</b> Du bekommst einen festen Platz, solange welche frei sind.</li><li><b>Selber fahren:</b> Du bist dabei, brauchst aber keinen Busplatz.</li><li>Umstellen oder abmelden geht, solange die Anmeldung offen ist.</li></ul><h4>Anmeldung geschlossen</h4><p>Dann kannst du nichts mehr ändern – nur deinen Busplatz in der <b>Tauschbörse</b> freigeben. Er bleibt (mit eventuellen Kosten) bei dir, bis ihn jemand übernimmt.</p><h4>Tauschbörse</h4><p>Freigegebene Busplätze anderer kannst du übernehmen – auch wenn der Bus voll ist.</p><h4>Konto</h4><p>Tippe oben auf deinen Namen: Darstellung, Effekte, Ansicht, Einhandmodus und Abmelden. Hell/Dunkel und die Ansicht gelten für alle Wex-Apps auf diesem Handy.</p></div><div class="btns"><button type="button" class="btn sec" id="acX">Schließen</button></div></div>';
+  $('acX').onclick = () => { $('modal').hidden = true; };
+  $('modal').hidden = false;
+};
 /* ---------- Theme ---------- */
 /* Gleiche Symbole wie in allen Wex-Apps (Strich-Icons aus WexCore): Halbkreis = Auto, Sonne = Hell, Mond = Dunkel */
 const THEME_LABEL = {
@@ -549,16 +573,19 @@ function applyTheme(m) {
 }
 $('themeBtn').onclick = () => {
   const order = ['auto', 'light', 'dark'], cur = document.documentElement.dataset.mode || 'auto', next = order[(order.indexOf(cur) + 1) % 3];
-  try { localStorage.setItem('umzug_theme', next); } catch (e) {}
+  try { localStorage.setItem('wex_theme', next); } catch (e) {}
   applyTheme(next); hap(10); toast(next === 'auto' ? 'Automatisch: wie das Handy' : next === 'light' ? 'Heller Modus' : 'Dunkler Modus');
 };
 applyTheme(document.documentElement.dataset.mode || 'auto');
+// Hell/Dunkel gilt für alle Wex-Apps (wex_theme): Änderung in einer anderen App/einem anderen Tab übernehmen
+addEventListener('storage', e => { if (e.key === 'wex_theme') applyTheme(e.newValue || 'auto'); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(document.documentElement.dataset.mode || 'auto'));
 const setNet = () => { const on = navigator.onLine; $('net').textContent = on ? 'online' : 'offline'; $('net').classList.toggle('off', !on); };
 addEventListener('online', setNet); addEventListener('offline', setNet); setNet();
 function footRender() { $('foot').innerHTML = S.isSuper ? '<button type="button" class="fv" id="fVer" aria-label="Versionsverlauf (nur Super-Admin)">WexUmzug ' + APP_VERSION + '</button>' : 'WexUmzug ' + APP_VERSION; }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.14.0', ['Kopfzeile wie in Strichliste und Stundentracker: Hilfe-Knopf „?“, Online-Anzeige neben den Knöpfen, Konto-Knopf mit Profilbild/Initialen und „Name · Rolle“.', 'Hell/Dunkel gilt jetzt für alle Wex-Apps gemeinsam.']],
   ['1.13.2', ['Hell/Dunkel-Knopf zeigt wie in allen Wex-Apps Symbol und Text (Auto, Hell, Dunkel).']],
   ['1.13.1', ['Hell/Dunkel-Knopf: gleiche Symbole wie in allen Wex-Apps (Halbkreis = Auto, Sonne = Hell, Mond = Dunkel).']],
   ['1.13.0', ['Anmeldung geschlossen: Abmelden und Umstellen (Bus/selber) sind gesperrt – auch in den Firestore-Regeln. Man kann seinen Busplatz nur noch in der Tauschbörse freigeben; er bleibt (mit Kosten) beim Inhaber, bis ihn jemand übernimmt.', 'Tauschbörse: Freigegebene Plätze können auch nach Anmeldeschluss übernommen werden.']],
@@ -793,7 +820,7 @@ async function setAdmins(list) { await F.setDoc(F.doc(db, 'umzcfg', 'main'), { a
 /* ---------- Anzeige ---------- */
 function render() {
   const app = $('app'), nav = $('nav');
-  $('who').hidden = !S.user; if (S.user) $('who').textContent = myName() || S.user.email || 'Konto';
+  whoRender();
   if (F === undefined) return;
   if (!S.user) { nav.hidden = true; delete nav.dataset.h; if (!$('login')) renderLogin(app); return; }
   if (!S.meLoaded) { nav.hidden = true; app.innerHTML = '<div class="skel" role="status" aria-label="Lädt …"><i></i><i></i><i></i></div>'; return; }
@@ -1049,7 +1076,7 @@ $('who').onclick = () => {
     <b class="lbl">Einhandmodus</b><small>Inhalt rutscht in Daumenreichweite, Dialoge und „Neuer Termin“ sitzen unten an der gewählten Seite. Schwebender Knopf: tippen = an/aus, halten = Bildschirm absenken, in die Tonne ziehen = ausblenden.</small>
     <div class="seg2" role="group" aria-label="Einhandmodus">${[['', 'Aus'], ['right', 'Rechts'], ['left', 'Links']].map(([k, l]) => `<button type="button" data-h="${k}" class="${handMode() === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="btns" style="margin-top:16px"><button type="button" class="btn sec" id="acX">Schließen</button><button type="button" class="btn dng" id="acOut">Abmelden</button></div></div>`;
-  b.querySelectorAll('[data-th]').forEach(x => x.onclick = () => { try { localStorage.setItem('umzug_theme', x.dataset.th); } catch (e) {} applyTheme(x.dataset.th); b.querySelectorAll('[data-th]').forEach(y => y.classList.toggle('on', y === x)); });
+  b.querySelectorAll('[data-th]').forEach(x => x.onclick = () => { try { localStorage.setItem('wex_theme', x.dataset.th); } catch (e) {} applyTheme(x.dataset.th); b.querySelectorAll('[data-th]').forEach(y => y.classList.toggle('on', y === x)); });
   b.querySelectorAll('[data-fx]').forEach(x => x.onclick = () => { fxSet(x.dataset.fx); hap(10); });
   [['vmA11y', 'a11y', 'Barrierefreie Ansicht '], ['vmSimple', 'simple', 'Einfache Ansicht ']].forEach(([id, k, t]) => { $(id).onchange = () => { vmSet(k, $(id).checked); toast(t + ($(id).checked ? 'an' : 'aus')); }; });
   b.querySelectorAll('[data-h]').forEach(x => x.onclick = () => { setHandV(x.dataset.h); b.querySelectorAll('[data-h]').forEach(y => y.classList.toggle('on', y === x)); toast(x.dataset.h ? 'Einhandmodus an' : 'Einhandmodus aus'); });
