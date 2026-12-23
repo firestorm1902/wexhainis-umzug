@@ -467,7 +467,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.27.0';
+const APP_VERSION = '1.28.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -634,6 +634,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.28.0', ['Spitznamen stehen jetzt überall zusammen mit dem Namen (bei manchen nur der Vorname): untereinander oder, wo nur eine Zeile Platz ist, als „Spitzname (Name)“.']],
   ['1.27.0', ['Neu: Spitznamen. Wenn der Verein sie einschaltet, trägst du deinen in der Mitgliederliste (Personen-Knopf oben) oder im Konto ein. Er steht groß da, dein Name klein darunter.']],
   ['1.26.0', ['Neu: Mitgliederliste (Personen-Knopf oben). Mitglieder mit Bild suchen und ansehen, auf Wunsch gleich eine Nachricht schreiben. Ob du dort stehst, stellst du ganz unten im Fenster ein.', '„Wer ist dabei?“: Tippe auf einen Namen, um die Person zu sehen.']],
   ['1.25.0', ['Manche Mitglieder werden auf Wunsch nur mit Vornamen angezeigt. Umzug-Admins sehen weiter den vollen Namen.']],
@@ -1088,7 +1089,7 @@ function viewMine() {
     return `<article class="card me${seat && seat.offer ? ' offer' : ''}">${evHead(e)}${x}</article>`;
   }).join('');
   const nos = sorted(S.events.filter(e => !isPast(e) && myNo(e.id)));
-  const notes = lost.map(s => `<div class="note">🚌 Dein Busplatz für <b>${esc(evById(s.eid).title)}</b> (${dshort(evById(s.eid).date)}) wurde von <b>${esc(pubN(s.uid, s.name))}</b> übernommen. Du bist dafür abgemeldet.</div>`).join('');
+  const notes = lost.map(s => `<div class="note">🚌 Dein Busplatz für <b>${esc(evById(s.eid).title)}</b> (${dshort(evById(s.eid).date)}) wurde von <b>${esc(wexNkT(s.uid, pubN(s.uid, s.name)))}</b> übernommen. Du bist dafür abgemeldet.</div>`).join('');
   return `<h2>Meine Anmeldungen</h2><p class="lead">Kannst du nicht mitfahren? Gib deinen Busplatz frei.</p>${notes ? notes + '<div style="height:12px"></div>' : ''}
     ${cards || `<div class="card empty">Noch keine Anmeldungen.<div class="btns" style="justify-content:center"><button type="button" class="btn sm" data-a="go" data-v="list">Zu den Umzügen</button></div></div>`}
     ${nos.length ? `<h3 style="margin:18px 0 8px">Abgesagt</h3><div class="card hlist">${nos.map(hRow).join('')}</div>` : ''}`;
@@ -1099,7 +1100,7 @@ function viewSwap(offers) {
   const card = (s, mine) => {
     const e = evById(s.eid), onBus = !!mySeat(s.eid);
     return `<article class="card${mine ? ' offer' : ''}">${evHead(e)}
-      <p style="margin:8px 0 0">${mine ? '<b>Dein freigegebener Platz</b>' : `<b>${esc(pubN(s.uid, s.name))}</b> gibt einen Busplatz frei`}</p>
+      <p style="margin:8px 0 0">${mine ? '<b>Dein freigegebener Platz</b>' : `<b>${wexNkH(s.uid, pubN(s.uid, s.name))}</b> gibt einen Busplatz frei`}</p>
       ${mine ? `<div class="btns"><button type="button" class="btn sec sm" data-a="unoffer" data-id="${esc(s.id)}" ${dis}>Zurückziehen</button></div>`
         : onBus ? '<p class="st wait">Du fährst hier schon mit dem Bus.</p>'
         : `<div class="btns"><button type="button" class="btn" data-a="take" data-id="${esc(s.id)}" ${dis}>Platz übernehmen</button></div>${mySelf(s.eid) ? '<small class="mut">Deine Anmeldung „fahre selber“ wird dabei auf Bus umgestellt.</small>' : ''}`}
@@ -1278,7 +1279,7 @@ document.addEventListener('click', async ev => {
     case 'undoNo': try { binDrop(b.closest('article').querySelector('.st')); } catch (er) {} return run(() => undoNo(id), 'Absage zurückgenommen.');
     case 'offer': return run(() => setOffer(id, true), 'Busplatz in der Tauschbörse freigegeben.', b);
     case 'unoffer': return run(() => setOffer(id, false), 'Freigabe zurückgezogen.');
-    case 'take': { const s = S.seats.find(x => x.id === id); const e = s && evById(s.eid); if (!e) return; if (!await ask('Platz übernehmen?', 'Du fährst bei „' + e.title + '“ mit dem Bus. ' + pubN(s.uid, s.name) + ' wird dafür abgemeldet.', 'Übernehmen')) return; return run(() => takeSeat(id), 'Platz übernommen – du fährst mit dem Bus.', b); }
+    case 'take': { const s = S.seats.find(x => x.id === id); const e = s && evById(s.eid); if (!e) return; if (!await ask('Platz übernehmen?', 'Du fährst bei „' + e.title + '“ mit dem Bus. ' + wexNkT(s.uid, pubN(s.uid, s.name)) + ' wird dafür abgemeldet.', 'Übernehmen')) return; return run(() => takeSeat(id), 'Platz übernommen – du fährst mit dem Bus.', b); }
     case 'pm': pmSet(!$('pm').classList.contains('open')); return;
     case 'new': pmSet(false); S.edit = 'new'; render(); scrollTo({ top: 0 }); return;
     case 'edit': S.edit = id; render(); scrollTo({ top: 0 }); return;
@@ -1315,7 +1316,7 @@ $('who').onclick = () => { S.view = 'konto'; S.choose = null; S.edit = null; ren
 function acctFill(b, inView) {
   const m = document.documentElement.dataset.mode || 'auto', fx = fxMode();
   const nm = myName(), role = S.isSuper ? 'Super-Admin' : isAdm() ? 'Umzug-Admin' : 'Mitglied';
-  b.innerHTML = `<div class="acct" style="flex:1 1 100%">${inView ? `<div class="card acard"><span class="av" style="--s:52px" aria-hidden="true">${avImg ? '<img src="' + esc(avImg) + '" alt="">' : esc(initials(nm))}</span><span><b>${esc(nm || 'Konto')}</b><small class="mut">${esc(role)} · ${esc(S.user.email || '')}</small><small class="mut">Profilbild, Name und Passwort änderst du in der Strichliste oder im Stundentracker (gilt für alle Apps).</small></span></div>${wexNkRow()}` : ''}
+  b.innerHTML = `<div class="acct" style="flex:1 1 100%">${inView ? `<div class="card acard"><span class="av" style="--s:52px" aria-hidden="true">${avImg ? '<img src="' + esc(avImg) + '" alt="">' : esc(initials(nm))}</span><span><b>${wexNkH(S.user.uid, nm || 'Konto')}</b><small class="mut">${esc(role)} · ${esc(S.user.email || '')}</small><small class="mut">Profilbild, Name und Passwort änderst du in der Strichliste oder im Stundentracker (gilt für alle Apps).</small></span></div>${wexNkRow()}` : ''}
     <b class="lbl">Darstellung</b><div class="seg2" role="group" aria-label="Darstellung">${['auto', 'light', 'dark'].map(k => `<button type="button" data-th="${k}" class="${m === k ? 'on' : ''}">${THEME_NAME[k]}</button>`).join('')}</div>
     <b class="lbl">Effekte</b><small>Normal: alle Animationen. Dezent: nur Haken, Zahlen und Überblenden. Aus: keine Animationen. Gilt für alle Wex-Apps auf diesem Handy.</small>
     <div class="seg2" role="group" aria-label="Effekte">${[['normal', 'Normal'], ['dezent', 'Dezent'], ['aus', 'Aus']].map(([k, l]) => `<button type="button" data-fx="${k}" class="${fx === k ? 'on' : ''}">${l}</button>`).join('')}</div>
