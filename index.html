@@ -465,7 +465,7 @@ const firebaseConfig = {
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.22.0';
+const APP_VERSION = '1.22.1';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -626,6 +626,7 @@ let FB_UI = null;   // Kontakt & Feedback (WexBase)
 function footRender() { if (db && F && window.wexContact) { FB_UI = FB_UI || wexContact({ app: 'WexUmzug', ver: APP_VERSION, F, db, user: () => S.user, name: () => myName() }); FB_UI.sync(); } $('foot').innerHTML = S.isSuper ? '<button type="button" class="fv" id="fVer" aria-label="Versionsverlauf (nur Super-Admin)">WexUmzug ' + APP_VERSION + '</button>' : 'WexUmzug ' + APP_VERSION; }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.22.1', ['Absagen sehen nur noch die Umzug-Admins. Alle anderen sehen nur die eigene Absage.']],
   ['1.22.0', ['Absagen: Neben „Anmelden“ gibt es jetzt „Ich kann nicht“. Absagen stehen bei „Wer ist dabei?“ und unter „Meine“ und lassen sich zurücknehmen.']],
   ['1.21.0', ['In WexApps gibt es nur noch eine Kontoverwaltung auf der Startseite. Hier heißt der Reiter dort „Mehr“ und enthält das Kalender-Abo.']],
   ['1.20.0', ['Weiterleitung zu WexApps: Wen der Super-Admin dafür einstellt, der landet beim Öffnen automatisch in WexApps – dort ist diese App gleich offen.']],
@@ -716,8 +717,15 @@ function sync() {
   unsub.ev = F.onSnapshot(F.collection(db, 'umzuege'), s => { S.events = docs(s); S.loaded.ev = true; render(); }, fail('Termine'));
   unsub.seat = F.onSnapshot(F.collection(db, 'umzSeat'), s => { S.seats = docs(s); S.loaded.seat = true; render(); }, fail('Busplätze'));
   unsub.self = F.onSnapshot(F.collection(db, 'umzSelf'), s => { S.selfs = docs(s); S.loaded.self = true; render(); }, fail('Anmeldungen'));
-  unsub.no = F.onSnapshot(F.collection(db, 'umzNo'), s => { S.nos = docs(s); render(); }, e => console.warn('Absagen', e));
-  unsub.cfg = F.onSnapshot(F.doc(db, 'umzcfg', 'main'), s => { S.cfg = s.exists() ? s.data() : {}; render(); }, () => {});
+  // Absagen: Umzug-Admins sehen alle, alle anderen nur die eigenen (Regeln: umzNo)
+  let noAll = null;
+  const noListen = () => {
+    const all = isAdm(); if (noAll === all) return; noAll = all; stop('no');
+    const c = F.collection(db, 'umzNo');
+    unsub.no = F.onSnapshot(all ? c : F.query(c, F.where('uid', '==', S.user.uid)), s => { S.nos = docs(s); render(); }, e => console.warn('Absagen', e));
+  };
+  S.nos = []; noListen();
+  unsub.cfg = F.onSnapshot(F.doc(db, 'umzcfg', 'main'), s => { S.cfg = s.exists() ? s.data() : {}; noListen(); render(); }, () => {});
   // „Update erzwingen“ aus der Admin-App (config/umzapp.force): beim ersten Lesen nur merken, bei späterer Änderung neu laden
   let forceSeen = null;
   unsub.app = F.onSnapshot(F.doc(db, 'config', 'umzapp'), s => {
@@ -953,13 +961,13 @@ function evHead(e) {
     ${e.note ? `<p class="mut" style="margin:6px 0 0;font-size:.9rem;white-space:pre-line">${esc(e.note)}</p>` : ''}`;
 }
 function people(e, adm) {
-  const seats = seatsOf(e.id).sort((a, b) => a.name.localeCompare(b.name, 'de')), selfs = selfsOf(e.id).sort((a, b) => a.name.localeCompare(b.name, 'de')), nos = nosOf(e.id).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const seats = seatsOf(e.id).sort((a, b) => a.name.localeCompare(b.name, 'de')), selfs = selfsOf(e.id).sort((a, b) => a.name.localeCompare(b.name, 'de')), nos = (isAdm() ? nosOf(e.id) : []).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   if (!seats.length && !selfs.length && !nos.length) return '';
   const chip = (s, k) => `<span class="chip${s.offer ? ' of' : ''}">${esc(s.name)}${s.offer ? ' · gibt ab' : ''}${adm ? `<button type="button" data-a="kick" data-k="${k}" data-id="${esc(s.id)}" aria-label="${esc(s.name)} ${k === 'no' ? '– Absage entfernen' : 'abmelden'}">✕</button>` : ''}</span>`;
   return `<details class="who" ${S.open[e.id] ? 'open' : ''} data-ev="${esc(e.id)}"><summary>Wer ist dabei? (${seats.length + selfs.length}${nos.length ? ' · ' + nos.length + ' abgesagt' : ''})</summary>
     ${e.bus ? `<small class="mut">Bus (${seats.length})</small><div class="ppl">${seats.map(s => chip(s, 'seat')).join('') || '<span class="mut" style="font-size:.85rem">–</span>'}</div>` : ''}
     <small class="mut" style="display:block;margin-top:8px">Fahren selber (${selfs.length})</small><div class="ppl">${selfs.map(s => chip(s, 'self')).join('') || '<span class="mut" style="font-size:.85rem">–</span>'}</div>
-    ${nos.length ? `<small class="mut" style="display:block;margin-top:8px">Können nicht (${nos.length})</small><div class="ppl">${nos.map(s => chip(s, 'no')).join('')}</div>` : ''}</details>`;
+    ${nos.length ? `<small class="mut" style="display:block;margin-top:8px">Können nicht (${nos.length}) · sehen nur Umzug-Admins</small><div class="ppl">${nos.map(s => chip(s, 'no')).join('')}</div>` : ''}</details>`;
 }
 function evCard(e) {
   const seat = mySeat(e.id), self = mySelf(e.id), reg = seat || self, past = isPast(e), no = !reg && myNo(e.id);
