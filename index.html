@@ -467,7 +467,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.28.0';
+const APP_VERSION = '1.29.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -602,7 +602,7 @@ function whoRender() {
 /* ---------- Hilfe (Knopf „?“ oben, wie in Strichliste und Stundentracker) ---------- */
 $('helpBtn').onclick = () => {
   $('mT').textContent = 'So funktioniert WexUmzug'; $('mX').textContent = '';
-  $('mB').innerHTML = '<div style="flex:1 1 100%"><div class="help">' + (window.wexDemo ? wexDemo.html() : '') + '<p>Hier meldest du dich für Umzüge und Auftritte an – mit dem Bus oder selbst.</p><h4>Übersicht und Kalender</h4><p>Die Startseite zeigt, was in den nächsten 7, 14 oder 30 Tagen ansteht. Unter „Termine“ wechselst du zwischen Liste und Kalender.</p><h4>Mitglieder</h4><p>Über den Personen-Knopf oben suchst du andere Mitglieder, siehst ihr Bild und schreibst ihnen, wenn ihr beide den Chat habt. Ganz unten im Fenster kannst du dich selbst ausblenden.</p><h4>Anmelden</h4><ul><li><b>Mit dem Bus:</b> Du bekommst einen festen Platz, solange welche frei sind.</li><li><b>Selber fahren:</b> Du bist dabei, brauchst aber keinen Busplatz.</li><li>Umstellen oder abmelden geht, solange die Anmeldung offen ist.</li></ul><h4>Anmeldung geschlossen</h4><p>Dann kannst du nichts mehr ändern – nur deinen Busplatz in der <b>Tauschbörse</b> freigeben. Er bleibt (mit eventuellen Kosten) bei dir, bis ihn jemand übernimmt.</p><h4>Tauschbörse</h4><p>Freigegebene Busplätze anderer kannst du übernehmen – auch wenn der Bus voll ist.</p><h4>Konto</h4><p>Tippe oben auf deinen Namen: Darstellung, Effekte, Ansicht, Einhandmodus und Abmelden. Hell/Dunkel und die Ansicht gelten für alle Wex-Apps auf diesem Handy.</p></div><div class="btns"><button type="button" class="btn sec" id="acX">Schließen</button></div></div>';
+  $('mB').innerHTML = '<div style="flex:1 1 100%"><div class="help">' + (window.wexDemo ? wexDemo.html() : '') + '<p>Hier meldest du dich für Umzüge und Auftritte an – mit dem Bus oder selbst.</p><h4>Übersicht und Kalender</h4><p>Die Startseite zeigt, was in den nächsten 7, 14 oder 30 Tagen ansteht. Unter „Termine“ wechselst du zwischen Liste und Kalender.</p><h4>Mitglieder</h4><p>Über den Personen-Knopf oben suchst du andere Mitglieder, siehst ihr Bild und schreibst ihnen, wenn ihr beide den Chat habt. Ganz unten im Fenster kannst du dich selbst ausblenden.</p><h4>Anmelden</h4><ul><li><b>Mit dem Bus:</b> Du bekommst einen festen Platz, solange welche frei sind.</li><li><b>Selber fahren:</b> Du bist dabei, brauchst aber keinen Busplatz.</li><li>Umstellen oder abmelden geht, solange die Anmeldung offen ist.</li></ul><h4>Anmeldung geschlossen</h4><p>Dann kannst du nichts mehr ändern – nur deinen Busplatz in der <b>Tauschbörse</b> freigeben. Er bleibt (mit eventuellen Kosten) bei dir, bis ihn jemand übernimmt.</p><h4>Tauschbörse</h4><p>Freigegebene Busplätze anderer kannst du übernehmen – auch wenn der Bus voll ist.</p><h4>Ohne Netz?</h4><p>Absagen, selber fahren und abmelden gehen auch ohne Internet. Oben steht, wie viele Einträge noch warten. Gesendet wird, sobald die App wieder mit Internet offen ist. Dabei nicht abmelden. Nur für einen Busplatz brauchst du Internet.</p><h4>Konto</h4><p>Tippe oben auf deinen Namen: Darstellung, Effekte, Ansicht, Einhandmodus und Abmelden. Hell/Dunkel und die Ansicht gelten für alle Wex-Apps auf diesem Handy.</p></div><div class="btns"><button type="button" class="btn sec" id="acX">Schließen</button></div></div>';
   $('acX').onclick = () => { $('modal').hidden = true; };
   $('modal').hidden = false;
 };
@@ -626,14 +626,15 @@ applyTheme(document.documentElement.dataset.mode || 'auto');
 // Hell/Dunkel gilt für alle Wex-Apps (wex_theme): Änderung in einer anderen App/einem anderen Tab übernehmen
 addEventListener('storage', e => { window.__thQuiet = true; try { if (e.key === 'wex_theme') applyTheme(e.newValue || 'auto'); } finally { window.__thQuiet = false; } });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(document.documentElement.dataset.mode || 'auto'));
-const setNet = () => { const on = navigator.onLine; $('net').textContent = on ? 'online' : 'offline'; $('net').classList.toggle('off', !on); };
-addEventListener('online', setNet); addEventListener('offline', setNet); setNet();
+const setNet = () => { const on = navigator.onLine; $('net').textContent = window.wexNetT ? wexNetT(on) : on ? 'online' : 'offline'; $('net').classList.toggle('off', !on); };
+addEventListener('online', setNet); addEventListener('offline', setNet); addEventListener('wexpend', setNet); setNet();
 let FB_UI = null;   // Kontakt & Feedback (WexBase)
 function footRender() { if (db && F && window.wexContact) { FB_UI = FB_UI || wexContact({ app: 'WexUmzug', ver: APP_VERSION, F, db, user: () => S.user, name: () => myName() }); FB_UI.sync(); } $('foot').innerHTML = S.isSuper ? '<button type="button" class="fv" id="fVer" aria-label="Versionsverlauf (nur Super-Admin)">WexUmzug ' + APP_VERSION + '</button>' : 'WexUmzug ' + APP_VERSION; $('foot').innerHTML += ' · <button type="button" class="fpv" data-wexpriv>Datenschutz</button>'; dsSync(); }
 let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemeinsam für alle Apps
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.29.0', ['Ohne Netz: Oben steht jetzt, wie viele Einträge noch warten und später gesendet werden.', 'Ohne Netz bleiben die Knöpfe bedienbar. Absagen, selber fahren und abmelden werden später gesendet. Für einen Busplatz brauchst du Internet, das steht jetzt dabei.', 'Die App startet ohne Netz zuverlässiger, auch nach einem Update einer anderen Wexhainer App.']],
   ['1.28.0', ['Spitznamen stehen jetzt überall zusammen mit dem Namen (bei manchen nur der Vorname): untereinander oder, wo nur eine Zeile Platz ist, als „Spitzname (Name)“.']],
   ['1.27.0', ['Neu: Spitznamen. Wenn der Verein sie einschaltet, trägst du deinen in der Mitgliederliste (Personen-Knopf oben) oder im Konto ein. Er steht groß da, dein Name klein darunter.']],
   ['1.26.0', ['Neu: Mitgliederliste (Personen-Knopf oben). Mitglieder mit Bild suchen und ansehen, auf Wunsch gleich eine Nachricht schreiben. Ob du dort stehst, stellst du ganz unten im Fenster ein.', '„Wer ist dabei?“: Tippe auf einen Namen, um die Person zu sehen.']],
@@ -766,7 +767,8 @@ addEventListener('pagehide', () => seenPing(true));
 /* ---------- Aktionen: Anmelden, Abmelden, Tauschbörse ---------- */
 async function run(fn, okText, btn) {
   if (S.busy) return; const rect = btn && btn.getBoundingClientRect(); S.busy = true; render();
-  try { await fn(); if (okText) { toast(okText); if (rect) checkPop(rect); } }
+  // ohne Netz nicht warten: der Eintrag liegt auf dem Handy, die Knöpfe werden sofort wieder frei
+  try { const r = await wexSend(fn, e => { $('app')._wd = null; console.warn(e); toast('Nicht gespeichert: ' + (e && e.userMsg ? e.userMsg : errMsg(e))); render(); }); if (r === 'q') toast('Gespeichert – wird gesendet, sobald du online bist.'); else if (okText) { toast(okText); if (rect) checkPop(rect); } }
   catch (e) { $('app')._wd = null; console.warn(e); toast(e && e.userMsg ? e.userMsg : errMsg(e)); }
   finally { S.busy = false; render(); }
 }
@@ -778,6 +780,7 @@ const noRef = eid => (S.nos || []).some(s => s.eid === eid && s.uid === S.user.u
 const sayNo = eid => F.setDoc(F.doc(db, 'umzNo', eid + '_' + S.user.uid), { eid, uid: S.user.uid, name: myName(), t: Date.now() });
 const undoNo = eid => F.deleteDoc(F.doc(db, 'umzNo', eid + '_' + S.user.uid));
 async function regBus(eid) {
+  if (navigator.onLine === false && !window.__DEMO) throw userErr('Für einen Busplatz brauchst du Internet. Sonst könnten zwei denselben Platz bekommen.');
   const e = evById(eid); if (!e || !e.bus) throw userErr('Für diesen Termin fährt kein Bus.');
   if (closedFor(eid)) throw userErr('Die Anmeldung ist geschlossen.');
   const uid = S.user.uid, taken = new Set(seatsOf(eid).map(s => s.n));
@@ -817,6 +820,7 @@ async function unreg(eid) {
 }
 const setOffer = (sid, on) => F.updateDoc(F.doc(db, 'umzSeat', sid), { offer: on, offT: on ? Date.now() : null });
 async function takeSeat(sid) {
+  if (navigator.onLine === false && !window.__DEMO) throw userErr('Für einen Busplatz brauchst du Internet. Sonst könnten zwei denselben Platz bekommen.');
   const uid = S.user.uid, seatRef = F.doc(db, 'umzSeat', sid), st = S.seats.find(x => x.id === sid), no = st && noRef(st.eid);
   await F.runTransaction(db, async tx => {
     const seat = await tx.get(seatRef);
@@ -1252,7 +1256,7 @@ document.addEventListener('click', async ev => {
       try { await F.sendPasswordResetEmail(auth, mail); } catch (e) { if (e.code === 'auth/invalid-email') { toast('Die E-Mail-Adresse ist ungültig.'); return; } }
       toast('Falls es das Konto gibt, kommt gleich eine E-Mail zum Zurücksetzen.'); return;
     }
-    case 'logout': if (!await ask('Abmelden', 'Wirklich abmelden?\nDu wirst meist auch in den anderen Apps abgemeldet.', 'Abmelden', true)) return; await byeAnim(myName(), () => F.signOut(auth)); return;
+    case 'logout': if (!await ask('Abmelden', (wexOutWarn() ? wexOutWarn() + '\n' : '') + 'Wirklich abmelden?\nDu wirst meist auch in den anderen Apps abgemeldet.', 'Abmelden', true)) return; await byeAnim(myName(), () => F.signOut(auth)); return;
     case 'go': S.view = b.dataset.v; S.choose = null; render(); scrollTo({ top: 0 }); return;
     case 'past': S.past = b.dataset.p === '1'; render(); return;
     case 'days': try { localStorage.setItem('umz_days', b.dataset.d); } catch (e) {} render(); return;
@@ -1331,7 +1335,7 @@ function acctFill(b, inView) {
   [['vmA11y', 'a11y', 'Barrierefreie Ansicht '], ['vmSimple', 'simple', 'Einfache Ansicht ']].forEach(([id, k, t]) => { $(id).onchange = () => { vmSet(k, $(id).checked); toast(t + ($(id).checked ? 'an' : 'aus')); }; });
   b.querySelectorAll('[data-h]').forEach(x => x.onclick = () => { setHandV(x.dataset.h); b.querySelectorAll('[data-h]').forEach(y => y.classList.toggle('on', y === x)); toast(x.dataset.h ? 'Einhandmodus an' : 'Einhandmodus aus'); });
   if ($('acX')) $('acX').onclick = () => { $('modal').hidden = true; };
-  $('acOut').onclick = async () => { if (!await ask('Abmelden', 'Wirklich abmelden?\nDu wirst meist auch in den anderen Apps abgemeldet.', 'Abmelden', true)) return; byeAnim(myName(), () => F.signOut(auth)); };
+  $('acOut').onclick = async () => { if (!await ask('Abmelden', (wexOutWarn() ? wexOutWarn() + '\n' : '') + 'Wirklich abmelden?\nDu wirst meist auch in den anderen Apps abgemeldet.', 'Abmelden', true)) return; byeAnim(myName(), () => F.signOut(auth)); };
 }
 $('modal').addEventListener('click', e => { if (e.target === $('modal') && $('acX')) $('modal').hidden = true; });
 
