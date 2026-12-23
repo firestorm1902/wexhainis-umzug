@@ -467,7 +467,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.23.0';
+const APP_VERSION = '1.24.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -625,9 +625,12 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => appl
 const setNet = () => { const on = navigator.onLine; $('net').textContent = on ? 'online' : 'offline'; $('net').classList.toggle('off', !on); };
 addEventListener('online', setNet); addEventListener('offline', setNet); setNet();
 let FB_UI = null;   // Kontakt & Feedback (WexBase)
-function footRender() { if (db && F && window.wexContact) { FB_UI = FB_UI || wexContact({ app: 'WexUmzug', ver: APP_VERSION, F, db, user: () => S.user, name: () => myName() }); FB_UI.sync(); } $('foot').innerHTML = S.isSuper ? '<button type="button" class="fv" id="fVer" aria-label="Versionsverlauf (nur Super-Admin)">WexUmzug ' + APP_VERSION + '</button>' : 'WexUmzug ' + APP_VERSION; }
+function footRender() { if (db && F && window.wexContact) { FB_UI = FB_UI || wexContact({ app: 'WexUmzug', ver: APP_VERSION, F, db, user: () => S.user, name: () => myName() }); FB_UI.sync(); } $('foot').innerHTML = S.isSuper ? '<button type="button" class="fv" id="fVer" aria-label="Versionsverlauf (nur Super-Admin)">WexUmzug ' + APP_VERSION + '</button>' : 'WexUmzug ' + APP_VERSION; $('foot').innerHTML += ' · <button type="button" class="fpv" data-wexpriv>Datenschutz</button>'; dsSync(); }
+let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemeinsam für alle Apps
+function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.24.0', ['Neu: Datenschutzhinweis (unten auf der Seite). Er gilt für alle Wex-Apps und zeigt nur, wofür du freigeschaltet bist. Bitte einmal bestätigen.', 'In WexApps stehen Datenschutz und Kontakt & Feedback jetzt nur noch auf der Startseite.']],
   ['1.23.0', ['Neu: Übung zum Ausprobieren (über „?“ oben). Anmelden, absagen und tauschen mit Beispieldaten, nichts davon geht an den Verein.']],
   ['1.22.1', ['Absagen sehen nur noch die Umzug-Admins. Alle anderen sehen nur die eigene Absage.']],
   ['1.22.0', ['Absagen: Neben „Anmelden“ gibt es jetzt „Ich kann nicht“. Absagen stehen bei „Wer ist dabei?“ und unter „Meine“ und lassen sich zurücknehmen.']],
@@ -700,7 +703,7 @@ async function initFirebase() {
     Object.assign(S, { user: u, me: null, meLoaded: false, isSuper: false, supChecked: false, events: [], seats: [], selfs: [], cfg: {}, loaded: { ev: false, seat: false, self: false }, users: null, choose: null, edit: null, err: '' });
     footRender(); if (!u) { render(); return; }
     render();
-    unsub.me = F.onSnapshot(F.doc(db, 'users', u.uid), snap => { S.me = snap.exists() ? snap.data() : null; if (window.wexHubGo && wexHubGo(S.me)) return; S.meLoaded = true; sync(); render(); }, e => { S.meLoaded = true; S.err = 'Profil: ' + errMsg(e); render(); });
+    unsub.me = F.onSnapshot(F.doc(db, 'users', u.uid), snap => { S.me = snap.exists() ? snap.data() : null; if (window.wexHubGo && wexHubGo(S.me)) return; S.meLoaded = true; sync(); render(); dsSync(); }, e => { S.meLoaded = true; S.err = 'Profil: ' + errMsg(e); render(); });
     // Super-Admin erkennen: supercheck/x lesen erlauben die Regeln nur Super-Admins
     let sup = false;
     try { await F.getDoc(F.doc(db, 'supercheck', 'x')); sup = true; } catch (e) { sup = false; }

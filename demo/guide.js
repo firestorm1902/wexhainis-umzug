@@ -30,6 +30,6 @@ export function tracks({ get, vals, put, del, vis, first, overlay }) {
     { t: 'Jemand übernimmt', say: 'Tippe hier in der Karte auf <b>Tom übernimmt</b>. Unter „Meine“ steht danach, wer deinen Platz hat. Du bist dann automatisch abgemeldet.',
       act: () => ({ label: '🚌 Tom übernimmt (Simulation)', fn: () => { put('umzSeat', 'u4_1', { uid: 'u_tom', name: 'Tom Muster', offer: false, prev: ME, prevName: 'Lena Müller', prevT: Date.now() }, true); del('umzBus', 'u4_' + ME); put('umzBus', 'u4_u_tom', { eid: 'u4', uid: 'u_tom', n: 1 }); } }), ok: () => (get('umzSeat', 'u4_1') || {}).uid !== ME },
     { t: 'Kalender', say: 'Unter <b>Termine</b> wechselst du oben zwischen Liste und <b>Kalender</b>. Mit „In meinen Kalender“ kommt ein Termin auf dein Handy; unter „Konto“ kannst du alle Termine abonnieren.', hl: ['[data-a=lmode][data-m=cal]:not(.on)', nav('list')], ok: () => vis('.card.cal') },
-    { t: 'Geschafft! 🎉', say: 'Das war alles Wichtige. Fragen und Fehler schickst du unten über <b>Kontakt & Feedback</b>. Tippe auf <b>Übung beenden</b>, dann bist du wieder in der echten App.', ok: () => true }
+    { t: 'Geschafft! 🎉', say: 'Das war alles Wichtige. Fragen und Fehler schickst du über <b>Kontakt & Feedback</b>. Tippe auf <b>Übung beenden</b>, dann bist du wieder in der echten App.', ok: () => true }
   ] } };
 }
