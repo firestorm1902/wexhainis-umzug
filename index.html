@@ -467,7 +467,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.24.1';
+const APP_VERSION = '1.25.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -575,8 +575,11 @@ const acctOk = () => !!S.me && S.me.pending !== true && S.me.blocked !== true &&
 const active = () => S.isSuper || (acctOk() && S.me.umz === true);
 const isAdm = () => S.isSuper || ((S.cfg.admins || []).includes(S.user && S.user.uid) && active());
 const evById = id => S.events.find(e => e.id === id);
-const seatsOf = eid => S.seats.filter(s => s.eid === eid);
-const selfsOf = eid => S.selfs.filter(s => s.eid === eid);
+// „Nur Vorname“ (WexSuperAdmin): Mitglieder sehen bei manchen nur den Vornamen, Umzug-Admins den vollen Namen
+const pubN = (u, n) => (window.wexNm && !isAdm() ? wexNm(u, n) : n) || '';
+const pubS = s => Object.assign({}, s, { name: pubN(s.uid, s.name) });
+const seatsOf = eid => S.seats.filter(s => s.eid === eid).map(pubS);
+const selfsOf = eid => S.selfs.filter(s => s.eid === eid).map(pubS);
 const mySeat = eid => S.seats.find(s => s.eid === eid && s.uid === S.user.uid);
 const mySelf = eid => S.selfs.find(s => s.eid === eid && s.uid === S.user.uid);
 // Absagen („Ich kann nicht“): eine Anmeldung geht immer vor
@@ -630,6 +633,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.25.0', ['Manche Mitglieder werden auf Wunsch nur mit Vornamen angezeigt. Umzug-Admins sehen weiter den vollen Namen.']],
   ['1.24.1', ['Bei Änderungen flackert die Seite nicht mehr: Es wird nur neu gezeichnet, was sich geändert hat.']],
   ['1.24.0', ['Neu: Datenschutzhinweis (unten auf der Seite). Er gilt für alle Wex-Apps und zeigt nur, wofür du freigeschaltet bist. Bitte einmal bestätigen.', 'In WexApps stehen Datenschutz und Kontakt & Feedback jetzt nur noch auf der Startseite.']],
   ['1.23.0', ['Neu: Übung zum Ausprobieren (über „?“ oben). Anmelden, absagen und tauschen mit Beispieldaten, nichts davon geht an den Verein.']],
@@ -717,8 +721,9 @@ let syncKey = '';
 function sync() {
   const key = S.user && S.meLoaded && active() ? S.user.uid : '';
   if (key === syncKey) return;
-  ['ev', 'seat', 'self', 'no', 'cfg', 'app'].forEach(stop); syncKey = key;
+  ['ev', 'seat', 'self', 'no', 'cfg', 'app'].forEach(stop); syncKey = key; if (window.wexNmStop) wexNmStop();
   if (!key) return;
+  if (window.wexNmStart) wexNmStart({ F, db, uid: S.user.uid, on: render });
   const docs = snap => snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
   const fail = n => e => { S.err = n + ': ' + errMsg(e); render(); };
   unsub.ev = F.onSnapshot(F.collection(db, 'umzuege'), s => { S.events = docs(s); S.loaded.ev = true; render(); }, fail('Termine'));
@@ -1080,7 +1085,7 @@ function viewMine() {
     return `<article class="card me${seat && seat.offer ? ' offer' : ''}">${evHead(e)}${x}</article>`;
   }).join('');
   const nos = sorted(S.events.filter(e => !isPast(e) && myNo(e.id)));
-  const notes = lost.map(s => `<div class="note">🚌 Dein Busplatz für <b>${esc(evById(s.eid).title)}</b> (${dshort(evById(s.eid).date)}) wurde von <b>${esc(s.name)}</b> übernommen. Du bist dafür abgemeldet.</div>`).join('');
+  const notes = lost.map(s => `<div class="note">🚌 Dein Busplatz für <b>${esc(evById(s.eid).title)}</b> (${dshort(evById(s.eid).date)}) wurde von <b>${esc(pubN(s.uid, s.name))}</b> übernommen. Du bist dafür abgemeldet.</div>`).join('');
   return `<h2>Meine Anmeldungen</h2><p class="lead">Kannst du nicht mitfahren? Gib deinen Busplatz frei.</p>${notes ? notes + '<div style="height:12px"></div>' : ''}
     ${cards || `<div class="card empty">Noch keine Anmeldungen.<div class="btns" style="justify-content:center"><button type="button" class="btn sm" data-a="go" data-v="list">Zu den Umzügen</button></div></div>`}
     ${nos.length ? `<h3 style="margin:18px 0 8px">Abgesagt</h3><div class="card hlist">${nos.map(hRow).join('')}</div>` : ''}`;
@@ -1091,7 +1096,7 @@ function viewSwap(offers) {
   const card = (s, mine) => {
     const e = evById(s.eid), onBus = !!mySeat(s.eid);
     return `<article class="card${mine ? ' offer' : ''}">${evHead(e)}
-      <p style="margin:8px 0 0">${mine ? '<b>Dein freigegebener Platz</b>' : `<b>${esc(s.name)}</b> gibt einen Busplatz frei`}</p>
+      <p style="margin:8px 0 0">${mine ? '<b>Dein freigegebener Platz</b>' : `<b>${esc(pubN(s.uid, s.name))}</b> gibt einen Busplatz frei`}</p>
       ${mine ? `<div class="btns"><button type="button" class="btn sec sm" data-a="unoffer" data-id="${esc(s.id)}" ${dis}>Zurückziehen</button></div>`
         : onBus ? '<p class="st wait">Du fährst hier schon mit dem Bus.</p>'
         : `<div class="btns"><button type="button" class="btn" data-a="take" data-id="${esc(s.id)}" ${dis}>Platz übernehmen</button></div>${mySelf(s.eid) ? '<small class="mut">Deine Anmeldung „fahre selber“ wird dabei auf Bus umgestellt.</small>' : ''}`}
@@ -1270,7 +1275,7 @@ document.addEventListener('click', async ev => {
     case 'undoNo': try { binDrop(b.closest('article').querySelector('.st')); } catch (er) {} return run(() => undoNo(id), 'Absage zurückgenommen.');
     case 'offer': return run(() => setOffer(id, true), 'Busplatz in der Tauschbörse freigegeben.', b);
     case 'unoffer': return run(() => setOffer(id, false), 'Freigabe zurückgezogen.');
-    case 'take': { const s = S.seats.find(x => x.id === id); const e = s && evById(s.eid); if (!e) return; if (!await ask('Platz übernehmen?', 'Du fährst bei „' + e.title + '“ mit dem Bus. ' + s.name + ' wird dafür abgemeldet.', 'Übernehmen')) return; return run(() => takeSeat(id), 'Platz übernommen – du fährst mit dem Bus.', b); }
+    case 'take': { const s = S.seats.find(x => x.id === id); const e = s && evById(s.eid); if (!e) return; if (!await ask('Platz übernehmen?', 'Du fährst bei „' + e.title + '“ mit dem Bus. ' + pubN(s.uid, s.name) + ' wird dafür abgemeldet.', 'Übernehmen')) return; return run(() => takeSeat(id), 'Platz übernommen – du fährst mit dem Bus.', b); }
     case 'pm': pmSet(!$('pm').classList.contains('open')); return;
     case 'new': pmSet(false); S.edit = 'new'; render(); scrollTo({ top: 0 }); return;
     case 'edit': S.edit = id; render(); scrollTo({ top: 0 }); return;
