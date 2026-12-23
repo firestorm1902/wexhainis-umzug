@@ -467,7 +467,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.24.0';
+const APP_VERSION = '1.24.1';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -630,6 +630,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.24.1', ['Bei Änderungen flackert die Seite nicht mehr: Es wird nur neu gezeichnet, was sich geändert hat.']],
   ['1.24.0', ['Neu: Datenschutzhinweis (unten auf der Seite). Er gilt für alle Wex-Apps und zeigt nur, wofür du freigeschaltet bist. Bitte einmal bestätigen.', 'In WexApps stehen Datenschutz und Kontakt & Feedback jetzt nur noch auf der Startseite.']],
   ['1.23.0', ['Neu: Übung zum Ausprobieren (über „?“ oben). Anmelden, absagen und tauschen mit Beispieldaten, nichts davon geht an den Verein.']],
   ['1.22.1', ['Absagen sehen nur noch die Umzug-Admins. Alle anderen sehen nur die eigene Absage.']],
@@ -757,7 +758,7 @@ addEventListener('pagehide', () => seenPing(true));
 async function run(fn, okText, btn) {
   if (S.busy) return; const rect = btn && btn.getBoundingClientRect(); S.busy = true; render();
   try { await fn(); if (okText) { toast(okText); if (rect) checkPop(rect); } }
-  catch (e) { console.warn(e); toast(e && e.userMsg ? e.userMsg : errMsg(e)); }
+  catch (e) { $('app')._wd = null; console.warn(e); toast(e && e.userMsg ? e.userMsg : errMsg(e)); }
   finally { S.busy = false; render(); }
 }
 const closedFor = eid => { const e = evById(eid); return !!(e && e.closed && !isAdm()); };
@@ -925,7 +926,10 @@ function render() {
   const formState = S.view === 'adm' ? saveForm() : null;
   const key = S.view;
   /* 1.12.0: Aufgeklapptes und Scrollposition beim Neuzeichnen behalten (WexBase wexKeepUI) */
-  const draw = () => { app.innerHTML = `<div class="view">${err}${html}</div>`; app.dataset.v = key; if (formState) restoreForm(formState); };
+  /* 1.24.1: nur Geändertes neu zeichnen (wexDraw), sonst flackert die Seite bei jeder Änderung. Kontoseite und Ansichtswechsel immer ganz neu. */
+  const page = `<div class="view">${err}${html}</div>`;
+  if (app.dataset.v !== key || (S.view === 'konto' && !wexOneAcct())) app._wd = null;
+  const draw = () => { if (window.wexDraw) { if (!wexDraw(app, page)) return; } else app.innerHTML = page; app.dataset.v = key; if (formState) restoreForm(formState); };
   if (window.wexKeepUI) wexKeepUI(app, draw, key); else draw();
   if (S.view === 'konto' && ready && $('acctV') && !$('acctV').firstChild) acctFill($('acctV'), true);
   if (keepFocus && $(keepFocus)) try { $(keepFocus).focus(); } catch (e) {}
