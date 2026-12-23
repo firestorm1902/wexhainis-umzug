@@ -465,7 +465,7 @@ const firebaseConfig = {
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.21.0';
+const APP_VERSION = '1.22.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -577,6 +577,9 @@ const seatsOf = eid => S.seats.filter(s => s.eid === eid);
 const selfsOf = eid => S.selfs.filter(s => s.eid === eid);
 const mySeat = eid => S.seats.find(s => s.eid === eid && s.uid === S.user.uid);
 const mySelf = eid => S.selfs.find(s => s.eid === eid && s.uid === S.user.uid);
+// Absagen („Ich kann nicht“): eine Anmeldung geht immer vor
+const nosOf = eid => (S.nos || []).filter(s => s.eid === eid && !S.seats.some(x => x.eid === eid && x.uid === s.uid) && !S.selfs.some(x => x.eid === eid && x.uid === s.uid));
+const myNo = eid => nosOf(eid).find(s => s.uid === S.user.uid);
 const isPast = e => e.date < todayISO();
 const sorted = list => list.slice().sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
 
@@ -623,6 +626,7 @@ let FB_UI = null;   // Kontakt & Feedback (WexBase)
 function footRender() { if (db && F && window.wexContact) { FB_UI = FB_UI || wexContact({ app: 'WexUmzug', ver: APP_VERSION, F, db, user: () => S.user, name: () => myName() }); FB_UI.sync(); } $('foot').innerHTML = S.isSuper ? '<button type="button" class="fv" id="fVer" aria-label="Versionsverlauf (nur Super-Admin)">WexUmzug ' + APP_VERSION + '</button>' : 'WexUmzug ' + APP_VERSION; }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.22.0', ['Absagen: Neben „Anmelden“ gibt es jetzt „Ich kann nicht“. Absagen stehen bei „Wer ist dabei?“ und unter „Meine“ und lassen sich zurücknehmen.']],
   ['1.21.0', ['In WexApps gibt es nur noch eine Kontoverwaltung auf der Startseite. Hier heißt der Reiter dort „Mehr“ und enthält das Kalender-Abo.']],
   ['1.20.0', ['Weiterleitung zu WexApps: Wen der Super-Admin dafür einstellt, der landet beim Öffnen automatisch in WexApps – dort ist diese App gleich offen.']],
   ['1.19.0', ['Neu unten auf jeder Seite: „Kontakt & Feedback“ – Frage, Fehler oder Idee schicken und die Antwort lesen.', 'Automatisches Backup jede Nacht (Server).']],
@@ -705,13 +709,14 @@ let syncKey = '';
 function sync() {
   const key = S.user && S.meLoaded && active() ? S.user.uid : '';
   if (key === syncKey) return;
-  ['ev', 'seat', 'self', 'cfg', 'app'].forEach(stop); syncKey = key;
+  ['ev', 'seat', 'self', 'no', 'cfg', 'app'].forEach(stop); syncKey = key;
   if (!key) return;
   const docs = snap => snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
   const fail = n => e => { S.err = n + ': ' + errMsg(e); render(); };
   unsub.ev = F.onSnapshot(F.collection(db, 'umzuege'), s => { S.events = docs(s); S.loaded.ev = true; render(); }, fail('Termine'));
   unsub.seat = F.onSnapshot(F.collection(db, 'umzSeat'), s => { S.seats = docs(s); S.loaded.seat = true; render(); }, fail('Busplätze'));
   unsub.self = F.onSnapshot(F.collection(db, 'umzSelf'), s => { S.selfs = docs(s); S.loaded.self = true; render(); }, fail('Anmeldungen'));
+  unsub.no = F.onSnapshot(F.collection(db, 'umzNo'), s => { S.nos = docs(s); render(); }, e => console.warn('Absagen', e));
   unsub.cfg = F.onSnapshot(F.doc(db, 'umzcfg', 'main'), s => { S.cfg = s.exists() ? s.data() : {}; render(); }, () => {});
   // „Update erzwingen“ aus der Admin-App (config/umzapp.force): beim ersten Lesen nur merken, bei späterer Änderung neu laden
   let forceSeen = null;
@@ -744,13 +749,17 @@ async function run(fn, okText, btn) {
 const closedFor = eid => { const e = evById(eid); return !!(e && e.closed && !isAdm()); };
 const userErr = m => Object.assign(new Error(m), { userMsg: m });
 
+// eigene Absage, falls vorhanden (wird beim Anmelden im selben Schreibvorgang gelöscht)
+const noRef = eid => (S.nos || []).some(s => s.eid === eid && s.uid === S.user.uid) ? F.doc(db, 'umzNo', eid + '_' + S.user.uid) : null;
+const sayNo = eid => F.setDoc(F.doc(db, 'umzNo', eid + '_' + S.user.uid), { eid, uid: S.user.uid, name: myName(), t: Date.now() });
+const undoNo = eid => F.deleteDoc(F.doc(db, 'umzNo', eid + '_' + S.user.uid));
 async function regBus(eid) {
   const e = evById(eid); if (!e || !e.bus) throw userErr('Für diesen Termin fährt kein Bus.');
   if (closedFor(eid)) throw userErr('Die Anmeldung ist geschlossen.');
   const uid = S.user.uid, taken = new Set(seatsOf(eid).map(s => s.n));
   const free = []; for (let n = 1; n <= e.cap; n++) if (!taken.has(n)) free.push(n);
   if (!free.length) throw userErr('Der Bus ist voll. Schau in die Tauschbörse.');
-  const selfRef = F.doc(db, 'umzSelf', eid + '_' + uid), busRef = F.doc(db, 'umzBus', eid + '_' + uid);
+  const selfRef = F.doc(db, 'umzSelf', eid + '_' + uid), busRef = F.doc(db, 'umzBus', eid + '_' + uid), no = noRef(eid);
   for (const n of free.slice(0, 6)) {
     const seatRef = F.doc(db, 'umzSeat', eid + '_' + n);
     const got = await F.runTransaction(db, async tx => {
@@ -760,6 +769,7 @@ async function regBus(eid) {
       tx.set(seatRef, { eid, n, uid, name: myName(), t: Date.now(), offer: false });
       tx.set(busRef, { eid, uid, n });
       if (self.exists()) tx.delete(selfRef);
+      if (no) tx.delete(no);
       return true;
     });
     if (got) return;
@@ -771,6 +781,7 @@ async function regSelf(eid) {
   const uid = S.user.uid, b = F.writeBatch(db), s = mySeat(eid);
   if (s) { b.delete(F.doc(db, 'umzSeat', s.id)); b.delete(F.doc(db, 'umzBus', eid + '_' + uid)); }
   b.set(F.doc(db, 'umzSelf', eid + '_' + uid), { eid, uid, name: myName(), t: Date.now() });
+  const no = noRef(eid); if (no) b.delete(no);
   await b.commit();
 }
 async function unreg(eid) {
@@ -782,7 +793,7 @@ async function unreg(eid) {
 }
 const setOffer = (sid, on) => F.updateDoc(F.doc(db, 'umzSeat', sid), { offer: on, offT: on ? Date.now() : null });
 async function takeSeat(sid) {
-  const uid = S.user.uid, seatRef = F.doc(db, 'umzSeat', sid);
+  const uid = S.user.uid, seatRef = F.doc(db, 'umzSeat', sid), st = S.seats.find(x => x.id === sid), no = st && noRef(st.eid);
   await F.runTransaction(db, async tx => {
     const seat = await tx.get(seatRef);
     if (!seat.exists() || seat.data().offer !== true) throw userErr('Zu spät – der Platz ist schon weg.');
@@ -795,6 +806,7 @@ async function takeSeat(sid) {
     tx.set(busRef, { eid: d.eid, uid, n: d.n });
     if (old.exists()) tx.delete(oldRef);
     if (self.exists()) tx.delete(selfRef);
+    if (no) tx.delete(no);
   });
 }
 
@@ -830,12 +842,14 @@ async function delEvent(id) {
   const b = F.writeBatch(db);
   seatsOf(id).forEach(s => { b.delete(F.doc(db, 'umzSeat', s.id)); b.delete(F.doc(db, 'umzBus', id + '_' + s.uid)); });
   selfsOf(id).forEach(s => b.delete(F.doc(db, 'umzSelf', s.id)));
+  (S.nos || []).filter(s => s.eid === id).forEach(s => b.delete(F.doc(db, 'umzNo', s.id)));
   b.delete(F.doc(db, 'umzuege', id));
   await b.commit(); return true;
 }
 async function kick(kind, id) {
   const b = F.writeBatch(db);
   if (kind === 'seat') { const s = S.seats.find(x => x.id === id); if (!s) return; if (!await ask('Abmelden?', s.name + ' vom Bus abmelden?', 'Abmelden', true)) return; b.delete(F.doc(db, 'umzSeat', id)); b.delete(F.doc(db, 'umzBus', s.eid + '_' + s.uid)); }
+  else if (kind === 'no') { const s = S.nos.find(x => x.id === id); if (!s) return; if (!await ask('Absage entfernen?', 'Absage von ' + s.name + ' entfernen?', 'Entfernen', true)) return; b.delete(F.doc(db, 'umzNo', id)); await b.commit(); toast('Absage entfernt.'); return; }
   else { const s = S.selfs.find(x => x.id === id); if (!s) return; if (!await ask('Abmelden?', s.name + ' abmelden?', 'Abmelden', true)) return; b.delete(F.doc(db, 'umzSelf', id)); }
   await b.commit(); toast('Abgemeldet.');
 }
@@ -939,33 +953,37 @@ function evHead(e) {
     ${e.note ? `<p class="mut" style="margin:6px 0 0;font-size:.9rem;white-space:pre-line">${esc(e.note)}</p>` : ''}`;
 }
 function people(e, adm) {
-  const seats = seatsOf(e.id).sort((a, b) => a.name.localeCompare(b.name, 'de')), selfs = selfsOf(e.id).sort((a, b) => a.name.localeCompare(b.name, 'de'));
-  if (!seats.length && !selfs.length) return '';
-  const chip = (s, k) => `<span class="chip${s.offer ? ' of' : ''}">${esc(s.name)}${s.offer ? ' · gibt ab' : ''}${adm ? `<button type="button" data-a="kick" data-k="${k}" data-id="${esc(s.id)}" aria-label="${esc(s.name)} abmelden">✕</button>` : ''}</span>`;
-  return `<details class="who" ${S.open[e.id] ? 'open' : ''} data-ev="${esc(e.id)}"><summary>Wer ist dabei? (${seats.length + selfs.length})</summary>
+  const seats = seatsOf(e.id).sort((a, b) => a.name.localeCompare(b.name, 'de')), selfs = selfsOf(e.id).sort((a, b) => a.name.localeCompare(b.name, 'de')), nos = nosOf(e.id).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  if (!seats.length && !selfs.length && !nos.length) return '';
+  const chip = (s, k) => `<span class="chip${s.offer ? ' of' : ''}">${esc(s.name)}${s.offer ? ' · gibt ab' : ''}${adm ? `<button type="button" data-a="kick" data-k="${k}" data-id="${esc(s.id)}" aria-label="${esc(s.name)} ${k === 'no' ? '– Absage entfernen' : 'abmelden'}">✕</button>` : ''}</span>`;
+  return `<details class="who" ${S.open[e.id] ? 'open' : ''} data-ev="${esc(e.id)}"><summary>Wer ist dabei? (${seats.length + selfs.length}${nos.length ? ' · ' + nos.length + ' abgesagt' : ''})</summary>
     ${e.bus ? `<small class="mut">Bus (${seats.length})</small><div class="ppl">${seats.map(s => chip(s, 'seat')).join('') || '<span class="mut" style="font-size:.85rem">–</span>'}</div>` : ''}
-    <small class="mut" style="display:block;margin-top:8px">Fahren selber (${selfs.length})</small><div class="ppl">${selfs.map(s => chip(s, 'self')).join('') || '<span class="mut" style="font-size:.85rem">–</span>'}</div></details>`;
+    <small class="mut" style="display:block;margin-top:8px">Fahren selber (${selfs.length})</small><div class="ppl">${selfs.map(s => chip(s, 'self')).join('') || '<span class="mut" style="font-size:.85rem">–</span>'}</div>
+    ${nos.length ? `<small class="mut" style="display:block;margin-top:8px">Können nicht (${nos.length})</small><div class="ppl">${nos.map(s => chip(s, 'no')).join('')}</div>` : ''}</details>`;
 }
 function evCard(e) {
-  const seat = mySeat(e.id), self = mySelf(e.id), reg = seat || self, past = isPast(e);
+  const seat = mySeat(e.id), self = mySelf(e.id), reg = seat || self, past = isPast(e), no = !reg && myNo(e.id);
   const n = seatsOf(e.id).length, full = e.bus && n >= e.cap, offers = seatsOf(e.id).filter(s => s.offer && s.uid !== S.user.uid).length;
   const dis = S.busy ? 'disabled' : '';
+  const noBtn = `<button type="button" class="btn sec" data-a="sayNo" data-id="${e.id}" ${dis}>Ich kann nicht</button>`;
   let act = '';
   if (reg) {
     act = `<p class="st">✓ Angemeldet · ${seat ? 'mit dem Bus' + (seat.offer ? ' (Platz in der Tauschbörse)' : '') : 'fahre selber'}</p>`;
     if (!past && e.closed) act += seat ? (seat.offer ? '<div class="note">Dein Platz ist in der Tauschbörse. Er bleibt bei dir, bis ihn jemand übernimmt.</div>' : `<div class="btns"><button type="button" class="btn ghost sm" data-a="offer" data-id="${esc(seat.id)}" ${dis}>Busplatz in der Tauschbörse freigeben</button></div>`) + '<div class="note">🔒 Anmeldung geschlossen – Abmelden und Umstellen geht nicht mehr. Du kannst deinen Busplatz nur noch in der Tauschbörse freigeben; er bleibt (mit eventuellen Kosten) bei dir, bis ihn jemand übernimmt.</div>' : '<p class="st wait">🔒 Anmeldung geschlossen</p>';
     else if (!past) act += `<div class="btns">${seat && !seat.offer ? `<button type="button" class="btn sec sm" data-a="toSelf" data-id="${e.id}" ${dis}>Doch selber fahren</button>` : ''}${self && e.bus && !full && !e.closed ? `<button type="button" class="btn sec sm" data-a="toBus" data-id="${e.id}" ${dis}>Doch mit dem Bus</button>` : ''}<button type="button" class="btn dng sm" data-a="unreg" data-id="${e.id}" ${dis}>Abmelden</button></div>`;
   } else if (past) {
-    act = '<p class="st wait">Vorbei</p>';
+    act = no ? '<p class="st wait">✗ Du hattest abgesagt</p>' : '<p class="st wait">Vorbei</p>';
   } else if (e.closed) {
-    act = '<p class="st wait">Anmeldung geschlossen</p>';
+    act = '<p class="st wait">' + (no ? '✗ Du hast abgesagt · ' : '') + 'Anmeldung geschlossen</p>' + (no ? '' : `<div class="btns">${noBtn}</div>`);
   } else if (S.choose === e.id) {
     act = `<div class="choose"><b>Wie kommst du hin?</b><div class="btns" style="margin-top:0">
       ${e.bus ? `<button type="button" class="btn" data-a="bus" data-id="${e.id}" ${full ? 'disabled data-why="Der Bus ist voll. In der Tauschbörse siehst du, ob jemand seinen Platz abgibt."' : dis}>${full ? 'Bus voll' : 'Mit dem Bus'}</button>` : ''}
       <button type="button" class="btn ${e.bus ? 'sec' : ''}" data-a="self" data-id="${e.id}" ${dis}>Ich fahre selber</button></div>
       <div class="btns"><button type="button" class="btn sec sm" data-a="cancel">Abbrechen</button></div></div>`;
+  } else if (no) {
+    act = `<p class="st wait">✗ Du hast abgesagt</p><div class="btns"><button type="button" class="btn sm" data-a="choose" data-id="${e.id}" ${dis}>Doch anmelden</button><button type="button" class="btn sec sm" data-a="undoNo" data-id="${e.id}" ${dis}>Absage zurücknehmen</button></div>`;
   } else {
-    act = `<div class="btns"><button type="button" class="btn" data-a="choose" data-id="${e.id}">Anmelden</button></div>`;
+    act = `<div class="btns"><button type="button" class="btn" data-a="choose" data-id="${e.id}">Anmelden</button>${noBtn}</div>`;
   }
   if (!past) act += `<div class="btns" style="margin-top:6px"><button type="button" class="btn ghost sm" data-a="toCalApp" data-id="${esc(e.id)}" data-nobusy>📅 In meinen Kalender</button></div>`;
   if (!reg && !past && full && offers) act += `<div class="btns"><button type="button" class="btn ghost sm" data-a="go" data-v="swap">Bus voll – ${offers} ${offers === 1 ? 'Platz' : 'Plätze'} in der Tauschbörse</button></div>`;
@@ -976,7 +994,7 @@ function evCard(e) {
 function viewList() {
   const all = sorted(S.events), up = all.filter(e => !isPast(e)), past = all.filter(isPast).reverse();
   const list = S.past ? past : up;
-  return `<h2>Termine</h2><p class="lead">Melde dich an und sag, wie du hinkommst.</p>${lmodeSeg()}
+  return `<h2>Termine</h2><p class="lead">Melde dich an und sag, wie du hinkommst. Oder sag ab, wenn du nicht kannst.</p>${lmodeSeg()}
     <div class="seg per" role="group" aria-label="Zeitraum"><button type="button" data-a="past" data-p="0" class="${S.past ? '' : 'on'}">Kommende (${up.length})</button><button type="button" data-a="past" data-p="1" class="${S.past ? 'on' : ''}">Vergangene (${past.length})</button></div>
     ${list.map(evCard).join('') || `<div class="card empty">${S.past ? 'Keine vergangenen Termine.' : 'Noch keine Termine eingetragen.' + (isAdm() ? '<br>Lege sie unter „Verwaltung“ an.' : '')}</div>`}`;
 }
@@ -988,6 +1006,7 @@ function myState(e) {
   const seat = mySeat(e.id), self = mySelf(e.id);
   if (seat) return ['ok', seat.offer ? '✓ Bus (in Tauschbörse)' : '✓ mit dem Bus'];
   if (self) return ['ok', '✓ fahre selber'];
+  if (myNo(e.id)) return ['no', '✗ abgesagt'];
   if (e.closed) return ['no', 'Anmeldung geschlossen'];
   return ['open', 'noch nicht angemeldet'];
 }
@@ -1042,9 +1061,11 @@ function viewMine() {
     if (e.closed) x += '<div class="note">🔒 Anmeldung geschlossen – Abmelden und Umstellen geht nicht mehr. ' + (seat ? 'Du kannst deinen Busplatz nur noch in der Tauschbörse freigeben; er bleibt (mit eventuellen Kosten) bei dir, bis ihn jemand übernimmt.' : '') + '</div>';
     return `<article class="card me${seat && seat.offer ? ' offer' : ''}">${evHead(e)}${x}</article>`;
   }).join('');
+  const nos = sorted(S.events.filter(e => !isPast(e) && myNo(e.id)));
   const notes = lost.map(s => `<div class="note">🚌 Dein Busplatz für <b>${esc(evById(s.eid).title)}</b> (${dshort(evById(s.eid).date)}) wurde von <b>${esc(s.name)}</b> übernommen. Du bist dafür abgemeldet.</div>`).join('');
   return `<h2>Meine Anmeldungen</h2><p class="lead">Kannst du nicht mitfahren? Gib deinen Busplatz frei.</p>${notes ? notes + '<div style="height:12px"></div>' : ''}
-    ${cards || `<div class="card empty">Noch keine Anmeldungen.<div class="btns" style="justify-content:center"><button type="button" class="btn sm" data-a="go" data-v="list">Zu den Umzügen</button></div></div>`}`;
+    ${cards || `<div class="card empty">Noch keine Anmeldungen.<div class="btns" style="justify-content:center"><button type="button" class="btn sm" data-a="go" data-v="list">Zu den Umzügen</button></div></div>`}
+    ${nos.length ? `<h3 style="margin:18px 0 8px">Abgesagt</h3><div class="card hlist">${nos.map(hRow).join('')}</div>` : ''}`;
 }
 function viewSwap(offers) {
   const uid = S.user.uid, dis = S.busy ? 'disabled' : '';
@@ -1227,6 +1248,8 @@ document.addEventListener('click', async ev => {
     case 'toBus': return run(() => regBus(id), 'Geändert – du fährst mit dem Bus.');
     case 'toSelf': if (!await ask('Selber fahren?', 'Dein Busplatz wird frei und kann sofort von jemand anderem genommen werden.', 'Ja, selber fahren')) return; return run(() => regSelf(id), 'Geändert – du fährst selber.');
     case 'unreg': { const e = evById(id); if (!await ask('Abmelden?', '„' + e.title + '“ am ' + dlabel(e.date) + (mySeat(id) ? '. Dein Busplatz wird frei.' : ''), 'Abmelden', true)) return; return run(() => unreg(id), 'Abgemeldet.'); }
+    case 'sayNo': S.choose = null; return run(() => sayNo(id), 'Abgesagt. Danke für die Rückmeldung.', b);
+    case 'undoNo': try { binDrop(b.closest('article').querySelector('.st')); } catch (er) {} return run(() => undoNo(id), 'Absage zurückgenommen.');
     case 'offer': return run(() => setOffer(id, true), 'Busplatz in der Tauschbörse freigegeben.', b);
     case 'unoffer': return run(() => setOffer(id, false), 'Freigabe zurückgezogen.');
     case 'take': { const s = S.seats.find(x => x.id === id); const e = s && evById(s.eid); if (!e) return; if (!await ask('Platz übernehmen?', 'Du fährst bei „' + e.title + '“ mit dem Bus. ' + s.name + ' wird dafür abgemeldet.', 'Übernehmen')) return; return run(() => takeSeat(id), 'Platz übernommen – du fährst mit dem Bus.', b); }
