@@ -467,7 +467,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.26.0';
+const APP_VERSION = '1.27.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -576,6 +576,7 @@ const active = () => S.isSuper || (acctOk() && S.me.umz === true);
 const isAdm = () => S.isSuper || ((S.cfg.admins || []).includes(S.user && S.user.uid) && active());
 const evById = id => S.events.find(e => e.id === id);
 // „Nur Vorname“ (WexSuperAdmin): Mitglieder sehen bei manchen nur den Vornamen, Umzug-Admins den vollen Namen
+if (!window.wexNkH) Object.assign(window, { wexNkOn: () => false, wexNk: () => '', wexNkH: (u, n) => esc(n), wexNkT: (u, n) => n, wexNkRow: () => '' });   // älterer Kern im Zwischenspeicher
 const pubN = (u, n) => (window.wexNm && !isAdm() ? wexNm(u, n) : n) || '';
 const pubS = s => Object.assign({}, s, { name: pubN(s.uid, s.name) });
 const seatsOf = eid => S.seats.filter(s => s.eid === eid).map(pubS);
@@ -633,6 +634,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.27.0', ['Neu: Spitznamen. Wenn der Verein sie einschaltet, trägst du deinen in der Mitgliederliste (Personen-Knopf oben) oder im Konto ein. Er steht groß da, dein Name klein darunter.']],
   ['1.26.0', ['Neu: Mitgliederliste (Personen-Knopf oben). Mitglieder mit Bild suchen und ansehen, auf Wunsch gleich eine Nachricht schreiben. Ob du dort stehst, stellst du ganz unten im Fenster ein.', '„Wer ist dabei?“: Tippe auf einen Namen, um die Person zu sehen.']],
   ['1.25.0', ['Manche Mitglieder werden auf Wunsch nur mit Vornamen angezeigt. Umzug-Admins sehen weiter den vollen Namen.']],
   ['1.24.1', ['Bei Änderungen flackert die Seite nicht mehr: Es wird nur neu gezeichnet, was sich geändert hat.']],
@@ -979,7 +981,7 @@ function evHead(e) {
 function people(e, adm) {
   const seats = seatsOf(e.id).sort((a, b) => a.name.localeCompare(b.name, 'de')), selfs = selfsOf(e.id).sort((a, b) => a.name.localeCompare(b.name, 'de')), nos = (isAdm() ? nosOf(e.id) : []).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   if (!seats.length && !selfs.length && !nos.length) return '';
-  const chip = (s, k) => `<span class="chip${s.offer ? ' of' : ''}"><span data-wexp="${esc(s.uid)}" data-wexpn="${esc(s.name)}" role="button" tabindex="0">${esc(s.name)}</span>${s.offer ? ' · gibt ab' : ''}${adm ? `<button type="button" data-a="kick" data-k="${k}" data-id="${esc(s.id)}" aria-label="${esc(s.name)} ${k === 'no' ? '– Absage entfernen' : 'abmelden'}">✕</button>` : ''}</span>`;
+  const chip = (s, k) => `<span class="chip${s.offer ? ' of' : ''}"><span data-wexp="${esc(s.uid)}" data-wexpn="${esc(s.name)}" role="button" tabindex="0">${wexNkH(s.uid, s.name)}</span>${s.offer ? ' · gibt ab' : ''}${adm ? `<button type="button" data-a="kick" data-k="${k}" data-id="${esc(s.id)}" aria-label="${esc(s.name)} ${k === 'no' ? '– Absage entfernen' : 'abmelden'}">✕</button>` : ''}</span>`;
   return `<details class="who" ${S.open[e.id] ? 'open' : ''} data-ev="${esc(e.id)}"><summary>Wer ist dabei? (${seats.length + selfs.length}${nos.length ? ' · ' + nos.length + ' abgesagt' : ''})</summary>
     ${e.bus ? `<small class="mut">Bus (${seats.length})</small><div class="ppl">${seats.map(s => chip(s, 'seat')).join('') || '<span class="mut" style="font-size:.85rem">–</span>'}</div>` : ''}
     <small class="mut" style="display:block;margin-top:8px">Fahren selber (${selfs.length})</small><div class="ppl">${selfs.map(s => chip(s, 'self')).join('') || '<span class="mut" style="font-size:.85rem">–</span>'}</div>
@@ -1313,7 +1315,7 @@ $('who').onclick = () => { S.view = 'konto'; S.choose = null; S.edit = null; ren
 function acctFill(b, inView) {
   const m = document.documentElement.dataset.mode || 'auto', fx = fxMode();
   const nm = myName(), role = S.isSuper ? 'Super-Admin' : isAdm() ? 'Umzug-Admin' : 'Mitglied';
-  b.innerHTML = `<div class="acct" style="flex:1 1 100%">${inView ? `<div class="card acard"><span class="av" style="--s:52px" aria-hidden="true">${avImg ? '<img src="' + esc(avImg) + '" alt="">' : esc(initials(nm))}</span><span><b>${esc(nm || 'Konto')}</b><small class="mut">${esc(role)} · ${esc(S.user.email || '')}</small><small class="mut">Profilbild, Name und Passwort änderst du in der Strichliste oder im Stundentracker (gilt für alle Apps).</small></span></div>` : ''}
+  b.innerHTML = `<div class="acct" style="flex:1 1 100%">${inView ? `<div class="card acard"><span class="av" style="--s:52px" aria-hidden="true">${avImg ? '<img src="' + esc(avImg) + '" alt="">' : esc(initials(nm))}</span><span><b>${esc(nm || 'Konto')}</b><small class="mut">${esc(role)} · ${esc(S.user.email || '')}</small><small class="mut">Profilbild, Name und Passwort änderst du in der Strichliste oder im Stundentracker (gilt für alle Apps).</small></span></div>${wexNkRow()}` : ''}
     <b class="lbl">Darstellung</b><div class="seg2" role="group" aria-label="Darstellung">${['auto', 'light', 'dark'].map(k => `<button type="button" data-th="${k}" class="${m === k ? 'on' : ''}">${THEME_NAME[k]}</button>`).join('')}</div>
     <b class="lbl">Effekte</b><small>Normal: alle Animationen. Dezent: nur Haken, Zahlen und Überblenden. Aus: keine Animationen. Gilt für alle Wex-Apps auf diesem Handy.</small>
     <div class="seg2" role="group" aria-label="Effekte">${[['normal', 'Normal'], ['dezent', 'Dezent'], ['aus', 'Aus']].map(([k, l]) => `<button type="button" data-fx="${k}" class="${fx === k ? 'on' : ''}">${l}</button>`).join('')}</div>
