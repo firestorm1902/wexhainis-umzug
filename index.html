@@ -467,7 +467,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.32.0';
+const APP_VERSION = '1.33.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -634,6 +634,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.33.0', ['Kalender: Anleitung für TimeTree, am Termin unter „In meinen Kalender“ und beim Kalender-Abo.', 'Kalender-Abo: Auf Android steht Google oben, der Apple Kalender erscheint nur noch auf iPhone, iPad und am PC.']],
   ['1.32.0', ['Termine per Wisch: Karte nach rechts = anmelden, nach links = abmelden. Bist du nicht angemeldet, sagst du mit links ab.', 'Ist die Anmeldung geschlossen, gibst du deinen Busplatz jetzt mit einem Wisch nach links in die Tauschbörse (bisher rechts).']],
   ['1.31.0', ['Kopfzeile: alles in einer Zeile, damit mehr Platz für den Inhalt bleibt. Dein Konto öffnest du über dein Profilbild oben rechts.', 'Die schwebenden Knöpfe am Rand sind jetzt ausgeschaltet. Wer sie möchte, schaltet sie im Konto unter „Schwebende Knöpfe“ ein.']],
   ['1.30.0', ['Termine: nur noch eine Reihe zum Umschalten – Kommende, Vergangene, Kalender.', 'Oben: Bist du online, zeigt das ein grüner Punkt an deinem Profilbild. Ein Schild erscheint nur noch, wenn etwas ist, zum Beispiel „offline“.']],
@@ -1213,11 +1214,13 @@ function icsDownload(e) {
 function calAppDlg(id) {
   const e = evById(id); if (!e) return;
   $('mT').textContent = '📅 In meinen Kalender'; $('mX').textContent = '„' + e.title + '“ am ' + dlabel(e.date) + (e.time ? ', ' + e.time : '') + '. Wähle deine Kalender-App:';
-  const b = $('mB'); b.innerHTML = `<div class="calopt"><a class="btn sec" id="calG" href="${esc(gTemplate(e))}" target="_blank" rel="noopener">Google Kalender</a><button type="button" class="btn sec" id="calI">Apple Kalender / Outlook (Datei)</button>
+  const g = `<a class="btn sec" id="calG" href="${esc(gTemplate(e))}" target="_blank" rel="noopener">Google Kalender</a>`, f = `<button type="button" class="btn sec" id="calI">${IS_IOS ? 'Apple Kalender' : IS_MOB ? 'Andere Kalender-App (Datei)' : 'Apple Kalender / Outlook (Datei)'}</button>`, tt = '<button type="button" class="btn sec" id="calT" aria-expanded="false" aria-controls="calTT">TimeTree</button><div id="calTT" hidden>' + ttGuide(true) + '</div>';
+  const b = $('mB'); b.innerHTML = `<div class="calopt">${IS_IOS ? f + g + tt : IS_MOB ? g + tt + f : g + f + tt}
     <small class="mut">Ändert sich der Termin später, wird er dort nicht mit geändert. Immer aktuell bleibt das <b>Kalender-Abo</b> unter Konto.</small>
     <div class="btns"><button type="button" class="btn sec" id="calX">Schließen</button><button type="button" class="btn ghost" id="calA">Kalender-Abo …</button></div></div>`;
   $('calG').onclick = () => { $('modal').hidden = true; };
   $('calI').onclick = () => { icsDownload(e); $('modal').hidden = true; toast('Kalenderdatei erstellt – öffnen, um den Termin zu übernehmen.'); };
+  $('calT').onclick = () => { const t = $('calTT'); t.hidden = !t.hidden; $('calT').setAttribute('aria-expanded', String(!t.hidden)); if (!t.hidden) t.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
   $('calX').onclick = () => { $('modal').hidden = true; };
   $('calA').onclick = () => { $('modal').hidden = true; S.view = 'konto'; render(); requestAnimationFrame(() => { const c = $('aboCard'); if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); }); };
   $('modal').hidden = false;
@@ -1227,6 +1230,11 @@ const aboMode = () => localStorage.getItem('umz_abo') === 'meine' ? 'meine' : 'a
 // Die Google-Kalender-App (Android, iPhone) kann keine Kalender per Link abonnieren und fängt den Web-Link ab → dort Anleitung statt Link
 const IS_MOB = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const IS_IOS = IS_MOB && !/Android/i.test(navigator.userAgent);
+/* TimeTree hat keine offene Schnittstelle und kein Abo per Link: Es zeigt nur, was im Kalender des Handys steht. Ob abonnierte Kalender erscheinen, ist nicht zugesichert → Text bleibt vorsichtig. */
+const ttGuide = one => `<div class="aboG" id="${one ? 'ttOne' : 'aboG'}" style="margin-top:12px"><b>TimeTree: über deinen Handy-Kalender</b>
+  <p class="mut" style="margin:4px 0 8px">TimeTree kann Termine nicht direkt übernehmen. Es zeigt aber an, was im Kalender deines Handys steht.</p>
+  <ol style="margin:0;padding-left:20px"><li>${one ? 'Trag den Termin hier zuerst ' + (IS_IOS ? 'in den <b>Apple Kalender</b>' : 'in den <b>Google Kalender</b>') + ' ein.' : IS_IOS ? 'Tippe oben auf „Apple Kalender abonnieren“.' : 'Richte oben das Abo für den <b>Google Kalender</b> ein.'}</li><li>${IS_IOS ? 'Erlaube TimeTree in den iPhone-Einstellungen den <b>vollen Zugriff</b> auf Kalender.' : 'Erlaube TimeTree auf dem Handy den Zugriff auf den Kalender. Im Google Kalender muss in den Einstellungen erlaubt sein, dass andere Apps die Kalenderdaten sehen.'}</li><li>In TimeTree: unten links auf das Kalender-Symbol, dann oben rechts auf das Umschalt-Symbol. Wähle dort in den Filtern ${one ? 'deinen Kalender' : '„WexUmzüge“'} aus und speichere.</li></ol>
+  <p class="mut" style="margin:8px 0 0">${one ? '' : 'Fehlt „WexUmzüge“ in der Liste, zeigt TimeTree das Abo nicht an. Trag die Umzüge dann einzeln ein: am Termin auf „In meinen Kalender“. '}Das siehst nur du. Für einen geteilten TimeTree-Kalender musst du die Termine dort importieren, nach Änderungen jedes Mal neu.</p></div>`;
 const aboGuide = () => `<div class="aboG" id="aboG" style="margin-top:12px"><b>Google Kalender: einmal am PC einrichten</b>
   <p class="mut" style="margin:4px 0 8px">Die Google-Kalender-App kann keine Kalender per Link abonnieren, das geht nur auf der Webseite. Danach erscheinen die Umzüge auch in der App.</p>
   <ol style="margin:0;padding-left:20px"><li>WexUmzug am PC öffnen und anmelden.</li><li>Konto → Kalender-Abo → „Google Kalender abonnieren“ und bei Google auf „Hinzufügen“ klicken.</li><li>Am Handy in der Google-Kalender-App das Menü ☰ öffnen und den Kalender „WexUmzüge“ anhaken. Fehlt er noch, etwas warten oder in den Einstellungen der App die Synchronisierung dafür einschalten.</li></ol>
@@ -1248,10 +1256,14 @@ function aboCard() {
   let body;
   if (S.calTok === undefined) body = '<p class="mut">Lädt …</p>';
   else if (!S.calTok) body = `<div class="btns"><button type="button" class="btn" data-a="aboMake">Kalender-Link erstellen</button></div>`;
-  else body = `${seg}<div class="calbtns"><a class="btn" href="${esc(aboUrl('webcal'))}">Apple Kalender abonnieren</a>${IS_MOB ? `<button type="button" class="btn" data-a="aboGoo" aria-expanded="${!!S.aboG}">Google Kalender abonnieren</button>` : `<a class="btn" href="https://calendar.google.com/calendar/render?cid=${encodeURIComponent(aboUrl('webcal'))}" target="_blank" rel="noopener">Google Kalender abonnieren</a>`}<button type="button" class="btn sec" data-a="aboCopy">Link kopieren</button></div>${IS_MOB && S.aboG ? aboGuide() : ''}
+  else {
+    const ap = `<a class="btn" href="${esc(aboUrl('webcal'))}">Apple Kalender abonnieren</a>`, gg = IS_MOB ? `<button type="button" class="btn${IS_IOS ? ' sec' : ''}" data-a="aboGoo" data-m="goo" aria-expanded="${S.aboG === 'goo'}">Google Kalender abonnieren</button>` : `<a class="btn" href="https://calendar.google.com/calendar/render?cid=${encodeURIComponent(aboUrl('webcal'))}" target="_blank" rel="noopener">Google Kalender abonnieren</a>`;
+    // Apple Kalender gibt es nur auf iPhone, iPad und Mac: auf Android gar nicht erst anbieten
+    body = `${seg}<div class="calbtns">${IS_IOS ? ap + gg : IS_MOB ? gg : gg + ap}<button type="button" class="btn sec" data-a="aboGoo" data-m="tt" aria-expanded="${S.aboG === 'tt'}">TimeTree</button><button type="button" class="btn sec" data-a="aboCopy">Link kopieren</button></div>${S.aboG === 'tt' ? ttGuide(false) : IS_MOB && S.aboG === 'goo' ? aboGuide() : ''}
       <details style="margin-top:10px"><summary class="mut">Mehr</summary><p class="mut" style="font-size:.88rem">Outlook und andere: „Kalender aus dem Internet abonnieren“ und den kopierten Link einfügen.<br>Google holt Änderungen nur etwa alle paar Stunden ab, Apple meist schneller. Am Handy: Google-Abos erscheinen nach dem Hinzufügen am PC/Browser auch in der Google-Kalender-App.</p>
       <code>${esc(aboUrl('https'))}</code><div class="btns"><button type="button" class="btn sec sm" data-a="aboNew">Neuen Link erstellen</button><button type="button" class="btn dng sm" data-a="aboDel">Abo-Link löschen</button></div></details>`;
-  return `<section class="card abo" id="aboCard"><h3>📅 Kalender-Abo</h3><p class="mut" style="margin:4px 0 10px;font-size:.92rem">Die Umzüge erscheinen in deinem Google-, Apple- oder Outlook-Kalender und bleiben dort automatisch aktuell. Der Link ist persönlich – nicht weitergeben.</p>${body}</section>`;
+  }
+  return `<section class="card abo" id="aboCard"><h3>📅 Kalender-Abo</h3><p class="mut" style="margin:4px 0 10px;font-size:.92rem">Die Umzüge erscheinen in deinem ${IS_MOB && !IS_IOS ? 'Google Kalender' : 'Google-, Apple- oder Outlook-Kalender'} und bleiben dort automatisch aktuell. Der Link ist persönlich – nicht weitergeben.</p>${body}</section>`;
 }
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click', async ev => {
@@ -1277,7 +1289,7 @@ document.addEventListener('click', async ev => {
     case 'aboNew': if (!await ask('Neuen Link erstellen?', 'Der bisherige Link funktioniert danach nicht mehr. Abos in Google oder Apple musst du dann mit dem neuen Link neu anlegen.', 'Neuer Link')) return; return run(aboMake, 'Neuer Kalender-Link erstellt.', b);
     case 'aboDel': if (!await ask('Kalender-Abo löschen?', 'Der Link funktioniert danach nicht mehr. Bestehende Abos in Google oder Apple bekommen keine Termine mehr.', 'Löschen', true)) return; return run(aboDel, 'Kalender-Link gelöscht.');
     case 'aboMode': try { localStorage.setItem('umz_abo', b.dataset.m); } catch (e) {} render(); return;
-    case 'aboGoo': S.aboG = !S.aboG; render(); if (S.aboG) document.getElementById('aboG')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return;
+    case 'aboGoo': S.aboG = S.aboG === b.dataset.m ? '' : b.dataset.m; render(); if (S.aboG) document.getElementById('aboG')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return;
     case 'aboCopy': { const u = aboUrl('https'); try { await navigator.clipboard.writeText(u); toast('Link kopiert.'); } catch (e) { await ask('Link kopieren', u, 'OK'); } return; }
     case 'calNav': { const n = +b.dataset.n; if (!n) { S.calM = todayISO().slice(0, 7); S.calSel = todayISO(); } else { const [y, m] = S.calM.split('-').map(Number), d = new Date(y, m - 1 + n, 1); S.calM = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); S.calSel = ''; } render(); return; }
     case 'openEv': openEv(id); return;
