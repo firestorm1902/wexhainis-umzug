@@ -15,7 +15,7 @@ export function seed() {
 export function tracks({ get, vals, put, del, vis, first, overlay }) {
   const yes = () => overlay() ? first('#mB .btn:not(.sec)') : null;
   const nav = v => () => first('#nav [data-v=' + v + ']:not(.on)');
-  const seg = () => first('.per [data-p="0"]:not(.on)') || first('[data-a=lmode][data-m=list]:not(.on)');
+  const seg = () => first('.tseg [data-p="0"]:not(.on)');
   const b = (a, id) => '[data-a=' + a + '][data-id="' + id + '"]';
   const seat = e => vals('umzSeat').find(s => s.eid === e && s.uid === ME);
   return { member: { steps: [
@@ -29,7 +29,7 @@ export function tracks({ get, vals, put, del, vis, first, overlay }) {
     { t: 'Eigenen Platz freigeben', say: 'Für <b>Probeheim</b> hast du einen Busplatz, die Anmeldung ist aber schon zu. Öffne <b>Meine</b> und gib den Platz bei Probeheim in der Tauschbörse frei. Er bleibt (mit eventuellen Kosten) bei dir, bis ihn jemand übernimmt.', hl: [b('offer', 'u4_1'), nav('mine')], ok: () => { const s = get('umzSeat', 'u4_1'); return !!s && (s.offer || s.uid !== ME); } },
     { t: 'Jemand übernimmt', say: 'Tippe hier in der Karte auf <b>Tom übernimmt</b>. Unter „Meine“ steht danach, wer deinen Platz hat. Du bist dann automatisch abgemeldet.',
       act: () => ({ label: '🚌 Tom übernimmt (Simulation)', fn: () => { put('umzSeat', 'u4_1', { uid: 'u_tom', name: 'Tom Muster', offer: false, prev: ME, prevName: 'Lena Müller', prevT: Date.now() }, true); del('umzBus', 'u4_' + ME); put('umzBus', 'u4_u_tom', { eid: 'u4', uid: 'u_tom', n: 1 }); } }), ok: () => (get('umzSeat', 'u4_1') || {}).uid !== ME },
-    { t: 'Kalender', say: 'Unter <b>Termine</b> wechselst du oben zwischen Liste und <b>Kalender</b>. Mit „In meinen Kalender“ kommt ein Termin auf dein Handy; unter „Konto“ kannst du alle Termine abonnieren.', hl: ['[data-a=lmode][data-m=cal]:not(.on)', nav('list')], ok: () => vis('.card.cal') },
+    { t: 'Kalender', say: 'Unter <b>Termine</b> wechselst du oben zwischen kommenden und vergangenen Terminen und dem <b>Kalender</b>. Mit „In meinen Kalender“ kommt ein Termin auf dein Handy; unter „Konto“ kannst du alle Termine abonnieren.', hl: ['[data-a=lmode][data-m=cal]:not(.on)', nav('list')], ok: () => vis('.card.cal') },
     { t: 'Geschafft! 🎉', say: 'Das war alles Wichtige. Fragen und Fehler schickst du über <b>Kontakt & Feedback</b>. Tippe auf <b>Übung beenden</b>, dann bist du wieder in der echten App.', ok: () => true }
   ] } };
 }

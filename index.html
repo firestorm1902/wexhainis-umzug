@@ -185,7 +185,7 @@ html.a11y nav#nav button{font-size:.8rem}html.a11y .seg button.on,html.a11y .seg
 html.a11y *,html.a11y *::before,html.a11y *::after{animation:none!important;transition:none!important}
 html.a11y .ck circle,html.a11y .ck path{stroke-dashoffset:0!important}
 /* ---------- Einfache Ansicht: nur das Wichtigste ---------- */
-html.simple .lead,html.simple .help,html.simple details.who,html.simple .seg.per{display:none!important}
+html.simple .lead,html.simple .help,html.simple details.who,html.simple .seg.per,html.simple .tseg [data-p="1"]{display:none!important}
 html.simple .card .meta{font-size:.95rem}
 /* ---------- Einhandmodus: Bildschirm-Inhalt in Daumenreichweite ---------- */
 html.oh body{padding-top:32vh}
@@ -467,7 +467,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.29.0';
+const APP_VERSION = '1.30.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -634,6 +634,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.30.0', ['Termine: nur noch eine Reihe zum Umschalten – Kommende, Vergangene, Kalender.', 'Oben: Bist du online, zeigt das ein grüner Punkt an deinem Profilbild. Ein Schild erscheint nur noch, wenn etwas ist, zum Beispiel „offline“.']],
   ['1.29.0', ['Ohne Netz: Oben steht jetzt, wie viele Einträge noch warten und später gesendet werden.', 'Ohne Netz bleiben die Knöpfe bedienbar. Absagen, selber fahren und abmelden werden später gesendet. Für einen Busplatz brauchst du Internet, das steht jetzt dabei.', 'Die App startet ohne Netz zuverlässiger, auch nach einem Update einer anderen Wexhainer App.']],
   ['1.28.0', ['Spitznamen stehen jetzt überall zusammen mit dem Namen (bei manchen nur der Vorname): untereinander oder, wo nur eine Zeile Platz ist, als „Spitzname (Name)“.']],
   ['1.27.0', ['Neu: Spitznamen. Wenn der Verein sie einschaltet, trägst du deinen in der Mitgliederliste (Personen-Knopf oben) oder im Konto ein. Er steht groß da, dein Name klein darunter.']],
@@ -932,6 +933,7 @@ function render() {
   if (nav.dataset.h !== navHtml) { const pill = document.getElementById('navpill'); nav.dataset.h = navHtml; nav.innerHTML = navHtml; if (pill) nav.prepend(pill); navPill(); }   // Markierung behalten, sonst startet sie immer links
   document.documentElement.dataset.view = S.view;
   const ready = S.loaded.ev && S.loaded.seat && S.loaded.self;
+  if (ready && goEv) { const id = goEv; goEv = ''; if (evById(id)) return openEv(id); }
   const err = S.err ? `<div class="err">${esc(S.err)}</div>` : '';
   const keepFocus = document.activeElement && document.activeElement.id;
   const html = !ready ? '<div class="skel" role="status" aria-label="Lädt …"><i></i><i></i><i></i></div>'
@@ -1022,11 +1024,14 @@ function evCard(e) {
     <div class="meta">${busLine(e)}</div>${e.bus ? `<div class="bar${full ? ' full' : ''}"><i data-k="${esc(e.id)}" style="width:${Math.min(100, Math.round(n / Math.max(1, e.cap) * 100))}%"></i></div>` : ''}
     ${act}${people(e, false)}</article>`;
 }
+// Termin in der Liste aufklappen und hinspringen; auch als Ziel aus WexApps (?go=ev:<id> bzw. Nachricht { go })
+function openEv(id) { const e = evById(id); if (!e) return; S.view = 'list'; S.lmode = 'list'; S.past = isPast(e); S.open[id] = true; render(); requestAnimationFrame(() => { const c = document.querySelector('article[data-ev="' + CSS.escape(id) + '"]'); if (c) { c.scrollIntoView({ block: 'center', behavior: 'smooth' }); c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1600); } }); }
+let goEv = (() => { try { const g = new URLSearchParams(location.search).get('go') || ''; if (g) history.replaceState(history.state, '', location.pathname + location.hash); return g.startsWith('ev:') ? g.slice(3) : ''; } catch (e) { return ''; } })();
+if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { const g = String((e.data && e.data.go) || ''); if (g.startsWith('ev:') && S.user) { goEv = g.slice(3); render(); } });
 function viewList() {
   const all = sorted(S.events), up = all.filter(e => !isPast(e)), past = all.filter(isPast).reverse();
   const list = S.past ? past : up;
   return `<h2>Termine</h2><p class="lead">Melde dich an und sag, wie du hinkommst. Oder sag ab, wenn du nicht kannst.</p>${lmodeSeg()}
-    <div class="seg per" role="group" aria-label="Zeitraum"><button type="button" data-a="past" data-p="0" class="${S.past ? '' : 'on'}">Kommende (${up.length})</button><button type="button" data-a="past" data-p="1" class="${S.past ? 'on' : ''}">Vergangene (${past.length})</button></div>
     ${list.map(evCard).join('') || `<div class="card empty">${S.past ? 'Keine vergangenen Termine.' : 'Noch keine Termine eingetragen.' + (isAdm() ? '<br>Lege sie unter „Verwaltung“ an.' : '')}</div>`}`;
 }
 /* ---------- Übersicht: was steht in den nächsten Tagen an (Zeitraum je Gerät einstellbar) ---------- */
@@ -1060,7 +1065,9 @@ function viewHome() {
 }
 /* ---------- Kalender (Monatsansicht unter „Termine“) ---------- */
 const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
-const lmodeSeg = () => `<div class="seg" role="group" aria-label="Ansicht"><button type="button" data-a="lmode" data-m="list" class="${S.lmode === 'list' ? 'on' : ''}">Liste</button><button type="button" data-a="lmode" data-m="cal" class="${S.lmode === 'cal' ? 'on' : ''}">Kalender</button></div>`;
+// eine Reihe: Kommende, Vergangene, Kalender (lmode + past)
+const lmodeSeg = () => { const cal = S.lmode === 'cal', p = S.events.filter(isPast).length, b = (on, at, t) => `<button type="button" ${at} class="${on ? 'on' : ''}" aria-pressed="${on}">${t}</button>`;
+  return `<div class="seg tseg" role="group" aria-label="Termine anzeigen">${b(!cal && !S.past, 'data-a="past" data-p="0"', `Kommende (${S.events.length - p})`)}${b(!cal && S.past, 'data-a="past" data-p="1"', `Vergangene (${p})`)}${b(cal, 'data-a="lmode" data-m="cal"', 'Kalender')}</div>`; };
 function viewCal() {
   const t = todayISO(); if (!S.calM) S.calM = t.slice(0, 7);
   const [y, m] = S.calM.split('-').map(Number), first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate(), lead = (first.getDay() + 6) % 7;
@@ -1258,7 +1265,7 @@ document.addEventListener('click', async ev => {
     }
     case 'logout': if (!await ask('Abmelden', (wexOutWarn() ? wexOutWarn() + '\n' : '') + 'Wirklich abmelden?\nDu wirst meist auch in den anderen Apps abgemeldet.', 'Abmelden', true)) return; await byeAnim(myName(), () => F.signOut(auth)); return;
     case 'go': S.view = b.dataset.v; S.choose = null; render(); scrollTo({ top: 0 }); return;
-    case 'past': S.past = b.dataset.p === '1'; render(); return;
+    case 'past': S.past = b.dataset.p === '1'; if (S.view === 'list') S.lmode = 'list'; render(); return;
     case 'days': try { localStorage.setItem('umz_days', b.dataset.d); } catch (e) {} render(); return;
     case 'lmode': S.lmode = b.dataset.m; render(); return;
     case 'toCal': S.view = 'list'; S.lmode = 'cal'; S.calM = ''; S.calSel = ''; render(); scrollTo({ top: 0 }); return;
@@ -1271,7 +1278,7 @@ document.addEventListener('click', async ev => {
     case 'aboGoo': S.aboG = !S.aboG; render(); if (S.aboG) document.getElementById('aboG')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return;
     case 'aboCopy': { const u = aboUrl('https'); try { await navigator.clipboard.writeText(u); toast('Link kopiert.'); } catch (e) { await ask('Link kopieren', u, 'OK'); } return; }
     case 'calNav': { const n = +b.dataset.n; if (!n) { S.calM = todayISO().slice(0, 7); S.calSel = todayISO(); } else { const [y, m] = S.calM.split('-').map(Number), d = new Date(y, m - 1 + n, 1); S.calM = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); S.calSel = ''; } render(); return; }
-    case 'openEv': { const e = evById(id); if (!e) return; S.view = 'list'; S.lmode = 'list'; S.past = isPast(e); S.open[id] = true; render(); requestAnimationFrame(() => { const c = document.querySelector('article[data-ev="' + CSS.escape(id) + '"]'); if (c) { c.scrollIntoView({ block: 'center', behavior: 'smooth' }); c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1600); } }); return; }
+    case 'openEv': openEv(id); return;
     case 'choose': S.choose = id; render(); return;
     case 'cancel': S.choose = null; render(); return;
     case 'bus': S.choose = null; return run(() => regBus(id), 'Angemeldet – du fährst mit dem Bus.', b);
