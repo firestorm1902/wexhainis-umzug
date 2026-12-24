@@ -467,7 +467,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.31.0';
+const APP_VERSION = '1.32.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -602,7 +602,7 @@ function whoRender() {
 /* ---------- Hilfe (Knopf „?“ oben, wie in Strichliste und Stundentracker) ---------- */
 $('helpBtn').onclick = () => {
   $('mT').textContent = 'So funktioniert WexUmzug'; $('mX').textContent = '';
-  $('mB').innerHTML = '<div style="flex:1 1 100%"><div class="help">' + (window.wexDemo ? wexDemo.html() : '') + '<p>Hier meldest du dich für Umzüge und Auftritte an – mit dem Bus oder selbst.</p><h4>Übersicht und Kalender</h4><p>Die Startseite zeigt, was in den nächsten 7, 14 oder 30 Tagen ansteht. Unter „Termine“ wechselst du zwischen Liste und Kalender.</p><h4>Mitglieder</h4><p>Über den Personen-Knopf oben suchst du andere Mitglieder, siehst ihr Bild und schreibst ihnen, wenn ihr beide den Chat habt. Ganz unten im Fenster kannst du dich selbst ausblenden.</p><h4>Anmelden</h4><ul><li><b>Mit dem Bus:</b> Du bekommst einen festen Platz, solange welche frei sind.</li><li><b>Selber fahren:</b> Du bist dabei, brauchst aber keinen Busplatz.</li><li>Umstellen oder abmelden geht, solange die Anmeldung offen ist.</li></ul><h4>Anmeldung geschlossen</h4><p>Dann kannst du nichts mehr ändern – nur deinen Busplatz in der <b>Tauschbörse</b> freigeben. Er bleibt (mit eventuellen Kosten) bei dir, bis ihn jemand übernimmt.</p><h4>Tauschbörse</h4><p>Freigegebene Busplätze anderer kannst du übernehmen – auch wenn der Bus voll ist.</p><h4>Ohne Netz?</h4><p>Absagen, selber fahren und abmelden gehen auch ohne Internet. Oben steht, wie viele Einträge noch warten. Gesendet wird, sobald die App wieder mit Internet offen ist. Dabei nicht abmelden. Nur für einen Busplatz brauchst du Internet.</p><h4>Konto</h4><p>Tippe oben auf dein Profilbild: Darstellung, Effekte, Ansicht, Einhandmodus und Abmelden. Hell/Dunkel und die Ansicht gelten für alle Wex-Apps auf diesem Handy.</p></div><div class="btns"><button type="button" class="btn sec" id="acX">Schließen</button></div></div>';
+  $('mB').innerHTML = '<div style="flex:1 1 100%"><div class="help">' + (window.wexDemo ? wexDemo.html() : '') + '<p>Hier meldest du dich für Umzüge und Auftritte an – mit dem Bus oder selbst.</p><h4>Übersicht und Kalender</h4><p>Die Startseite zeigt, was in den nächsten 7, 14 oder 30 Tagen ansteht. Unter „Termine“ wechselst du zwischen Liste und Kalender.</p><h4>Mitglieder</h4><p>Über den Personen-Knopf oben suchst du andere Mitglieder, siehst ihr Bild und schreibst ihnen, wenn ihr beide den Chat habt. Ganz unten im Fenster kannst du dich selbst ausblenden.</p><h4>Anmelden</h4><ul><li><b>Mit dem Bus:</b> Du bekommst einen festen Platz, solange welche frei sind.</li><li><b>Selber fahren:</b> Du bist dabei, brauchst aber keinen Busplatz.</li><li><b>Wischen:</b> Karte nach rechts = anmelden, nach links = abmelden. Bist du nicht angemeldet, sagst du mit links ab („Ich kann nicht“).</li><li>Umstellen oder abmelden geht, solange die Anmeldung offen ist.</li></ul><h4>Anmeldung geschlossen</h4><p>Dann kannst du nichts mehr ändern – nur deinen Busplatz in der <b>Tauschbörse</b> freigeben. Er bleibt (mit eventuellen Kosten) bei dir, bis ihn jemand übernimmt.</p><h4>Tauschbörse</h4><p>Freigegebene Busplätze anderer kannst du übernehmen – auch wenn der Bus voll ist.</p><h4>Ohne Netz?</h4><p>Absagen, selber fahren und abmelden gehen auch ohne Internet. Oben steht, wie viele Einträge noch warten. Gesendet wird, sobald die App wieder mit Internet offen ist. Dabei nicht abmelden. Nur für einen Busplatz brauchst du Internet.</p><h4>Konto</h4><p>Tippe oben auf dein Profilbild: Darstellung, Effekte, Ansicht, Einhandmodus und Abmelden. Hell/Dunkel und die Ansicht gelten für alle Wex-Apps auf diesem Handy.</p></div><div class="btns"><button type="button" class="btn sec" id="acX">Schließen</button></div></div>';
   $('acX').onclick = () => { $('modal').hidden = true; };
   $('modal').hidden = false;
 };
@@ -634,6 +634,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.32.0', ['Termine per Wisch: Karte nach rechts = anmelden, nach links = abmelden. Bist du nicht angemeldet, sagst du mit links ab.', 'Ist die Anmeldung geschlossen, gibst du deinen Busplatz jetzt mit einem Wisch nach links in die Tauschbörse (bisher rechts).']],
   ['1.31.0', ['Kopfzeile: alles in einer Zeile, damit mehr Platz für den Inhalt bleibt. Dein Konto öffnest du über dein Profilbild oben rechts.', 'Die schwebenden Knöpfe am Rand sind jetzt ausgeschaltet. Wer sie möchte, schaltet sie im Konto unter „Schwebende Knöpfe“ ein.']],
   ['1.30.0', ['Termine: nur noch eine Reihe zum Umschalten – Kommende, Vergangene, Kalender.', 'Oben: Bist du online, zeigt das ein grüner Punkt an deinem Profilbild. Ein Schild erscheint nur noch, wenn etwas ist, zum Beispiel „offline“.']],
   ['1.29.0', ['Ohne Netz: Oben steht jetzt, wie viele Einträge noch warten und später gesendet werden.', 'Ohne Netz bleiben die Knöpfe bedienbar. Absagen, selber fahren und abmelden werden später gesendet. Für einen Busplatz brauchst du Internet, das steht jetzt dabei.', 'Die App startet ohne Netz zuverlässiger, auch nach einem Update einer anderen Wexhainer App.']],
@@ -1032,7 +1033,7 @@ if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message',
 function viewList() {
   const all = sorted(S.events), up = all.filter(e => !isPast(e)), past = all.filter(isPast).reverse();
   const list = S.past ? past : up;
-  return `<h2>Termine</h2><p class="lead">Melde dich an und sag, wie du hinkommst. Oder sag ab, wenn du nicht kannst.</p>${lmodeSeg()}
+  return `<h2>Termine</h2><p class="lead">Tippe auf die Knöpfe oder wische die Karte: nach rechts anmelden, nach links abmelden oder absagen.</p>${lmodeSeg()}
     ${list.map(evCard).join('') || `<div class="card empty">${S.past ? 'Keine vergangenen Termine.' : 'Noch keine Termine eingetragen.' + (isAdm() ? '<br>Lege sie unter „Verwaltung“ an.' : '')}</div>`}`;
 }
 /* ---------- Übersicht: was steht in den nächsten Tagen an (Zeitraum je Gerät einstellbar) ---------- */
@@ -1280,7 +1281,7 @@ document.addEventListener('click', async ev => {
     case 'aboCopy': { const u = aboUrl('https'); try { await navigator.clipboard.writeText(u); toast('Link kopiert.'); } catch (e) { await ask('Link kopieren', u, 'OK'); } return; }
     case 'calNav': { const n = +b.dataset.n; if (!n) { S.calM = todayISO().slice(0, 7); S.calSel = todayISO(); } else { const [y, m] = S.calM.split('-').map(Number), d = new Date(y, m - 1 + n, 1); S.calM = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); S.calSel = ''; } render(); return; }
     case 'openEv': openEv(id); return;
-    case 'choose': S.choose = id; render(); return;
+    case 'choose': { const e = evById(id); if (window.wexSwiped && e && !e.bus) { S.choose = null; return run(() => regSelf(id), 'Angemeldet – du fährst selber.', b); } S.choose = id; render(); return; }   // Wisch ohne Bus: keine Auswahl nötig
     case 'cancel': S.choose = null; render(); return;
     case 'bus': S.choose = null; return run(() => regBus(id), 'Angemeldet – du fährst mit dem Bus.', b);
     case 'self': S.choose = null; return run(() => regSelf(id), 'Angemeldet – du fährst selber.', b);
@@ -1385,8 +1386,9 @@ window.WEX_CORE = {
       ]
     },
   menu: { sub: '#admTabs button[data-t]' },
-  /* Wischgesten auf Zeilen (WexBase): links = Abmelden, rechts = Busplatz freigeben / Platz übernehmen */
-  rows: { row: '.chip, article.card', del: '[data-a=unreg], [data-a=kick]', ok: '[data-a=offer], [data-a=take]', skip: '.modal,.seg' }
+  /* Wischgesten auf Karten (WexBase): rechts = Anmelden / Platz übernehmen; links = Abmelden, sonst „Ich kann nicht“, bei geschlossener Anmeldung Busplatz in die Tauschbörse */
+  rows: { row: '.chip, article.card', del: '[data-a=unreg], [data-a=sayNo], [data-a=kick], [data-a=offer]:not(:has(~ [data-a=unreg]))', ok: '[data-a=choose], [data-a=take]', skip: '.modal,.seg',
+    txt: b => ({ unreg: 'Abmelden', sayNo: 'Ich kann nicht', offer: 'In die Tauschbörse', choose: 'Anmelden', take: 'Platz über\u00adnehmen' })[b.dataset.a] || '' }
 };
 </script>
 <script src="/wexhainis-stundentracker/core/wex-core.js"></script>
