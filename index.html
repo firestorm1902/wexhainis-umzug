@@ -467,7 +467,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.33.0';
+const APP_VERSION = '1.34.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -602,7 +602,7 @@ function whoRender() {
 /* ---------- Hilfe (Knopf „?“ oben, wie in Strichliste und Stundentracker) ---------- */
 $('helpBtn').onclick = () => {
   $('mT').textContent = 'So funktioniert WexUmzug'; $('mX').textContent = '';
-  $('mB').innerHTML = '<div style="flex:1 1 100%"><div class="help">' + (window.wexDemo ? wexDemo.html() : '') + '<p>Hier meldest du dich für Umzüge und Auftritte an – mit dem Bus oder selbst.</p><h4>Übersicht und Kalender</h4><p>Die Startseite zeigt, was in den nächsten 7, 14 oder 30 Tagen ansteht. Unter „Termine“ wechselst du zwischen Liste und Kalender.</p><h4>Mitglieder</h4><p>Über den Personen-Knopf oben suchst du andere Mitglieder, siehst ihr Bild und schreibst ihnen, wenn ihr beide den Chat habt. Ganz unten im Fenster kannst du dich selbst ausblenden.</p><h4>Anmelden</h4><ul><li><b>Mit dem Bus:</b> Du bekommst einen festen Platz, solange welche frei sind.</li><li><b>Selber fahren:</b> Du bist dabei, brauchst aber keinen Busplatz.</li><li><b>Wischen:</b> Karte nach rechts = anmelden, nach links = abmelden. Bist du nicht angemeldet, sagst du mit links ab („Ich kann nicht“).</li><li>Umstellen oder abmelden geht, solange die Anmeldung offen ist.</li></ul><h4>Anmeldung geschlossen</h4><p>Dann kannst du nichts mehr ändern – nur deinen Busplatz in der <b>Tauschbörse</b> freigeben. Er bleibt (mit eventuellen Kosten) bei dir, bis ihn jemand übernimmt.</p><h4>Tauschbörse</h4><p>Freigegebene Busplätze anderer kannst du übernehmen – auch wenn der Bus voll ist.</p><h4>Ohne Netz?</h4><p>Absagen, selber fahren und abmelden gehen auch ohne Internet. Oben steht, wie viele Einträge noch warten. Gesendet wird, sobald die App wieder mit Internet offen ist. Dabei nicht abmelden. Nur für einen Busplatz brauchst du Internet.</p><h4>Konto</h4><p>Tippe oben auf dein Profilbild: Darstellung, Effekte, Ansicht, Einhandmodus und Abmelden. Hell/Dunkel und die Ansicht gelten für alle Wex-Apps auf diesem Handy.</p></div><div class="btns"><button type="button" class="btn sec" id="acX">Schließen</button></div></div>';
+  $('mB').innerHTML = '<div style="flex:1 1 100%"><div class="help">' + (window.wexDemo ? wexDemo.html() : '') + '<p>Hier meldest du dich für Umzüge und Auftritte an – mit dem Bus oder selbst.</p><h4>Übersicht und Kalender</h4><p>Die Startseite zeigt, was in den nächsten 7, 14 oder 30 Tagen ansteht. Unter „Termine“ wechselst du zwischen Liste und Kalender.</p><h4>Mitglieder</h4><p>Über den Personen-Knopf oben suchst du andere Mitglieder, siehst ihr Bild und schreibst ihnen, wenn ihr beide den Chat habt. Ganz unten im Fenster kannst du dich selbst ausblenden.</p><h4>Anmelden</h4><ul><li><b>Mit dem Bus:</b> Du bekommst einen festen Platz, solange welche frei sind.</li><li><b>Selber fahren:</b> Du bist dabei, brauchst aber keinen Busplatz.</li><li><b>Wischen:</b> Karte nach rechts = anmelden, nach links = abmelden. Bist du nicht angemeldet, sagst du mit links ab („Ich kann nicht“).</li><li>Umstellen oder abmelden geht, solange die Anmeldung offen ist.</li></ul><h4>Meine Termine exportieren</h4><p>Unter „Meine“ überträgst du alle deine Anmeldungen in Google, Apple oder TimeTree oder lädst sie als Datei herunter. Einzelne Termine: „In meinen Kalender“ auf der Karte.</p><h4>Anmeldung geschlossen</h4><p>Dann kannst du nichts mehr ändern – nur deinen Busplatz in der <b>Tauschbörse</b> freigeben. Er bleibt (mit eventuellen Kosten) bei dir, bis ihn jemand übernimmt.</p><h4>Tauschbörse</h4><p>Freigegebene Busplätze anderer kannst du übernehmen – auch wenn der Bus voll ist.</p><h4>Ohne Netz?</h4><p>Absagen, selber fahren und abmelden gehen auch ohne Internet. Oben steht, wie viele Einträge noch warten. Gesendet wird, sobald die App wieder mit Internet offen ist. Dabei nicht abmelden. Nur für einen Busplatz brauchst du Internet.</p><h4>Konto</h4><p>Tippe oben auf dein Profilbild: Darstellung, Effekte, Ansicht, Einhandmodus und Abmelden. Hell/Dunkel und die Ansicht gelten für alle Wex-Apps auf diesem Handy.</p></div><div class="btns"><button type="button" class="btn sec" id="acX">Schließen</button></div></div>';
   $('acX').onclick = () => { $('modal').hidden = true; };
   $('modal').hidden = false;
 };
@@ -634,6 +634,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.34.0', ['Meine: Alle eigenen Termine exportieren, nach Google, Apple, TimeTree oder als Datei. Einzelne Termine gehen jetzt auch dort direkt in den Kalender.']],
   ['1.33.0', ['Kalender: Anleitung für TimeTree, am Termin unter „In meinen Kalender“ und beim Kalender-Abo.', 'Kalender-Abo: Auf Android steht Google oben, der Apple Kalender erscheint nur noch auf iPhone, iPad und am PC.']],
   ['1.32.0', ['Termine per Wisch: Karte nach rechts = anmelden, nach links = abmelden. Bist du nicht angemeldet, sagst du mit links ab.', 'Ist die Anmeldung geschlossen, gibst du deinen Busplatz jetzt mit einem Wisch nach links in die Tauschbörse (bisher rechts).']],
   ['1.31.0', ['Kopfzeile: alles in einer Zeile, damit mehr Platz für den Inhalt bleibt. Dein Konto öffnest du über dein Profilbild oben rechts.', 'Die schwebenden Knöpfe am Rand sind jetzt ausgeschaltet. Wer sie möchte, schaltet sie im Konto unter „Schwebende Knöpfe“ ein.']],
@@ -1089,7 +1090,7 @@ function viewCal() {
 }
 function viewMine() {
   const uid = S.user.uid;
-  const mine = sorted(S.events.filter(e => !isPast(e) && (mySeat(e.id) || mySelf(e.id))));
+  const mine = myEvs();
   const lost = S.seats.filter(s => s.prev === uid && s.uid !== uid && evById(s.eid) && !isPast(evById(s.eid)) && !mySeat(s.eid) && !mySelf(s.eid));
   const dis = S.busy ? 'disabled' : '';
   const cards = mine.map(e => {
@@ -1100,11 +1101,12 @@ function viewMine() {
     if (seat && seat.offer) x += `<div class="note">Dein Platz ist in der Tauschbörse. Du bleibst angemeldet, bis ihn jemand übernimmt – dann bist du automatisch abgemeldet.</div><div class="btns"><button type="button" class="btn sec sm" data-a="unoffer" data-id="${esc(seat.id)}" ${dis}>Freigabe zurückziehen</button>${un}</div>`;
     if (!seat && un) x += `<div class="btns">${un}</div>`;
     if (e.closed) x += '<div class="note">🔒 Anmeldung geschlossen – Abmelden und Umstellen geht nicht mehr. ' + (seat ? 'Du kannst deinen Busplatz nur noch in der Tauschbörse freigeben; er bleibt (mit eventuellen Kosten) bei dir, bis ihn jemand übernimmt.' : '') + '</div>';
+    x += `<div class="btns" style="margin-top:6px"><button type="button" class="btn ghost sm" data-a="toCalApp" data-id="${esc(e.id)}" data-nobusy>📅 In meinen Kalender</button></div>`;
     return `<article class="card me${seat && seat.offer ? ' offer' : ''}">${evHead(e)}${x}</article>`;
   }).join('');
   const nos = sorted(S.events.filter(e => !isPast(e) && myNo(e.id)));
   const notes = lost.map(s => `<div class="note">🚌 Dein Busplatz für <b>${esc(evById(s.eid).title)}</b> (${dshort(evById(s.eid).date)}) wurde von <b>${esc(wexNkT(s.uid, pubN(s.uid, s.name)))}</b> übernommen. Du bist dafür abgemeldet.</div>`).join('');
-  return `<h2>Meine Anmeldungen</h2><p class="lead">Kannst du nicht mitfahren? Gib deinen Busplatz frei.</p>${notes ? notes + '<div style="height:12px"></div>' : ''}
+  return `<h2>Meine Anmeldungen</h2><p class="lead">Kannst du nicht mitfahren? Gib deinen Busplatz frei.</p>${mine.length ? '<div class="btns" style="margin:0 0 12px"><button type="button" class="btn sec sm" data-a="toCalAll" data-nobusy>📅 Alle in meinen Kalender</button></div>' : ''}${notes ? notes + '<div style="height:12px"></div>' : ''}
     ${cards || `<div class="card empty">Noch keine Anmeldungen.<div class="btns" style="justify-content:center"><button type="button" class="btn sm" data-a="go" data-v="list">Zu den Umzügen</button></div></div>`}
     ${nos.length ? `<h3 style="margin:18px 0 8px">Abgesagt</h3><div class="card hlist">${nos.map(hRow).join('')}</div>` : ''}`;
 }
@@ -1194,27 +1196,31 @@ function evDesc(e) {
   const st = mySeat(e.id) ? 'mit dem Bus' : mySelf(e.id) ? 'fahre selber' : '';
   return [e.kind && 'Art: ' + e.kind, e.time && 'Zeit: ' + e.time, e.bus ? 'Bus' + (e.dep ? ': ' + e.dep : '') : 'Kein Bus', st && 'Ich: ' + st, e.note, 'WexUmzug: ' + location.origin + '/wexhainis-umzug/'].filter(Boolean).join('\n');
 }
-function icsOf(e) {
-  const x = s => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'), t = evTimes(e);
+// eine Kalenderdatei mit einem oder mehreren Terminen
+function icsOf(evs) {
+  const x = s => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Wexhainer//WexUmzug//DE', 'METHOD:PUBLISH', 'BEGIN:VEVENT', 'UID:' + e.id + '@wexhainer-umzug', 'DTSTAMP:' + stamp];
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Wexhainer//WexUmzug//DE', 'METHOD:PUBLISH'];
+  [].concat(evs).forEach(e => { const t = evTimes(e);
+  L.push('BEGIN:VEVENT', 'UID:' + e.id + '@wexhainer-umzug', 'DTSTAMP:' + stamp);
   if (t) L.push('DTSTART;TZID=' + TZ + ':' + t.s, 'DTEND;TZID=' + TZ + ':' + t.e); else L.push('DTSTART;VALUE=DATE:' + e.date.replace(/-/g, ''), 'DTEND;VALUE=DATE:' + nextDayISO(e.date).replace(/-/g, ''));
   L.push('SUMMARY:' + x('🐝 ' + e.title)); if (e.place) L.push('LOCATION:' + x(e.place));
-  L.push('DESCRIPTION:' + x(evDesc(e)), 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + x(e.title), 'TRIGGER:-PT2H', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR');
+  L.push('DESCRIPTION:' + x(evDesc(e)), 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + x(e.title), 'TRIGGER:-PT2H', 'END:VALARM', 'END:VEVENT'); });
+  L.push('END:VCALENDAR');
   return L.join('\r\n') + '\r\n';
 }
 function gTemplate(e) {
   const t = evTimes(e), d = t ? t.s + '/' + t.e : e.date.replace(/-/g, '') + '/' + nextDayISO(e.date).replace(/-/g, '');
   return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('🐝 ' + e.title) + '&dates=' + d + '&ctz=' + encodeURIComponent(TZ) + '&details=' + encodeURIComponent(evDesc(e)) + (e.place ? '&location=' + encodeURIComponent(e.place) : '');
 }
-function icsDownload(e) {
-  const blob = new Blob([icsOf(e)], { type: 'text/calendar;charset=utf-8' }), name = (e.title.replace(/[^\wäöüÄÖÜß -]+/g, '').trim() || 'umzug') + '.ics';
+function icsDownload(e, nm) {
+  const blob = new Blob([icsOf(e)], { type: 'text/calendar;charset=utf-8' }), name = ((nm || e.title).replace(/[äöüÄÖÜß]/g, c => ({ ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', ß: 'ss' })[c]).replace(/[^\w -]+/g, '').trim() || 'umzug') + '.ics';   // ohne Umlaute, sonst geht auf manchen Geräten die Endung verloren
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 function calAppDlg(id) {
   const e = evById(id); if (!e) return;
   $('mT').textContent = '📅 In meinen Kalender'; $('mX').textContent = '„' + e.title + '“ am ' + dlabel(e.date) + (e.time ? ', ' + e.time : '') + '. Wähle deine Kalender-App:';
-  const g = `<a class="btn sec" id="calG" href="${esc(gTemplate(e))}" target="_blank" rel="noopener">Google Kalender</a>`, f = `<button type="button" class="btn sec" id="calI">${IS_IOS ? 'Apple Kalender' : IS_MOB ? 'Andere Kalender-App (Datei)' : 'Apple Kalender / Outlook (Datei)'}</button>`, tt = '<button type="button" class="btn sec" id="calT" aria-expanded="false" aria-controls="calTT">TimeTree</button><div id="calTT" hidden>' + ttGuide(true) + '</div>';
+  const g = `<a class="btn sec" id="calG" href="${esc(gTemplate(e))}" target="_blank" rel="noopener">Google Kalender</a>`, f = `<button type="button" class="btn sec" id="calI">${IS_IOS ? 'Apple Kalender / als Datei' : 'Als Datei (Apple, Outlook, andere)'}</button>`, tt = '<button type="button" class="btn sec" id="calT" aria-expanded="false" aria-controls="calTT">TimeTree</button><div id="calTT" hidden>' + ttGuide(true) + '</div>';
   const b = $('mB'); b.innerHTML = `<div class="calopt">${IS_IOS ? f + g + tt : IS_MOB ? g + tt + f : g + f + tt}
     <small class="mut">Ändert sich der Termin später, wird er dort nicht mit geändert. Immer aktuell bleibt das <b>Kalender-Abo</b> unter Konto.</small>
     <div class="btns"><button type="button" class="btn sec" id="calX">Schließen</button><button type="button" class="btn ghost" id="calA">Kalender-Abo …</button></div></div>`;
@@ -1225,6 +1231,35 @@ function calAppDlg(id) {
   $('calA').onclick = () => { $('modal').hidden = true; S.view = 'konto'; render(); requestAnimationFrame(() => { const c = $('aboCard'); if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); }); };
   $('modal').hidden = false;
 }
+/* Alle meine Termine auf einmal (Ansicht „Meine“): als Datei (Stand jetzt) oder als Abo „Nur meine“ (bleibt aktuell) */
+const myEvs = () => sorted(S.events.filter(e => !isPast(e) && (mySeat(e.id) || mySelf(e.id))));
+async function aboTok() {
+  if (!S.calTok) { const d = await F.getDoc(F.doc(db, 'umzCal', S.user.uid)); S.calTok = d.exists() ? d.data().tok : null; }
+  if (!S.calTok) await aboMake();
+  try { localStorage.setItem('umz_abo', 'meine'); } catch (er) {}
+}
+function calAllDlg() {
+  const l = myEvs(); if (!l.length) return;
+  $('mT').textContent = '📅 Meine Termine exportieren'; $('mX').textContent = l.length === 1 ? 'Du hast 1 kommende Anmeldung.' : 'Du hast ' + l.length + ' kommende Anmeldungen.';
+  const bt = (k, t) => `<button type="button" class="btn sec" data-exp="${k}">${t}</button>`, g = bt('goo', 'Google Kalender'), ap = bt('app', 'Apple Kalender');
+  $('mB').innerHTML = `<div class="calopt"><b>Immer aktuell</b><small class="mut">Neue Anmeldungen und Änderungen kommen von selbst in deinen Kalender.</small>${IS_IOS ? ap + g : IS_MOB ? g : g + ap}${bt('tt', 'TimeTree')}
+    <b style="margin-top:8px">Einmalig</b><small class="mut">Alle Termine mit dem Stand von jetzt. Spätere Änderungen kommen nicht nach.</small>${bt('file', 'Als Datei (Apple, Outlook, andere)')}
+    <div class="btns"><button type="button" class="btn sec" id="calX">Schließen</button></div></div>`;
+  $('calX').onclick = () => { $('modal').hidden = true; };
+  $('mB').querySelectorAll('[data-exp]').forEach(b => { b.onclick = async () => {
+    const k = b.dataset.exp;
+    if (k === 'file') { icsDownload(l, 'Meine Umzüge'); $('modal').hidden = true; toast('Kalenderdatei erstellt – öffnen, um die Termine zu übernehmen.'); return; }
+    if (!S.calTok && navigator.onLine === false) { toast('Dafür brauchst du Internet. „Als Datei“ geht auch ohne.'); return; }
+    b.disabled = true;
+    try { await aboTok(); } catch (er) { b.disabled = false; toast(errMsg(er)); return; }
+    $('modal').hidden = true;
+    if (k === 'app') { location.href = aboUrl('webcal'); return; }
+    if (k === 'goo' && !IS_MOB && window.open(gAbo(), '_blank')) return;
+    S.view = 'konto'; S.aboG = k; render(); requestAnimationFrame(() => { const c = $('aboCard'); if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+  }; });
+  $('modal').hidden = false;
+}
+const gAbo = () => 'https://calendar.google.com/calendar/render?cid=' + encodeURIComponent(aboUrl('webcal'));
 // Kalender-Abo: geheimer Schlüssel in umzCal/{uid}; die Server-Funktion umzKalender liefert damit die Termine (alle oder nur meine)
 const aboMode = () => localStorage.getItem('umz_abo') === 'meine' ? 'meine' : 'alle';
 // Die Google-Kalender-App (Android, iPhone) kann keine Kalender per Link abonnieren und fängt den Web-Link ab → dort Anleitung statt Link
@@ -1237,7 +1272,7 @@ const ttGuide = one => `<div class="aboG" id="${one ? 'ttOne' : 'aboG'}" style="
   <p class="mut" style="margin:8px 0 0">${one ? '' : 'Fehlt „WexUmzüge“ in der Liste, zeigt TimeTree das Abo nicht an. Trag die Umzüge dann einzeln ein: am Termin auf „In meinen Kalender“. '}Das siehst nur du. Für einen geteilten TimeTree-Kalender musst du die Termine dort importieren, nach Änderungen jedes Mal neu.</p></div>`;
 const aboGuide = () => `<div class="aboG" id="aboG" style="margin-top:12px"><b>Google Kalender: einmal am PC einrichten</b>
   <p class="mut" style="margin:4px 0 8px">Die Google-Kalender-App kann keine Kalender per Link abonnieren, das geht nur auf der Webseite. Danach erscheinen die Umzüge auch in der App.</p>
-  <ol style="margin:0;padding-left:20px"><li>WexUmzug am PC öffnen und anmelden.</li><li>Konto → Kalender-Abo → „Google Kalender abonnieren“ und bei Google auf „Hinzufügen“ klicken.</li><li>Am Handy in der Google-Kalender-App das Menü ☰ öffnen und den Kalender „WexUmzüge“ anhaken. Fehlt er noch, etwas warten oder in den Einstellungen der App die Synchronisierung dafür einschalten.</li></ol>
+  <ol style="margin:0;padding-left:20px"><li>WexUmzug am PC öffnen und anmelden.</li><li>Konto → Kalender-Abo → ${aboMode() === 'meine' ? '<b>„Nur meine“</b> wählen → ' : ''}„Google Kalender abonnieren“ und bei Google auf „Hinzufügen“ klicken.</li><li>Am Handy in der Google-Kalender-App das Menü ☰ öffnen und den Kalender „WexUmzüge“ anhaken. Fehlt er noch, etwas warten oder in den Einstellungen der App die Synchronisierung dafür einschalten.</li></ol>
   ${IS_IOS ? '<p style="margin:8px 0 0"><b>Ohne PC:</b> Nimm am iPhone „Apple Kalender abonnieren“.</p>' : '<p style="margin:8px 0 0"><b>Ohne PC:</b> Link kopieren, in Chrome <b>calendar.google.com</b> von Hand eintippen, im Menü ⋮ „Desktopwebsite“ wählen, dann links bei „Weitere Kalender“ auf + → „Per URL“ und den Link einfügen.</p>'}
   <p class="mut" style="margin:8px 0 0">Einzelne Umzüge kannst du auch direkt am Termin in deinen Kalender eintragen.</p></div>`;
 const aboUrl = sch => { const u = CAL_FN + '?t=' + S.calTok + '&m=' + aboMode(); return sch === 'webcal' ? u.replace(/^https:/, 'webcal:') : u; };
@@ -1257,7 +1292,7 @@ function aboCard() {
   if (S.calTok === undefined) body = '<p class="mut">Lädt …</p>';
   else if (!S.calTok) body = `<div class="btns"><button type="button" class="btn" data-a="aboMake">Kalender-Link erstellen</button></div>`;
   else {
-    const ap = `<a class="btn" href="${esc(aboUrl('webcal'))}">Apple Kalender abonnieren</a>`, gg = IS_MOB ? `<button type="button" class="btn${IS_IOS ? ' sec' : ''}" data-a="aboGoo" data-m="goo" aria-expanded="${S.aboG === 'goo'}">Google Kalender abonnieren</button>` : `<a class="btn" href="https://calendar.google.com/calendar/render?cid=${encodeURIComponent(aboUrl('webcal'))}" target="_blank" rel="noopener">Google Kalender abonnieren</a>`;
+    const ap = `<a class="btn" href="${esc(aboUrl('webcal'))}">Apple Kalender abonnieren</a>`, gg = IS_MOB ? `<button type="button" class="btn${IS_IOS ? ' sec' : ''}" data-a="aboGoo" data-m="goo" aria-expanded="${S.aboG === 'goo'}">Google Kalender abonnieren</button>` : `<a class="btn" href="${esc(gAbo())}" target="_blank" rel="noopener">Google Kalender abonnieren</a>`;
     // Apple Kalender gibt es nur auf iPhone, iPad und Mac: auf Android gar nicht erst anbieten
     body = `${seg}<div class="calbtns">${IS_IOS ? ap + gg : IS_MOB ? gg : gg + ap}<button type="button" class="btn sec" data-a="aboGoo" data-m="tt" aria-expanded="${S.aboG === 'tt'}">TimeTree</button><button type="button" class="btn sec" data-a="aboCopy">Link kopieren</button></div>${S.aboG === 'tt' ? ttGuide(false) : IS_MOB && S.aboG === 'goo' ? aboGuide() : ''}
       <details style="margin-top:10px"><summary class="mut">Mehr</summary><p class="mut" style="font-size:.88rem">Outlook und andere: „Kalender aus dem Internet abonnieren“ und den kopierten Link einfügen.<br>Google holt Änderungen nur etwa alle paar Stunden ab, Apple meist schneller. Am Handy: Google-Abos erscheinen nach dem Hinzufügen am PC/Browser auch in der Google-Kalender-App.</p>
@@ -1285,6 +1320,7 @@ document.addEventListener('click', async ev => {
     case 'toCal': S.view = 'list'; S.lmode = 'cal'; S.calM = ''; S.calSel = ''; render(); scrollTo({ top: 0 }); return;
     case 'calDay': S.calSel = b.dataset.d; render(); return;
     case 'toCalApp': return calAppDlg(id);
+    case 'toCalAll': return calAllDlg();
     case 'aboMake': return run(aboMake, 'Kalender-Link erstellt.', b);
     case 'aboNew': if (!await ask('Neuen Link erstellen?', 'Der bisherige Link funktioniert danach nicht mehr. Abos in Google oder Apple musst du dann mit dem neuen Link neu anlegen.', 'Neuer Link')) return; return run(aboMake, 'Neuer Kalender-Link erstellt.', b);
     case 'aboDel': if (!await ask('Kalender-Abo löschen?', 'Der Link funktioniert danach nicht mehr. Bestehende Abos in Google oder Apple bekommen keine Termine mehr.', 'Löschen', true)) return; return run(aboDel, 'Kalender-Link gelöscht.');
