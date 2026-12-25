@@ -470,7 +470,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.36.0';
+const APP_VERSION = '1.36.1';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -639,6 +639,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.36.1', ['Liste einlesen: Sätze wie „Treffpunkte sowie Auf-, Abbau- und …“ gelten nicht mehr als Person. Was weggelassen wurde, steht oben dabei.']],
   ['1.36.0', ['Umzug-Admins: Teilnehmerliste einlesen, als Screenshot oder Text. Die App ordnet die Namen den Mitgliedern zu, erkennt im Screenshot Bus und Auto, und du prüfst alles vor dem Eintragen.', 'Personen ohne App-Konto stehen jetzt auch bei „Wer ist dabei?“ und lassen sich später ihrem Konto zuordnen.', 'Hat dich der Verein angemeldet, wählst du in der App noch, ob du mit dem Bus oder selber fährst.']],
   ['1.35.0', ['Ist die App für dich gesperrt, steht das jetzt dabei.']],
   ['1.34.0', ['Meine: Alle eigenen Termine exportieren, nach Google, Apple, TimeTree oder als Datei. Einzelne Termine gehen jetzt auch dort direkt in den Kalender.']],
@@ -1203,19 +1204,19 @@ async function lstCall(body) {
   if (!r.ok) throw userErr(j.error || 'Der Server antwortet nicht. Bitte später nochmal versuchen.'); return j;
 }
 const lstNames = async () => S.lstN || (S.lstN = (await lstCall({ op: 'names' })).names);
-let lstJs = null; const lstLoad = () => lstJs || (lstJs = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './ocr/liste.js?v=1'; s.onload = ok; s.onerror = () => { lstJs = null; no(userErr('Konnte nicht geladen werden. Bitte Internet prüfen.')); }; document.head.append(s); }));
+let lstJs = null; const lstLoad = () => lstJs || (lstJs = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './ocr/liste.js?v=2'; s.onload = ok; s.onerror = () => { lstJs = null; no(userErr('Konnte nicht geladen werden. Bitte Internet prüfen.')); }; document.head.append(s); }));
 const impName = r => r.first + ' ' + r.last;
 async function impRead(files) {
   const I = S.imp; if (!I || I.busy) return; I.busy = files ? 'Bild wird gelesen …' : 'Namen werden zugeordnet …'; I.err = ''; render();
   try {
-    await lstLoad(); let rows = [], seats = 0, bus = 0;
-    if (files) { const seen = new Set(); for (const f of files) { const r = await wexListe(f, p => { const el = $('impP'); if (el) el.textContent = 'Bild wird gelesen … ' + Math.round(p * 100) + ' %'; }); seats = Math.max(seats, r.seats); r.rows.forEach(x => { const k = wexListeKey(impName(x)); if (!seen.has(k)) { seen.add(k); rows.push(x); } }); } bus = rows.filter(r => r.k === 'bus').length; }
-    else rows = wexListeText(I.text);
+    await lstLoad(); let rows = [], seats = 0, bus = 0, skip = [];
+    if (files) { const seen = new Set(); for (const f of files) { const r = await wexListe(f, p => { const el = $('impP'); if (el) el.textContent = 'Bild wird gelesen … ' + Math.round(p * 100) + ' %'; }); seats = Math.max(seats, r.seats); skip = skip.concat(r.skip); r.rows.forEach(x => { const k = wexListeKey(impName(x)); if (!seen.has(k)) { seen.add(k); rows.push(x); } }); } bus = rows.filter(r => r.k === 'bus').length; }
+    else { rows = wexListeText(I.text); skip = rows.skip; }
     if (!rows.length) throw userErr(files ? 'Keine Namen gefunden. Erkannt werden Zeilen wie „Muster, Max“. Alternativ den Text kopieren und einfügen.' : 'Keine Namen gefunden. Eine Zeile pro Person, zum Beispiel „Muster, Max“.');
     if (rows.length > 120) throw userErr('Das sind ' + rows.length + ' Namen. Bitte höchstens 120 auf einmal.');
     const N = await lstNames(), M = wexListeMatch(rows, N); if (S.imp !== I) return;
     I.rows = rows.map((r, i) => { const m = M[i], no = m.sure && (S.nos || []).some(x => x.eid === I.eid && x.uid === m.sure); return Object.assign({}, r, { cand: m.sure ? [m.sure] : m.cand, uid: m.sure && !no ? m.sure : m.sure || m.cand.length ? '' : 'g', st: m.sure && !no ? 'ok' : m.sure || m.cand.length ? 'chk' : 'g' }); });
-    I.pic = !!files; I.warn = files && seats && seats !== bus ? 'Im Bild stehen ' + seats + ' belegte Sitzplätze, erkannt sind ' + bus + ' mit Bus. Bitte vergleichen.' : '';
+    I.skip = [...new Set(skip)].slice(0, 12); I.warn = files && seats && seats !== bus ? 'Im Bild stehen ' + seats + ' belegte Sitzplätze, erkannt sind ' + bus + ' mit Bus. Bitte vergleichen.' : '';
   } catch (e) { console.warn('Liste', e); I.err = e.userMsg || 'Das Bild konnte nicht gelesen werden. Alternativ den Text kopieren und einfügen.'; }
   finally { I.busy = ''; if (S.imp === I) { render(); if (I.rows) scrollTo({ top: 0 }); } }
 }
@@ -1243,6 +1244,7 @@ function viewImp() {
   const inL = new Set(R.map(r => r.uid)), miss = seatsOf(e.id).concat(selfsOf(e.id)).filter(s => !isG(s) && !inL.has(s.uid)).map(s => s.name).sort((a, b) => a.localeCompare(b, 'de'));
   const sec = (k, t, open) => grp[k].length ? `<details class="card impd" data-ev="imp${k}" ${(S.open['imp' + k] == null ? open : S.open['imp' + k]) ? 'open' : ''}><summary><b>${t} (${grp[k].length})</b></summary>${grp[k].join('')}</details>` : '';
   return `${top}<p class="lead">${R.length} Namen gelesen für <b>${esc(e.title)}</b> am ${dlabel(e.date)}.</p>${I.err ? `<div class="err">${esc(I.err)}</div>` : ''}${I.warn ? `<div class="note">${esc(I.warn)}</div>` : ''}
+    ${I.skip && I.skip.length ? `<div class="note">Nicht als Name erkannt und weggelassen: ${I.skip.map(x => '„' + esc(x) + '“').join(', ')}</div>` : ''}
     ${bus > free ? `<div class="note">Im Bus sind nur ${Math.max(0, free)} Plätze frei, auf der Liste stehen ${bus}. Wer keinen Platz mehr bekommt, wird mit offener Anreise eingetragen. Mehr Plätze stellst du beim Termin unter „Bearbeiten“ ein.</div>` : ''}
     ${sec('chk', 'Bitte prüfen', true)}${sec('g', 'Kein Konto gefunden', true)}${sec('ok', 'Zugeordnet', false)}${sec('had', 'Schon angemeldet, bleibt so', false)}
     ${miss.length ? `<details class="card impd" data-ev="impmiss" ${S.open.impmiss ? 'open' : ''}><summary><b>In der App angemeldet, aber nicht auf der Liste (${miss.length})</b></summary><p class="mut" style="margin:8px 0 0">${miss.map(esc).join(', ')}. Diese Anmeldungen bleiben bestehen.</p></details>` : ''}

@@ -1,5 +1,12 @@
 /* Teilnehmerliste aus einem Screenshot lesen: window.wexListe(file, onProgress) → { rows: [{ last, first, k: 'bus' | 'self' | '' }], seats }
    k kommt aus der Farbe der Zeile (grün = Bus, grau = Auto), aber nur, wenn beides unterscheidbar ist. seats = Zahl aus „31 von 57 Sitzplätzen belegt“. */
+/* Ist „Nachname, Vorname“ wirklich ein Name? Fließtext mit Komma („Treffpunkte sowie Auf-, Abbau- und …“) aussortieren:
+   jedes Wort groß geschrieben (außer von, van, de …), kein Bindestrich am Rand, kein typisches Wort aus dem Text rund um die Liste */
+window.wexListeIsName = (last, first) => {
+  const PART = /^(von|vom|van|vander|de|der|den|dem|di|da|del|della|dos|du|la|le|el|al|bin|ibn|ben|zu|zum|zur|ten|ter|und)$/, NO = /^(treffpunkte?|abfahrt|ankunft|r(ü|u)ckfahrt|umz(u|ü)ge?|umzugs\p{L}*|aufbau|abbau|aufstellung|uhrzeit|uhr|informationen|infos?|hinweise?|achtung|mitglieder|teilnehmer|angemeldete?|anmeldung(en)?|bus|busse|sitzpl\p{L}*|weitere|folgen|sowie|oder)$/iu;
+  const ok = (s, max) => { const w = s.split(' '); return w.length <= max && w.some(x => /^\p{Lu}/u.test(x)) && /^\p{Lu}/u.test(w[w.length - 1]) && w.every(x => (/^\p{Lu}/u.test(x) || (PART.test(x) && x !== 'und')) && !/^-|-$/.test(x) && !NO.test(x)); };
+  return ok(last, 4) && ok(first, 4);
+};
 (function () {
   const BASE = new URL('.', document.currentScript.src).href;
   const js = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Texterkennung nicht geladen')); document.head.append(s); });
@@ -7,7 +14,7 @@
     const url = URL.createObjectURL(file);
     try { const im = new Image(); im.src = url; await im.decode(); return im; } finally { setTimeout(() => URL.revokeObjectURL(url), 5000); }
   }
-  const NAME = /^([\p{Lu}][\p{L}'’.-]*(?: [\p{L}'’.-]+){0,3}), ?([\p{Lu}][\p{L}'’.-]*(?: [\p{L}'’.-]+){0,3})$/u;
+  const NAME = /^([\p{L}][\p{L}'’.-]*(?: [\p{L}'’.-]+){0,3}), ?([\p{Lu}][\p{L}'’.-]*(?: [\p{L}'’.-]+){0,3})$/u;
   window.wexListe = async (file, on) => {
     const say = p => { try { on && on(p); } catch (e) {} };
     const im = await pic(file), z = Math.max(1, Math.min(2, 1700 / im.naturalWidth)), W = Math.round(im.naturalWidth * z), H = Math.round(im.naturalHeight * z);
@@ -39,17 +46,18 @@
     } finally { wk.terminate(); }
     // Die Namen stehen linksbündig: Symbole links davon (Bus, Auto) weglassen. Spalte = häufigster Anfang des Worts mit dem Komma
     const xs = L.map(l => l.w[l.c].bbox.x0).sort((a, b) => a - b); let col0 = 0, best = 0; xs.forEach(v => { const m = xs.filter(q => Math.abs(q - v) < W * .012).length; if (m > best) { best = m; col0 = v; } });
-    const rows = [], seen = new Set();
+    const rows = [], skip = [], seen = new Set();
     L.forEach(l => {
       const w = l.w.filter(q => q.bbox.x0 > col0 - W * .015); if (!w.length) return;
-      const m = w.map(q => q.text).join(' ').replace(/,(?=\S)/, ', ').replace(/[^\p{L}\s,.'’-]/gu, '').replace(/\s+/g, ' ').trim().match(NAME); if (!m) return;
+      const raw = w.map(q => q.text).join(' ');
+      const m = w.map(q => q.text).join(' ').replace(/,(?=\S)/, ', ').replace(/[^\p{L}\s,.'’-]/gu, '').replace(/\s+/g, ' ').trim().match(NAME); if (!m || !window.wexListeIsName(m[1], m[2])) { if (raw.length <= 80) skip.push(raw); return; }
       const key = (m[1] + ',' + m[2]).toLowerCase(); if (seen.has(key)) return; seen.add(key);
       const c = l.col({ x0: w[0].bbox.x0, x1: w[w.length - 1].bbox.x1, y0: w[0].bbox.y0, y1: w[0].bbox.y1 });
       rows.push({ last: m[1], first: m[2], g: !!c && c[1] > c[0] + 25 && c[1] > c[2] + 25 });
     });
     const green = rows.filter(r => r.g).length;   // nur grün oder nur grau ohne passende Platzzahl: nicht raten
     const sure = green > 0 && (green < rows.length || seats === green);
-    return { rows: rows.map(r => ({ last: r.last, first: r.first, k: sure ? (r.g ? 'bus' : 'self') : '' })), seats, bus: green };
+    return { rows: rows.map(r => ({ last: r.last, first: r.first, k: sure ? (r.g ? 'bus' : 'self') : '' })), skip, seats, bus: green };
   };
 })();
 /* Text einer Liste lesen und Namen den Mitgliedern zuordnen (ohne Netz, ohne DOM)
@@ -60,9 +68,9 @@
   window.wexListeKey = s => tok(s).join(' ');
   window.wexListeText = t => {
     const clean = String(t || '').split(/\r?\n|;/).map(l => l.replace(/^[^\p{L}]+/u, '').replace(/\s+/g, ' ').trim()).filter(l => l && l.length <= 60 && !/\d/.test(l));
-    let R = clean.map(l => l.match(/^([\p{L}][\p{L}\p{M}'’. -]*), ?([\p{L}][\p{L}\p{M}'’. -]*)$/u)).filter(Boolean).map(m => ({ last: m[1].trim(), first: m[2].trim(), k: '' }));
-    if (!R.length) R = clean.filter(l => /^\p{Lu}[\p{L}\p{M}'’.-]+( [\p{L}\p{M}'’.-]+){1,3}$/u.test(l) && !/\b(Mitglieder|Teilnehmer|Anmeldungen|Informationen|Umzug|Uhr|Sitzpl)/i.test(l)).map(l => { const p = l.split(' '); return { last: p.pop(), first: p.join(' '), k: '' }; });
-    const seen = new Set(); return R.filter(r => { const k = tok(r.last + ' ' + r.first).join(' '); if (seen.has(k)) return false; seen.add(k); return true; });
+    const skip = []; let R = clean.map(l => l.match(/^([\p{L}][\p{L}\p{M}'’. -]*), ?([\p{L}][\p{L}\p{M}'’. -]*)$/u)).filter(Boolean).map(m => ({ last: m[1].trim(), first: m[2].trim(), k: '' })).filter(r => window.wexListeIsName(r.last, r.first) || !skip.push(r.last + ', ' + r.first));
+    if (!R.length) R = clean.filter(l => /^\p{Lu}[\p{L}\p{M}'’.-]+( [\p{L}\p{M}'’.-]+){1,3}$/u.test(l) && !/\b(Mitglieder|Teilnehmer|Anmeldungen|Informationen|Umzug|Uhr|Sitzpl)/i.test(l)).map(l => { const p = l.split(' '); let last = p.pop(); while (p.length > 1 && /^\p{Ll}/u.test(p[p.length - 1])) last = p.pop() + ' ' + last; return { last, first: p.join(' '), k: '' }; }).filter(r => window.wexListeIsName(r.last, r.first));
+    const seen = new Set(); R = R.filter(r => { const k = tok(r.last + ' ' + r.first).join(' '); if (seen.has(k)) return false; seen.add(k); return true; }); R.skip = skip; return R;
   };
   function lev(a, b) { if (Math.abs(a.length - b.length) > 2) return 9; let p = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[b.length]; }
   const near = (a, b) => a === b || (Math.min(a.length, b.length) >= 4 && lev(a, b) <= (Math.min(a.length, b.length) >= 8 ? 2 : 1));
