@@ -99,6 +99,8 @@ details{margin-top:10px}
 summary{cursor:pointer;color:var(--mu);font-size:.88rem;min-height:32px;display:flex;align-items:center}
 .ppl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:.84rem;background:var(--bg)}
+.impd>summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;list-style:none;min-height:32px}.impd>summary::-webkit-details-marker{display:none}.impd>summary::after{content:'';width:9px;height:9px;margin:0 4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}.impd[open]>summary::after{transform:rotate(-135deg)}
+.impr{padding:10px 0;border-top:1px solid var(--line)}summary+.impr{border-top:0;margin-top:6px}.impr>b{display:block;margin-bottom:5px}.impr>div{display:flex;gap:8px}.impr select{flex:1 1 0;min-width:0}.impr select+select{flex:0 0 96px}.impr small{display:block;margin-top:4px;color:var(--mu)}.impr.q select:first-child{border:2px solid var(--wy)}
 .chip.of{border-color:var(--wy)}
 .chip button{border:0;background:transparent;color:var(--pen);font-size:.95rem;min-width:28px;min-height:28px;padding:0}
 label{display:block;font-size:.82rem;color:var(--mu);margin:10px 0 4px}
@@ -279,6 +281,7 @@ html.wex-emb .top{padding-top:0}
 
 <nav id="nav" data-wexnav aria-label="Hauptmenü" hidden></nav>
 <input type="file" id="icsIn" accept=".ics,text/calendar" hidden aria-hidden="true">
+<input type="file" id="impIn" accept="image/*" multiple hidden aria-hidden="true">
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <div class="modal" id="modal" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="mT"><h3 id="mT"></h3><p id="mX" class="mut"></p><div class="btns" id="mB"></div></div></div>
 
@@ -467,7 +470,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.35.0';
+const APP_VERSION = '1.36.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -585,6 +588,8 @@ const mySeat = eid => S.seats.find(s => s.eid === eid && s.uid === S.user.uid);
 const mySelf = eid => S.selfs.find(s => s.eid === eid && s.uid === S.user.uid);
 // Absagen („Ich kann nicht“): eine Anmeldung geht immer vor
 const nosOf = eid => (S.nos || []).filter(s => s.eid === eid && !S.seats.some(x => x.eid === eid && x.uid === s.uid) && !S.selfs.some(x => x.eid === eid && x.uid === s.uid));
+// Aus einer Liste eingetragen: isOpen = Anreise noch nicht gewählt (umzSelf.open), isG = ohne App-Konto (uid g_…)
+const isOpen = s => !!(s && s.open), isG = s => String(s.uid).startsWith('g_');
 const myNo = eid => nosOf(eid).find(s => s.uid === S.user.uid);
 const isPast = e => e.date < todayISO();
 const sorted = list => list.slice().sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
@@ -634,6 +639,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.36.0', ['Umzug-Admins: Teilnehmerliste einlesen, als Screenshot oder Text. Die App ordnet die Namen den Mitgliedern zu, erkennt im Screenshot Bus und Auto, und du prüfst alles vor dem Eintragen.', 'Personen ohne App-Konto stehen jetzt auch bei „Wer ist dabei?“ und lassen sich später ihrem Konto zuordnen.', 'Hat dich der Verein angemeldet, wählst du in der App noch, ob du mit dem Bus oder selber fährst.']],
   ['1.35.0', ['Ist die App für dich gesperrt, steht das jetzt dabei.']],
   ['1.34.0', ['Meine: Alle eigenen Termine exportieren, nach Google, Apple, TimeTree oder als Datei. Einzelne Termine gehen jetzt auch dort direkt in den Kalender.']],
   ['1.33.0', ['Kalender: Anleitung für TimeTree, am Termin unter „In meinen Kalender“ und beim Kalender-Abo.', 'Kalender-Abo: Auf Android steht Google oben, der Apple Kalender erscheint nur noch auf iPhone, iPad und am PC.']],
@@ -992,12 +998,13 @@ function evHead(e) {
     ${e.note ? `<p class="mut" style="margin:6px 0 0;font-size:.9rem;white-space:pre-line">${esc(e.note)}</p>` : ''}`;
 }
 function people(e, adm) {
-  const seats = seatsOf(e.id).sort((a, b) => a.name.localeCompare(b.name, 'de')), selfs = selfsOf(e.id).sort((a, b) => a.name.localeCompare(b.name, 'de')), nos = (isAdm() ? nosOf(e.id) : []).sort((a, b) => a.name.localeCompare(b.name, 'de'));
-  if (!seats.length && !selfs.length && !nos.length) return '';
-  const chip = (s, k) => `<span class="chip${s.offer ? ' of' : ''}"><span data-wexp="${esc(s.uid)}" data-wexpn="${esc(s.name)}" role="button" tabindex="0">${wexNkH(s.uid, s.name)}</span>${s.offer ? ' · gibt ab' : ''}${adm ? `<button type="button" data-a="kick" data-k="${k}" data-id="${esc(s.id)}" aria-label="${esc(s.name)} ${k === 'no' ? '– Absage entfernen' : 'abmelden'}">✕</button>` : ''}</span>`;
-  return `<details class="who" ${S.open[e.id] ? 'open' : ''} data-ev="${esc(e.id)}"><summary>Wer ist dabei? (${seats.length + selfs.length}${nos.length ? ' · ' + nos.length + ' abgesagt' : ''})</summary>
+  const seats = seatsOf(e.id).sort((a, b) => a.name.localeCompare(b.name, 'de')), alls = selfsOf(e.id).sort((a, b) => a.name.localeCompare(b.name, 'de')), selfs = alls.filter(s => !isOpen(s)), opens = alls.filter(isOpen), nos = (isAdm() ? nosOf(e.id) : []).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  if (!seats.length && !alls.length && !nos.length) return '';
+  const chip = (s, k) => `<span class="chip${s.offer ? ' of' : ''}">${isG(s) ? `<span>${esc(s.name)} <small class="mut">ohne App</small></span>` : `<span data-wexp="${esc(s.uid)}" data-wexpn="${esc(s.name)}" role="button" tabindex="0">${wexNkH(s.uid, s.name)}</span>`}${s.offer ? ' · gibt ab' : ''}${adm ? `<button type="button" data-a="kick" data-k="${k}" data-id="${esc(s.id)}" aria-label="${esc(s.name)} ${k === 'no' ? '– Absage entfernen' : 'abmelden'}">✕</button>` : ''}</span>`;
+  return `<details class="who" ${S.open[e.id] ? 'open' : ''} data-ev="${esc(e.id)}"><summary>Wer ist dabei? (${seats.length + alls.length}${nos.length ? ' · ' + nos.length + ' abgesagt' : ''})</summary>
     ${e.bus ? `<small class="mut">Bus (${seats.length})</small><div class="ppl">${seats.map(s => chip(s, 'seat')).join('') || '<span class="mut" style="font-size:.85rem">–</span>'}</div>` : ''}
     <small class="mut" style="display:block;margin-top:8px">Fahren selber (${selfs.length})</small><div class="ppl">${selfs.map(s => chip(s, 'self')).join('') || '<span class="mut" style="font-size:.85rem">–</span>'}</div>
+    ${opens.length ? `<small class="mut" style="display:block;margin-top:8px">Anreise noch offen (${opens.length})</small><div class="ppl">${opens.map(s => chip(s, 'self')).join('')}</div>` : ''}
     ${nos.length ? `<small class="mut" style="display:block;margin-top:8px">Können nicht (${nos.length}) · sehen nur Umzug-Admins</small><div class="ppl">${nos.map(s => chip(s, 'no')).join('')}</div>` : ''}</details>`;
 }
 function evCard(e) {
@@ -1006,7 +1013,10 @@ function evCard(e) {
   const dis = S.busy ? 'disabled' : '';
   const noBtn = `<button type="button" class="btn sec" data-a="sayNo" data-id="${e.id}" ${dis}>Ich kann nicht</button>`;
   let act = '';
-  if (reg) {
+  if (isOpen(self)) {
+    act = `<p class="st">✓ Angemeldet · Anreise noch offen</p>` + (past ? '' : e.closed ? '<div class="note">🔒 Die Anmeldung ist geschlossen. Sag einem Umzug-Admin, wie du hinkommst.</div>'
+      : `<div class="btns">${e.bus ? `<button type="button" class="btn" data-a="bus" data-id="${e.id}" ${full ? 'disabled data-why="Der Bus ist voll. In der Tauschbörse siehst du, ob jemand seinen Platz abgibt."' : dis}>${full ? 'Bus voll' : 'Mit dem Bus'}</button>` : ''}<button type="button" class="btn ${e.bus ? 'sec' : ''}" data-a="self" data-id="${e.id}" ${dis}>Ich fahre selber</button><button type="button" class="btn dng sm" data-a="unreg" data-id="${e.id}" ${dis}>Abmelden</button></div>`);
+  } else if (reg) {
     act = `<p class="st">✓ Angemeldet · ${seat ? 'mit dem Bus' + (seat.offer ? ' (Platz in der Tauschbörse)' : '') : 'fahre selber'}</p>`;
     if (!past && e.closed) act += seat ? (seat.offer ? '<div class="note">Dein Platz ist in der Tauschbörse. Er bleibt bei dir, bis ihn jemand übernimmt.</div>' : `<div class="btns"><button type="button" class="btn ghost sm" data-a="offer" data-id="${esc(seat.id)}" ${dis}>Busplatz in der Tauschbörse freigeben</button></div>`) + '<div class="note">🔒 Anmeldung geschlossen – Abmelden und Umstellen geht nicht mehr. Du kannst deinen Busplatz nur noch in der Tauschbörse freigeben; er bleibt (mit eventuellen Kosten) bei dir, bis ihn jemand übernimmt.</div>' : '<p class="st wait">🔒 Anmeldung geschlossen</p>';
     else if (!past) act += `<div class="btns">${seat && !seat.offer ? `<button type="button" class="btn sec sm" data-a="toSelf" data-id="${e.id}" ${dis}>Doch selber fahren</button>` : ''}${self && e.bus && !full && !e.closed ? `<button type="button" class="btn sec sm" data-a="toBus" data-id="${e.id}" ${dis}>Doch mit dem Bus</button>` : ''}<button type="button" class="btn dng sm" data-a="unreg" data-id="${e.id}" ${dis}>Abmelden</button></div>`;
@@ -1047,7 +1057,7 @@ const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d
 function myState(e) {
   const seat = mySeat(e.id), self = mySelf(e.id);
   if (seat) return ['ok', seat.offer ? '✓ Bus (in Tauschbörse)' : '✓ mit dem Bus'];
-  if (self) return ['ok', '✓ fahre selber'];
+  if (self) return isOpen(self) ? ['open', '✓ dabei · Anreise wählen'] : ['ok', '✓ fahre selber'];
   if (myNo(e.id)) return ['no', '✗ abgesagt'];
   if (e.closed) return ['no', 'Anmeldung geschlossen'];
   return ['open', 'noch nicht angemeldet'];
@@ -1097,7 +1107,8 @@ function viewMine() {
   const dis = S.busy ? 'disabled' : '';
   const cards = mine.map(e => {
     const seat = mySeat(e.id);
-    let x = `<p class="st">✓ ${seat ? 'Mit dem Bus' : 'Fahre selber'}</p>`;
+    const op = isOpen(mySelf(e.id)); let x = `<p class="st">✓ ${seat ? 'Mit dem Bus' : op ? 'Angemeldet · Anreise noch offen' : 'Fahre selber'}</p>`;
+    if (op && !e.closed) x += `<div class="btns">${e.bus ? `<button type="button" class="btn" data-a="bus" data-id="${e.id}" ${seatsOf(e.id).length >= e.cap ? 'disabled data-why="Der Bus ist voll."' : dis}>Mit dem Bus</button>` : ''}<button type="button" class="btn ${e.bus ? 'sec' : ''}" data-a="self" data-id="${e.id}" ${dis}>Ich fahre selber</button></div>`;
     const un = e.closed ? '' : `<button type="button" class="btn dng sm" data-a="unreg" data-id="${e.id}" ${dis}>Abmelden</button>`;
     if (seat && !seat.offer) x += `<div class="btns"><button type="button" class="btn ghost" data-a="offer" data-id="${esc(seat.id)}" ${dis}>Busplatz in der Tauschbörse freigeben</button>${un}</div>`;
     if (seat && seat.offer) x += `<div class="note">Dein Platz ist in der Tauschbörse. Du bleibst angemeldet, bis ihn jemand übernimmt – dann bist du automatisch abgemeldet.</div><div class="btns"><button type="button" class="btn sec sm" data-a="unoffer" data-id="${esc(seat.id)}" ${dis}>Freigabe zurückziehen</button>${un}</div>`;
@@ -1156,12 +1167,13 @@ function pmSet(on) {
 document.addEventListener('click', e => { const m = $('pm'); if (m && m.classList.contains('open') && !m.contains(e.target)) pmSet(false); }, true);
 document.addEventListener('keydown', e => { const m = $('pm'); if (e.key === 'Escape' && m && m.classList.contains('open')) { pmSet(false); m.querySelector('.pmb').focus(); } });
 function viewAdm() {
+  if (S.imp) return viewImp();
   if (S.edit) return `<h2>Verwaltung</h2>` + evForm(S.edit === 'new' ? null : evById(S.edit));
   const all = sorted(S.events), up = all.filter(e => !isPast(e));
   const rows = (S.past ? all.filter(isPast).reverse() : up).map(e => {
-    const n = seatsOf(e.id).length, m = selfsOf(e.id).length;
-    return `<article data-ev="${esc(e.id)}" class="card">${evHead(e)}<div class="meta"><span>${e.bus ? `🚌 ${n}/${e.cap}` : 'kein Bus'}</span><span>🚗 ${m} selber</span>${e.closed ? '<span>🔒 geschlossen</span>' : ''}</div>
-      <div class="btns"><button type="button" class="btn sec sm" data-a="edit" data-id="${e.id}">Bearbeiten</button><button type="button" class="btn sec sm" data-a="close" data-id="${e.id}" data-c="${e.closed ? 0 : 1}">${e.closed ? 'Anmeldung öffnen' : 'Anmeldung schließen'}</button><button type="button" class="btn dng sm" data-a="del" data-id="${e.id}">Löschen</button></div>
+    const n = seatsOf(e.id).length, m = selfsOf(e.id).filter(s => !isOpen(s)).length, o = selfsOf(e.id).filter(isOpen).length;
+    return `<article data-ev="${esc(e.id)}" class="card">${evHead(e)}<div class="meta"><span>${e.bus ? `🚌 ${n}/${e.cap}` : 'kein Bus'}</span><span>🚗 ${m} selber</span>${o ? `<span>❔ ${o} Anreise offen</span>` : ''}${e.closed ? '<span>🔒 geschlossen</span>' : ''}</div>
+      <div class="btns"><button type="button" class="btn sec sm" data-a="edit" data-id="${e.id}">Bearbeiten</button><button type="button" class="btn sec sm" data-a="imp" data-id="${e.id}">Liste einlesen</button><button type="button" class="btn sec sm" data-a="close" data-id="${e.id}" data-c="${e.closed ? 0 : 1}">${e.closed ? 'Anmeldung öffnen' : 'Anmeldung schließen'}</button><button type="button" class="btn dng sm" data-a="del" data-id="${e.id}">Löschen</button></div>
       ${people(e, true)}</article>`;
   }).join('');
   let sup = '';
@@ -1178,7 +1190,81 @@ function viewAdm() {
     <div class="pm" id="pm"><button type="button" class="btn newfab pmb" data-a="pm" data-nobusy aria-expanded="false" aria-controls="pmL"><span class="pmx" aria-hidden="true"></span>Termine hinzufügen</button>
       <div class="pml" id="pmL" role="menu" aria-label="Termine hinzufügen"><button type="button" role="menuitem" class="btn sec" data-a="new" tabindex="-1">📅 Neuer Termin</button><button type="button" role="menuitem" class="btn sec" data-a="import" tabindex="-1">📥 Narrenfahrplan importieren (.ics)</button></div></div>
     <div class="seg" role="group" aria-label="Zeitraum"><button type="button" data-a="past" data-p="0" class="${S.past ? '' : 'on'}">Kommende</button><button type="button" data-a="past" data-p="1" class="${S.past ? 'on' : ''}">Vergangene</button></div>
-    ${rows || '<div class="card empty">Keine Termine.</div>'}${sup}`;
+    ${rows || '<div class="card empty">Keine Termine.</div>'}${viewGuests()}${sup}`;
+}
+
+/* ---------- Teilnehmerliste einlesen (Umzug-Admins) ----------
+   Text oder Screenshot → Namen (ocr/liste.js, nur auf dem Gerät) → Mitgliedern zuordnen → prüfen → Server-Funktion umzListe trägt ein.
+   S.imp = { eid, text, rows: null | [{ last, first, k, uid: '' (noch wählen) | '-' (auslassen) | 'g' (ohne App) | uid, st: ok|chk|g }], seats, busy } */
+const LST_FN = 'https://europe-west3-wexhainis-getraenkestrichliste.cloudfunctions.net/umzListe';
+async function lstCall(body) {
+  if (navigator.onLine === false) throw userErr('Dafür brauchst du Internet.');
+  const r = await fetch(LST_FN, { method: 'POST', headers: { Authorization: 'Bearer ' + await auth.currentUser.getIdToken(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), j = await r.json().catch(() => ({}));
+  if (!r.ok) throw userErr(j.error || 'Der Server antwortet nicht. Bitte später nochmal versuchen.'); return j;
+}
+const lstNames = async () => S.lstN || (S.lstN = (await lstCall({ op: 'names' })).names);
+let lstJs = null; const lstLoad = () => lstJs || (lstJs = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './ocr/liste.js?v=1'; s.onload = ok; s.onerror = () => { lstJs = null; no(userErr('Konnte nicht geladen werden. Bitte Internet prüfen.')); }; document.head.append(s); }));
+const impName = r => r.first + ' ' + r.last;
+async function impRead(files) {
+  const I = S.imp; if (!I || I.busy) return; I.busy = files ? 'Bild wird gelesen …' : 'Namen werden zugeordnet …'; I.err = ''; render();
+  try {
+    await lstLoad(); let rows = [], seats = 0, bus = 0;
+    if (files) { const seen = new Set(); for (const f of files) { const r = await wexListe(f, p => { const el = $('impP'); if (el) el.textContent = 'Bild wird gelesen … ' + Math.round(p * 100) + ' %'; }); seats = Math.max(seats, r.seats); r.rows.forEach(x => { const k = wexListeKey(impName(x)); if (!seen.has(k)) { seen.add(k); rows.push(x); } }); } bus = rows.filter(r => r.k === 'bus').length; }
+    else rows = wexListeText(I.text);
+    if (!rows.length) throw userErr(files ? 'Keine Namen gefunden. Erkannt werden Zeilen wie „Muster, Max“. Alternativ den Text kopieren und einfügen.' : 'Keine Namen gefunden. Eine Zeile pro Person, zum Beispiel „Muster, Max“.');
+    if (rows.length > 120) throw userErr('Das sind ' + rows.length + ' Namen. Bitte höchstens 120 auf einmal.');
+    const N = await lstNames(), M = wexListeMatch(rows, N); if (S.imp !== I) return;
+    I.rows = rows.map((r, i) => { const m = M[i], no = m.sure && (S.nos || []).some(x => x.eid === I.eid && x.uid === m.sure); return Object.assign({}, r, { cand: m.sure ? [m.sure] : m.cand, uid: m.sure && !no ? m.sure : m.sure || m.cand.length ? '' : 'g', st: m.sure && !no ? 'ok' : m.sure || m.cand.length ? 'chk' : 'g' }); });
+    I.pic = !!files; I.warn = files && seats && seats !== bus ? 'Im Bild stehen ' + seats + ' belegte Sitzplätze, erkannt sind ' + bus + ' mit Bus. Bitte vergleichen.' : '';
+  } catch (e) { console.warn('Liste', e); I.err = e.userMsg || 'Das Bild konnte nicht gelesen werden. Alternativ den Text kopieren und einfügen.'; }
+  finally { I.busy = ''; if (S.imp === I) { render(); if (I.rows) scrollTo({ top: 0 }); } }
+}
+// Stand einer Zeile beim gewählten Termin: had = schon angemeldet (und nichts zu ändern)
+function impHad(r) {
+  const eid = S.imp.eid, key = r.uid === 'g' ? wexListeKey(impName(r)) : '', me = x => x.eid === eid && (key ? isG(x) && wexListeKey(x.name) === key : x.uid === r.uid);
+  if (!r.uid || r.uid === '-') return false; if (S.seats.some(me)) return true; const s = S.selfs.find(me); return !!s && (!isOpen(s) || !r.k);
+}
+function viewImp() {
+  const I = S.imp, e = evById(I.eid), evs = sorted(S.events.filter(x => !isPast(x))).concat(e && isPast(e) ? [e] : []);
+  const top = `<h2>Liste einlesen</h2>`, back = '<button type="button" class="btn sec" data-a="impX">Abbrechen</button>';
+  const sel = `<label for="impE">Für welchen Termin?</label><select id="impE">${evs.map(x => `<option value="${esc(x.id)}" ${x.id === I.eid ? 'selected' : ''}>${esc(dshort(x.date) + ' ' + x.title)}</option>`).join('')}</select>`;
+  if (!e) return top + '<div class="card empty">Den Termin gibt es nicht mehr.</div>' + back;
+  if (!I.rows) return `${top}<p class="lead">Die App liest die Namen und ordnet sie den Mitgliedern zu. Du prüfst alles, bevor etwas eingetragen wird.</p>${I.err ? `<div class="err">${esc(I.err)}</div>` : ''}
+    <section class="card">${sel}${I.busy ? `<p class="st" id="impP" role="status" style="margin-top:14px">${esc(I.busy)}</p>` : `
+    <div class="btns"><button type="button" class="btn" data-a="impPic" data-nobusy>Screenshot wählen</button></div><p class="mut" style="margin:6px 0 0;font-size:.85rem">Bus und Auto erkennt die App an der Farbe der Zeile. Das Bild bleibt auf deinem Gerät. Beim ersten Mal lädt sie etwa 5 MB.</p>
+    <label for="impT">Oder Text einfügen</label><textarea id="impT" rows="6" placeholder="Muster, Max&#10;Beispiel, Lena">${esc(I.text)}</textarea><p class="mut" style="margin:4px 0 0;font-size:.85rem">Im Text steht nicht, wer mit dem Bus fährt. Die Anreise bleibt dann offen, und jede Person wählt sie selbst.</p>
+    <div class="btns">${back}<button type="button" class="btn" data-a="impGo">Text einlesen</button></div>`}</section>`;
+  const N = S.lstN || {}, R = I.rows, all = Object.keys(N).sort((a, b) => N[a].localeCompare(N[b], 'de')), used = {}; R.forEach(r => { if (r.uid.length > 1) used[r.uid] = (used[r.uid] || 0) + 1; });
+  const row = (r, i) => { const dbl = used[r.uid] > 1, oth = all.filter(u => !r.cand.includes(u));
+    return `<div class="impr${!r.uid || dbl ? ' q' : ''}"><b>${esc(r.last + ', ' + r.first)}</b><div><select data-impu="${i}" aria-label="Zuordnung für ${esc(impName(r))}">${r.uid ? '' : '<option value="" selected>Bitte wählen …</option>'}${r.cand.map(u => `<option value="${esc(u)}" ${u === r.uid ? 'selected' : ''}>${esc(N[u])}</option>`).join('')}<option value="g" ${r.uid === 'g' ? 'selected' : ''}>Ohne App-Konto</option><option value="-" ${r.uid === '-' ? 'selected' : ''}>Auslassen</option><optgroup label="Alle Mitglieder">${oth.map(u => `<option value="${esc(u)}" ${u === r.uid ? 'selected' : ''}>${esc(N[u])}</option>`).join('')}</optgroup></select>
+      <select data-impk="${i}" aria-label="Anreise für ${esc(impName(r))}">${(e.bus ? [['bus', 'Bus']] : []).concat([['self', 'Selber'], ['', 'Offen']]).map(([k, l]) => `<option value="${k}" ${(r.k === 'bus' && !e.bus ? '' : r.k) === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>${dbl ? '<small>Dieses Konto ist zweimal gewählt.</small>' : r.cand.some(u => (S.nos || []).some(x => x.eid === e.id && x.uid === u)) ? '<small>Hat in der App abgesagt.</small>' : ''}</div>`; };
+  const grp = { chk: [], g: [], ok: [], had: [] }; R.forEach((r, i) => grp[impHad(r) ? 'had' : r.st].push(row(r, i)));
+  const put = impList(), wait = R.filter(r => !r.uid || used[r.uid] > 1).length, bus = put.filter(x => x.k === 'bus').length, free = e.bus ? e.cap - seatsOf(e.id).length : 0;
+  const inL = new Set(R.map(r => r.uid)), miss = seatsOf(e.id).concat(selfsOf(e.id)).filter(s => !isG(s) && !inL.has(s.uid)).map(s => s.name).sort((a, b) => a.localeCompare(b, 'de'));
+  const sec = (k, t, open) => grp[k].length ? `<details class="card impd" data-ev="imp${k}" ${(S.open['imp' + k] == null ? open : S.open['imp' + k]) ? 'open' : ''}><summary><b>${t} (${grp[k].length})</b></summary>${grp[k].join('')}</details>` : '';
+  return `${top}<p class="lead">${R.length} Namen gelesen für <b>${esc(e.title)}</b> am ${dlabel(e.date)}.</p>${I.err ? `<div class="err">${esc(I.err)}</div>` : ''}${I.warn ? `<div class="note">${esc(I.warn)}</div>` : ''}
+    ${bus > free ? `<div class="note">Im Bus sind nur ${Math.max(0, free)} Plätze frei, auf der Liste stehen ${bus}. Wer keinen Platz mehr bekommt, wird mit offener Anreise eingetragen. Mehr Plätze stellst du beim Termin unter „Bearbeiten“ ein.</div>` : ''}
+    ${sec('chk', 'Bitte prüfen', true)}${sec('g', 'Kein Konto gefunden', true)}${sec('ok', 'Zugeordnet', false)}${sec('had', 'Schon angemeldet, bleibt so', false)}
+    ${miss.length ? `<details class="card impd" data-ev="impmiss" ${S.open.impmiss ? 'open' : ''}><summary><b>In der App angemeldet, aber nicht auf der Liste (${miss.length})</b></summary><p class="mut" style="margin:8px 0 0">${miss.map(esc).join(', ')}. Diese Anmeldungen bleiben bestehen.</p></details>` : ''}
+    <div class="card"><div class="btns" style="margin:0"><button type="button" class="btn sec" data-a="impBack">Zurück</button><button type="button" class="btn" data-a="impPut" ${wait ? 'disabled data-why="Bei ' + wait + (wait === 1 ? ' Namen' : ' Namen') + ' fehlt noch die Zuordnung."' : !put.length ? 'disabled data-why="Es gibt nichts Neues einzutragen."' : S.busy ? 'disabled' : ''}>${put.length} eintragen</button></div></div>`;
+}
+const impList = () => S.imp.rows.filter(r => r.uid && r.uid !== '-' && !impHad(r)).map(r => Object.assign(r.uid === 'g' ? { name: impName(r) } : { uid: r.uid }, { k: r.k === 'bus' && !(evById(S.imp.eid) || {}).bus ? '' : r.k }));
+async function impPut() {
+  const r = await lstCall({ op: 'add', eid: S.imp.eid, list: impList() }), n = r.bus + r.self + r.open + r.full; S.imp = null; S.open.impchk = S.open.impg = S.open.impok = S.open.imphad = null;
+  toast(n + (n === 1 ? ' Person' : ' Personen') + ' eingetragen' + (r.full ? ', für ' + r.full + ' war kein Busplatz mehr frei' : '') + '.'); scrollTo({ top: 0 });
+}
+function guestLoad() {
+  if (S.lstL || (S.lstN && window.wexListeMatch)) return; S.lstL = true;
+  Promise.all([lstLoad(), lstNames()]).catch(e => { S.open.guests = false; toast(e.userMsg || 'Namen konnten nicht geladen werden.'); }).finally(() => { S.lstL = false; render(); });
+}
+// Personen ohne App-Konto: später einem Konto zuordnen (gilt für alle Umzüge)
+function viewGuests() {
+  const G = {}; S.seats.concat(S.selfs).filter(s => isG(s) && evById(s.eid) && !isPast(evById(s.eid))).forEach(s => { (G[s.uid] = G[s.uid] || { n: s.name, c: 0 }).c++; });
+  const L = Object.keys(G).sort((a, b) => G[a].n.localeCompare(G[b].n, 'de')); if (!L.length) return '';
+  if (S.open.guests && !S.lstN) setTimeout(guestLoad); const N = S.lstN, M = {}; if (S.open.guests && N && window.wexListeMatch) L.forEach(g => { const p = G[g].n.split(' '), m = wexListeMatch([{ last: p.slice(-1)[0], first: p.slice(0, -1).join(' ') }], N)[0]; M[g] = m.sure ? [m.sure] : m.cand; });
+  const all = N ? Object.keys(N).sort((a, b) => N[a].localeCompare(N[b], 'de')) : [];
+  return `<details class="card impd" data-ev="guests" ${S.open.guests ? 'open' : ''}><summary><b>Ohne App-Konto (${L.length})</b></summary><p class="mut" style="margin:6px 0 0;font-size:.9rem">Hat sich jemand inzwischen registriert? Wähle das Konto, dann gehören alle Anmeldungen dieser Person dazu.</p>
+    ${!N ? '<p class="mut">Lade Namen …</p>' : L.map(g => `<div class="impr"><b>${esc(G[g].n)}</b><div><select data-gu="${esc(g)}" aria-label="Konto für ${esc(G[g].n)}"><option value="">Noch kein Konto</option>${(M[g] || []).map(u => `<option value="${esc(u)}">${esc(N[u])} (passt)</option>`).join('')}<optgroup label="Alle Mitglieder">${all.filter(u => !(M[g] || []).includes(u)).map(u => `<option value="${esc(u)}">${esc(N[u])}</option>`).join('')}</optgroup></select></div>${(M[g] || []).length ? '<small>Passendes Konto gefunden.</small>' : ''}</div>`).join('')}</details>`;
 }
 
 /* ---------- Kalender: Termin übernehmen, Abo ---------- */
@@ -1195,7 +1281,7 @@ function evTimes(e) {
   return { s: e.date.replace(/-/g, '') + 'T' + p2(st[0]) + p2(st[1]) + '00', e: (nd ? nextDayISO(e.date) : e.date).replace(/-/g, '') + 'T' + p2(en[0] % 24) + p2(en[1]) + '00' };
 }
 function evDesc(e) {
-  const st = mySeat(e.id) ? 'mit dem Bus' : mySelf(e.id) ? 'fahre selber' : '';
+  const st = mySeat(e.id) ? 'mit dem Bus' : mySelf(e.id) ? (isOpen(mySelf(e.id)) ? 'Anreise noch wählen' : 'fahre selber') : '';
   return [e.kind && 'Art: ' + e.kind, e.time && 'Zeit: ' + e.time, e.bus ? 'Bus' + (e.dep ? ': ' + e.dep : '') : 'Kein Bus', st && 'Ich: ' + st, e.note, 'WexUmzug: ' + location.origin + '/wexhainis-umzug/'].filter(Boolean).join('\n');
 }
 // eine Kalenderdatei mit einem oder mehreren Terminen
@@ -1305,7 +1391,7 @@ function aboCard() {
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click', async ev => {
   const b = ev.target.closest('[data-a],[data-v]'); if (!b) return;
-  if (b.closest('nav#nav')) { S.view = b.dataset.v; S.choose = null; S.edit = null; S.past = false; render(); scrollTo({ top: 0 }); return; }
+  if (b.closest('nav#nav')) { S.view = b.dataset.v; S.choose = null; S.edit = null; S.imp = null; S.past = false; render(); scrollTo({ top: 0 }); return; }
   const a = b.dataset.a, id = b.dataset.id;
   switch (a) {
     case 'eye': { const i = $('aPw'); i.type = i.type === 'password' ? 'text' : 'password'; return; }
@@ -1345,6 +1431,12 @@ document.addEventListener('click', async ev => {
     case 'take': { const s = S.seats.find(x => x.id === id); const e = s && evById(s.eid); if (!e) return; if (!await ask('Platz übernehmen?', 'Du fährst bei „' + e.title + '“ mit dem Bus. ' + wexNkT(s.uid, pubN(s.uid, s.name)) + ' wird dafür abgemeldet.', 'Übernehmen')) return; return run(() => takeSeat(id), 'Platz übernommen – du fährst mit dem Bus.', b); }
     case 'pm': pmSet(!$('pm').classList.contains('open')); return;
     case 'new': pmSet(false); S.edit = 'new'; render(); scrollTo({ top: 0 }); return;
+    case 'imp': S.imp = { eid: id, text: '', rows: null, busy: '', err: '' }; S.lstN = null; render(); scrollTo({ top: 0 }); return;
+    case 'impX': S.imp = null; render(); scrollTo({ top: 0 }); return;
+    case 'impBack': S.imp.rows = null; S.imp.err = ''; render(); scrollTo({ top: 0 }); return;
+    case 'impPic': $('impIn').value = ''; $('impIn').click(); return;
+    case 'impGo': S.imp.text = $('impT').value; return impRead(null);
+    case 'impPut': return run(impPut, '', b);
     case 'edit': S.edit = id; render(); scrollTo({ top: 0 }); return;
     case 'editX': S.edit = null; render(); return;
     case 'del': return run(async () => { if (await delEvent(id)) toast('Termin gelöscht.'); });
@@ -1356,7 +1448,17 @@ document.addEventListener('click', async ev => {
     case 'admDel': collapseRow(b.closest('.chip')); return run(() => setAdmins((S.cfg.admins || []).filter(x => x !== id)), 'Admin entfernt.');
   }
 });
-document.addEventListener('toggle', ev => { const d = ev.target; if (d.tagName === 'DETAILS' && d.dataset.ev) S.open[d.dataset.ev] = d.open; }, true);
+document.addEventListener('toggle', ev => { const d = ev.target; if (d.tagName === 'DETAILS' && d.dataset.ev) S.open[d.dataset.ev] = d.open;
+  if (d.dataset && d.dataset.ev === 'guests' && d.open) guestLoad(); }, true);
+document.addEventListener('input', ev => { if (ev.target.id === 'impT' && S.imp) S.imp.text = ev.target.value; });
+document.addEventListener('change', async ev => {
+  const t = ev.target, I = S.imp;
+  if (t.id === 'impIn' && t.files.length) return impRead([...t.files]);
+  if (t.id === 'impE' && I) { I.eid = t.value; return render(); }
+  if (t.dataset.impu && I) { I.rows[+t.dataset.impu].uid = t.value; return render(); }
+  if (t.dataset.impk && I) { I.rows[+t.dataset.impk].k = t.value; return render(); }
+  if (t.dataset.gu && t.value) { const g = t.dataset.gu, uid = t.value; if (!await ask('Konto zuordnen?', 'Alle Anmeldungen dieser Person ohne App gehören danach zu „' + S.lstN[uid] + '“.', 'Zuordnen')) { t.value = ''; return; } return run(() => lstCall({ op: 'assign', g, uid }), 'Zugeordnet.'); }
+});
 document.addEventListener('change', ev => { if (ev.target.name === 'bus') syncBusFields(); if (ev.target.id === 'icsIn' && ev.target.files[0]) { const f = ev.target.files[0]; run(() => importIcs(f)); } });
 document.addEventListener('submit', async ev => {
   ev.preventDefault();
@@ -1403,7 +1505,7 @@ initFirebase().then(render).catch(e => { $('app').innerHTML = '<div class="err">
 
 /* Neue Version: gemeinsamer Ablauf aller Wex-Apps (WexBase wexUpdate) – Meldung, dann neu laden, sobald niemand etwas eingibt */
 if ('serviceWorker' in navigator) addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
-const UPD = window.wexUpdate ? wexUpdate({ busy: () => !$('modal').hidden || !!S.edit || !!S.choose }) : { want: () => softReload(), check: () => Promise.resolve() };
+const UPD = window.wexUpdate ? wexUpdate({ busy: () => !$('modal').hidden || !!S.edit || !!S.imp || !!S.choose }) : { want: () => softReload(), check: () => Promise.resolve() };
 </script>
 <script>
 /* Einstellungen für WexCore (gemeinsame Bausteine: Bewegung, App-Gefühl, Strich-Icons, Menüwechsel, Login-Intro, Gesten).
