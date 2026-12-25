@@ -214,7 +214,7 @@ html.oh .admv{padding-bottom:70px}
 .pw input{padding-right:52px}
 .pw button{position:absolute;right:4px;top:4px;bottom:4px;width:44px;border:0;background:transparent;color:var(--mu)}
 /* Plus-Menü */
-.pm{position:relative;margin:0 0 12px;z-index:20}
+.pm{position:relative;margin:0 0 12px;z-index:5}
 .pmb{display:inline-flex;align-items:center;justify-content:center;gap:10px;flex:none;width:auto}
 .pmx{position:relative;width:16px;height:16px;flex:none;transition:transform .4s cubic-bezier(.34,1.56,.64,1)}
 .pmx::before,.pmx::after{content:"";position:absolute;left:0;top:50%;width:16px;height:2.5px;margin-top:-1.25px;border-radius:2px;background:currentColor}
@@ -471,7 +471,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.37.1';
+const APP_VERSION = '1.37.2';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -641,6 +641,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.37.2', ['Verwaltung: „Termine hinzufügen“ schiebt sich beim Scrollen nicht mehr über die Kopfzeile.']],
   ['1.37.1', ['Kind entfernen: Jetzt mit Mülleimer.']],
   ['1.37.0', ['Familie: Unter „Meine“ trägst du Kinder ohne Konto ein und meldest sie bei jedem Termin mit an, mit eigenem Busplatz.', 'Für Familienmitglieder, die du in der Strichliste mitbezahlst, geht das auch. Was sie selbst gewählt haben, bleibt.']],
   ['1.36.1', ['Liste einlesen: Sätze wie „Treffpunkte sowie Auf-, Abbau- und …“ gelten nicht mehr als Person. Was weggelassen wurde, steht oben dabei.']],
