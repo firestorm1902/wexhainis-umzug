@@ -471,7 +471,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.37.0';
+const APP_VERSION = '1.37.1';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -641,6 +641,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.37.1', ['Kind entfernen: Jetzt mit Mülleimer.']],
   ['1.37.0', ['Familie: Unter „Meine“ trägst du Kinder ohne Konto ein und meldest sie bei jedem Termin mit an, mit eigenem Busplatz.', 'Für Familienmitglieder, die du in der Strichliste mitbezahlst, geht das auch. Was sie selbst gewählt haben, bleibt.']],
   ['1.36.1', ['Liste einlesen: Sätze wie „Treffpunkte sowie Auf-, Abbau- und …“ gelten nicht mehr als Person. Was weggelassen wurde, steht oben dabei.']],
   ['1.36.0', ['Umzug-Admins: Teilnehmerliste einlesen, als Screenshot oder Text. Die App ordnet die Namen den Mitgliedern zu, erkennt im Screenshot Bus und Auto, und du prüfst alles vor dem Eintragen.', 'Personen ohne App-Konto stehen jetzt auch bei „Wer ist dabei?“ und lassen sich später ihrem Konto zuordnen.', 'Hat dich der Verein angemeldet, wählst du in der App noch, ob du mit dem Bus oder selber fährst.']],
@@ -908,7 +909,9 @@ function famAdd() {
 async function famDel(n) {
   const ev = S.events.filter(e => !isPast(e) && entOf(e.id, myKid(n))), op = ev.filter(e => !e.closed), cl = ev.length - op.length;
   if (!await ask(n + ' entfernen?', (op.length ? n + ' wird bei ' + op.length + (op.length === 1 ? ' Termin' : ' Terminen') + ' abgemeldet. ' : '') + (cl ? 'Bei ' + cl + (cl === 1 ? ' Termin' : ' Terminen') + ' ist die Anmeldung geschlossen, dort bleibt der Eintrag. ' : '') + 'Auch in der Strichliste ist das Kind dann weg. Schon gebuchte Getränke bleiben.', 'Entfernen', true)) return;
-  return run(async () => { for (const e of op) await famCall(e.id, 'kid:' + n, 'out'); await F.setDoc(F.doc(db, 'famkids', S.user.uid), { k: (S.kids || []).filter(x => x !== n), t: Date.now() }); }, 'Entfernt.');
+  return run(async () => { for (const e of op) await famCall(e.id, 'kid:' + n, 'out');
+    const x = [...document.querySelectorAll('[data-a=famDel]')].find(q => q.dataset.w === n); if (x) binFly(x.closest('.famr').firstElementChild);   // Mülleimer selbst zeigen: gespeichert wird per setDoc, das Sicherheitsnetz greift da nicht
+    await F.setDoc(F.doc(db, 'famkids', S.user.uid), { k: (S.kids || []).filter(x => x !== n), t: Date.now() }); }, 'Entfernt.');
 }
 // Wer sich selbst abmeldet oder absagt, wird gefragt, ob die mit angemeldete Familie auch zu Hause bleibt
 async function famAfter(eid) {
