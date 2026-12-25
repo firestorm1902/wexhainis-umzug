@@ -472,7 +472,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.38.0';
+const APP_VERSION = '1.38.1';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -648,6 +648,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.38.1', ['Liste einlesen: Bus und Auto werden jetzt an Farbe und Symbol erkannt, auch wenn im Screenshot nur ein Teil der Liste zu sehen ist. Oben steht, wie viele mit dem Bus und wie viele selber fahren.']],
   ['1.38.0', ['Warteliste: Ist der Bus voll, trägst du dich ein und siehst deine Nummer. Kinder und Familie können mit auf die Liste.', 'Wird ein Platz frei oder in der Tauschbörse freigegeben, rückt die erste Person automatisch nach, fest gebucht und mit Push-Nachricht. Das läuft bis zum Tag vor dem Umzug um 18 Uhr, danach gilt wieder die Tauschbörse.', 'Umzug-Admins sehen die Reihenfolge unter „Wer ist dabei?“ und können Personen von der Liste nehmen.']],
   ['1.37.2', ['Verwaltung: „Termine hinzufügen“ schiebt sich beim Scrollen nicht mehr über die Kopfzeile.']],
   ['1.37.1', ['Kind entfernen: Jetzt mit Mülleimer.']],
@@ -1325,7 +1326,7 @@ async function lstCall(body) {
   if (!r.ok) throw userErr(j.error || 'Der Server antwortet nicht. Bitte später nochmal versuchen.'); return j;
 }
 const lstNames = async () => S.lstN || (S.lstN = (await lstCall({ op: 'names' })).names);
-let lstJs = null; const lstLoad = () => lstJs || (lstJs = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './ocr/liste.js?v=2'; s.onload = ok; s.onerror = () => { lstJs = null; no(userErr('Konnte nicht geladen werden. Bitte Internet prüfen.')); }; document.head.append(s); }));
+let lstJs = null; const lstLoad = () => lstJs || (lstJs = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './ocr/liste.js?v=3'; s.onload = ok; s.onerror = () => { lstJs = null; no(userErr('Konnte nicht geladen werden. Bitte Internet prüfen.')); }; document.head.append(s); }));
 const impName = r => r.first + ' ' + r.last;
 async function impRead(files) {
   const I = S.imp; if (!I || I.busy) return; I.busy = files ? 'Bild wird gelesen …' : 'Namen werden zugeordnet …'; I.err = ''; render();
@@ -1337,7 +1338,7 @@ async function impRead(files) {
     if (rows.length > 120) throw userErr('Das sind ' + rows.length + ' Namen. Bitte höchstens 120 auf einmal.');
     const N = await lstNames(), M = wexListeMatch(rows, N); if (S.imp !== I) return;
     I.rows = rows.map((r, i) => { const m = M[i], no = m.sure && (S.nos || []).some(x => x.eid === I.eid && x.uid === m.sure); return Object.assign({}, r, { cand: m.sure ? [m.sure] : m.cand, uid: m.sure && !no ? m.sure : m.sure || m.cand.length ? '' : 'g', st: m.sure && !no ? 'ok' : m.sure || m.cand.length ? 'chk' : 'g' }); });
-    I.skip = [...new Set(skip)].slice(0, 12); I.warn = files && seats && seats !== bus ? 'Im Bild stehen ' + seats + ' belegte Sitzplätze, erkannt sind ' + bus + ' mit Bus. Bitte vergleichen.' : '';
+    I.skip = [...new Set(skip)].slice(0, 12); I.warn = files && seats && seats !== bus ? 'Im Bild stehen ' + seats + ' belegte Sitzplätze, erkannt sind ' + bus + ' mit Bus. Geht die Liste im Bild noch weiter, wähle alle Screenshots zusammen aus.' : '';
   } catch (e) { console.warn('Liste', e); I.err = e.userMsg || 'Das Bild konnte nicht gelesen werden. Alternativ den Text kopieren und einfügen.'; }
   finally { I.busy = ''; if (S.imp === I) { render(); if (I.rows) scrollTo({ top: 0 }); } }
 }
@@ -1357,7 +1358,7 @@ function viewImp() {
   if (!e) return top + '<div class="card empty">Den Termin gibt es nicht mehr.</div>' + back;
   if (!I.rows) return `${top}<p class="lead">Die App liest die Namen und ordnet sie den Mitgliedern zu. Du prüfst alles, bevor etwas eingetragen wird.</p>${I.err ? `<div class="err">${esc(I.err)}</div>` : ''}
     <section class="card">${sel}${I.busy ? `<p class="st" id="impP" role="status" style="margin-top:14px">${esc(I.busy)}</p>` : `
-    <div class="btns"><button type="button" class="btn" data-a="impPic" data-nobusy>Screenshot wählen</button></div><p class="mut" style="margin:6px 0 0;font-size:.85rem">Bus und Auto erkennt die App an der Farbe der Zeile. Das Bild bleibt auf deinem Gerät. Beim ersten Mal lädt sie etwa 5 MB.</p>
+    <div class="btns"><button type="button" class="btn" data-a="impPic" data-nobusy>Screenshot wählen</button></div><p class="mut" style="margin:6px 0 0;font-size:.85rem">Grün oder Bus-Symbol = Bus, grau oder Auto-Symbol = fährt selber. Du kannst mehrere Screenshots auf einmal wählen. Das Bild bleibt auf deinem Gerät. Beim ersten Mal lädt sie etwa 5 MB.</p>
     <label for="impT">Oder Text einfügen</label><textarea id="impT" rows="6" placeholder="Muster, Max&#10;Beispiel, Lena">${esc(I.text)}</textarea><p class="mut" style="margin:4px 0 0;font-size:.85rem">Im Text steht nicht, wer mit dem Bus fährt. Die Anreise bleibt dann offen, und jede Person wählt sie selbst.</p>
     <div class="btns">${back}<button type="button" class="btn" data-a="impGo">Text einlesen</button></div>`}</section>`;
   const N = S.lstN || {}, R = I.rows, all = Object.keys(N).sort((a, b) => N[a].localeCompare(N[b], 'de')), used = {}; R.forEach(r => { if (r.uid.length > 1) used[r.uid] = (used[r.uid] || 0) + 1; });
@@ -1368,7 +1369,7 @@ function viewImp() {
   const put = impList(), wait = R.filter(r => !r.uid || used[r.uid] > 1).length, bus = put.filter(x => x.k === 'bus').length, free = e.bus ? e.cap - seatsOf(e.id).length : 0;
   const inL = new Set(R.map(r => r.uid)), miss = seatsOf(e.id).concat(selfsOf(e.id)).filter(s => !isG(s) && !inL.has(s.uid) && !R.some(r => kidHit(r, s))).map(s => s.name).sort((a, b) => a.localeCompare(b, 'de'));
   const sec = (k, t, open) => grp[k].length ? `<details class="card impd" data-ev="imp${k}" ${(S.open['imp' + k] == null ? open : S.open['imp' + k]) ? 'open' : ''}><summary><b>${t} (${grp[k].length})</b></summary>${grp[k].join('')}</details>` : '';
-  return `${top}<p class="lead">${R.length} Namen gelesen für <b>${esc(e.title)}</b> am ${dlabel(e.date)}.</p>${I.err ? `<div class="err">${esc(I.err)}</div>` : ''}${I.warn ? `<div class="note">${esc(I.warn)}</div>` : ''}
+  return `${top}<p class="lead">${R.length} Namen gelesen für <b>${esc(e.title)}</b> am ${dlabel(e.date)}.${(n => n('bus') + n('self') ? ` Erkannt: <b>${n('bus')} mit Bus</b>, <b>${n('self')} fahren selber</b>${n('') ? `, ${n('')} offen` : ''}.` : '')(k => R.filter(r => r.k === k).length)}</p>${!e.bus && R.some(r => r.k === 'bus') ? '<div class="note">Bei diesem Termin ist kein Bus eingetragen. Wer mit dem Bus fährt, wird deshalb mit offener Anreise eingetragen. Trage den Bus zuerst beim Termin unter „Bearbeiten“ ein.</div>' : ''}${I.err ? `<div class="err">${esc(I.err)}</div>` : ''}${I.warn ? `<div class="note">${esc(I.warn)}</div>` : ''}
     ${I.skip && I.skip.length ? `<div class="note">Nicht als Name erkannt und weggelassen: ${I.skip.map(x => '„' + esc(x) + '“').join(', ')}</div>` : ''}
     ${bus > free ? `<div class="note">Im Bus sind nur ${Math.max(0, free)} Plätze frei, auf der Liste stehen ${bus}. Wer keinen Platz mehr bekommt, wird mit offener Anreise eingetragen. Mehr Plätze stellst du beim Termin unter „Bearbeiten“ ein.</div>` : ''}
     ${sec('chk', 'Bitte prüfen', true)}${sec('g', 'Kein Konto gefunden', true)}${sec('ok', 'Zugeordnet', false)}${sec('had', 'Schon angemeldet, bleibt so', false)}

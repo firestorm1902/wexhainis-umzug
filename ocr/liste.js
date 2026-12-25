@@ -1,5 +1,5 @@
 /* Teilnehmerliste aus einem Screenshot lesen: window.wexListe(file, onProgress) → { rows: [{ last, first, k: 'bus' | 'self' | '' }], seats }
-   k kommt aus der Farbe der Zeile (grün = Bus, grau = Auto), aber nur, wenn beides unterscheidbar ist. seats = Zahl aus „31 von 57 Sitzplätzen belegt“. */
+   k: grüne Zeile = Bus, graue Zeile = Auto. Ist im Bild nichts grün, entscheidet das Symbol vor dem Namen (Bus so hoch wie breit, Auto flacher); ohne Symbol bleibt k leer. seats = Zahl aus „31 von 57 Sitzplätzen belegt“. */
 /* Ist „Nachname, Vorname“ wirklich ein Name? Fließtext mit Komma („Treffpunkte sowie Auf-, Abbau- und …“) aussortieren:
    jedes Wort groß geschrieben (außer von, van, de …), kein Bindestrich am Rand, kein typisches Wort aus dem Text rund um die Liste */
 window.wexListeIsName = (last, first) => {
@@ -37,27 +37,36 @@ window.wexListeIsName = (last, first) => {
         const lines = [].concat(...(r.data.blocks || []).map(b => [].concat(...b.paragraphs.map(p => p.lines))));
         // Farbe einer Zeile: Mittel der farbigen bzw. dunklen Bildpunkte im Text
         const col = (bx) => { let c = [0, 0, 0], m = 0; for (let yy = Math.max(0, bx.y0); yy < Math.min(h, bx.y1); yy += 2) for (let xx = Math.max(0, bx.x0); xx < Math.min(W, bx.x1); xx += 2) { const i = (yy * W + xx) * 4; if (g[i] < 170) { c[0] += d[i]; c[1] += d[i + 1]; c[2] += d[i + 2]; m++; } } return m ? c.map(v => v / m) : null; };
+        // Symbol links vom Namen: Verhältnis Höhe zu Breite (0 = keins). hh = übliche Höhe eines Namens
+        const icon = (x1, yc, hh) => {
+          const X0 = Math.max(0, Math.round(x1 - 2.4 * hh)), X1 = Math.round(x1 - .15 * hh), Y0 = Math.max(0, Math.round(yc - .75 * hh)), Y1 = Math.min(h, Math.round(yc + .75 * hh)), ink = (a, b) => g[(b * W + a) * 4] < 170;
+          let e = -1, s = -1, gap = 0;   // von rechts nach links: erste zusammenhängende Spalten mit Farbe
+          for (let a = X1; a >= X0; a--) { let on = false; for (let b = Y0; b < Y1 && !on; b++) on = ink(a, b); if (on) { if (e < 0) e = a; s = a; gap = 0; } else if (e >= 0 && ++gap > hh * .12) { if (e - s > hh * .5) break; e = -1; gap = 0; } }
+          if (e < 0 || e - s < hh * .5) return 0;
+          let t = -1, u = -1; for (let b = Y0; b < Y1; b++) for (let a = s; a <= e; a++) if (ink(a, b)) { if (t < 0) t = b; u = b; break; }
+          const q = (u - t + 1) / (e - s + 1); return q > .5 && q < 1.5 ? q : 0;
+        };
         lines.forEach(l => {
           const w = l.words.filter(q => q.text.trim()), t = w.map(q => q.text).join(' '), s = t.match(/(\d+)\s+von\s+(\d+)\s+Sitz/i); if (s) seats = +s[1];
-          const c = w.findIndex(q => /,$/.test(q.text) || /\p{L},\p{L}/u.test(q.text)); if (c >= 0) L.push({ w, c, col, y: y0 + l.bbox.y0 });
+          const c = w.findIndex(q => /,$/.test(q.text) || /\p{L},\p{L}/u.test(q.text)); if (c >= 0) L.push({ w, c, col, icon, y: y0 + l.bbox.y0 });
         });
         cv.width = cv.height = 0;
       }
     } finally { wk.terminate(); }
     // Die Namen stehen linksbündig: Symbole links davon (Bus, Auto) weglassen. Spalte = häufigster Anfang des Worts mit dem Komma
     const xs = L.map(l => l.w[l.c].bbox.x0).sort((a, b) => a - b); let col0 = 0, best = 0; xs.forEach(v => { const m = xs.filter(q => Math.abs(q - v) < W * .012).length; if (m > best) { best = m; col0 = v; } });
+    const hs = L.map(l => l.w[l.c].bbox.y1 - l.w[l.c].bbox.y0).sort((a, b) => a - b), hh = hs[hs.length >> 1] || 0;
     const rows = [], skip = [], seen = new Set();
     L.forEach(l => {
-      const w = l.w.filter(q => q.bbox.x0 > col0 - W * .015); if (!w.length) return;
+      const w = l.w.filter(q => q.bbox.x0 > col0 - W * .015 || q.bbox.x1 > col0 + hh); if (!w.length) return;
       const raw = w.map(q => q.text).join(' ');
       const m = w.map(q => q.text).join(' ').replace(/,(?=\S)/, ', ').replace(/[^\p{L}\s,.'’-]/gu, '').replace(/\s+/g, ' ').trim().match(NAME); if (!m || !window.wexListeIsName(m[1], m[2])) { if (raw.length <= 80) skip.push(raw); return; }
       const key = (m[1] + ',' + m[2]).toLowerCase(); if (seen.has(key)) return; seen.add(key);
-      const c = l.col({ x0: w[0].bbox.x0, x1: w[w.length - 1].bbox.x1, y0: w[0].bbox.y0, y1: w[0].bbox.y1 });
-      rows.push({ last: m[1], first: m[2], g: !!c && c[1] > c[0] + 25 && c[1] > c[2] + 25 });
+      const c = l.col({ x0: Math.max(w[0].bbox.x0, col0), x1: w[w.length - 1].bbox.x1, y0: w[0].bbox.y0, y1: w[0].bbox.y1 });
+      rows.push({ last: m[1], first: m[2], g: !!c && c[1] > c[0] + 25 && c[1] > c[2] + 25, q: l.icon(col0, (w[0].bbox.y0 + w[0].bbox.y1) / 2, hh) });
     });
-    const green = rows.filter(r => r.g).length;   // nur grün oder nur grau ohne passende Platzzahl: nicht raten
-    const sure = green > 0 && (green < rows.length || seats === green);
-    return { rows: rows.map(r => ({ last: r.last, first: r.first, k: sure ? (r.g ? 'bus' : 'self') : '' })), skip, seats, bus: green };
+    const green = rows.filter(r => r.g).length, kind = r => r.g ? 'bus' : green ? 'self' : !r.q ? '' : r.q > .87 ? 'bus' : 'self';
+    return { rows: rows.map(r => ({ last: r.last, first: r.first, k: kind(r) })), skip, seats };
   };
 })();
 /* Text einer Liste lesen und Namen den Mitgliedern zuordnen (ohne Netz, ohne DOM)
