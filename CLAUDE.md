@@ -6,6 +6,8 @@
 
 - **Liste einlesen** (`S.imp`, `viewImp`, Umzug-Admins): `ocr/liste.js` liest Text oder Screenshot nur auf dem Gerät und ordnet zu; unsichere Treffer muss immer ein Mensch wählen. Eintragen nur über die Server-Funktion `umzListe` (`functions/umzliste.js` in wexhainis-strichliste). `umzSelf.open` = angemeldet, Anreise noch offen; uid `g_…` = Person ohne App-Konto (nie an Push, Chat oder `users` geben). Namen aus echten Listen nie in Repo, Tests oder Beispiele.
 
+- **Familie**: Kinder ohne Konto stehen in `famkids/{Elternteil}` (gemeinsam mit der Strichliste), Familienmitglieder in `fam` (`payer` = ich, `st` ok). Anmelden nur über `famCall()` → `umzListe` (op `fam`). Kind im Bus oder als Selbstfahrer: uid `k_…`, `par` = Elternteil, `pn` = dessen Name. Einträge, die jemand selbst gemacht hat, nie ändern. `g_…` und `k_…` nie an Push, Chat oder `users` geben.
+
 ## Gemeinsame Bausteine (WexCore)
 
 Gemeinsamer Code aller Apps liegt **nur** im Ordner `core/` des Repos `wexhainis-stundentracker` (Beschreibung: `core/README.md`):
