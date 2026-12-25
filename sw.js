@@ -1,5 +1,5 @@
 // Service Worker: Seite auch bei schlechtem Netz öffnen (Netz zuerst, sonst Zwischenspeicher)
-const VERSION = '1.38.1';
+const VERSION = '1.38.2';
 const CACHE = 'umzug-v' + VERSION;
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png'];
 const WEXCORE = ['wex-core.css', 'wex-base.js', 'wex-core.js'].map(f => '/wexhainis-stundentracker/core/' + f);   // gemeinsame Bausteine, schon beim ersten Öffnen sichern

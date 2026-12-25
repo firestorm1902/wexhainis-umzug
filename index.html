@@ -27,6 +27,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap" rel="stylesheet" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="description" content="Umzüge der Wexhainer Narrenzunft: anmelden, mitfahren, Termine sehen." />
+<meta property="og:type" content="website" />
+<meta property="og:locale" content="de_DE" />
+<meta property="og:title" content="WexUmzug" />
+<meta property="og:description" content="Umzüge der Wexhainer Narrenzunft: anmelden, mitfahren, Termine sehen." />
+<meta property="og:url" content="https://firestorm1902.github.io/wexhainis-umzug/" />
+<meta property="og:image" content="https://firestorm1902.github.io/wexhainis-umzug/share.jpg?v=1" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
 <title>Wexhainer Umzüge</title>
 <link rel="stylesheet" href="/wexhainis-stundentracker/core/wex-core.css">
 <style>
@@ -472,7 +483,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.38.1';
+const APP_VERSION = '1.38.2';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -648,6 +659,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.38.2', ['Link verschickt: In WhatsApp und Co. erscheint jetzt ein Vorschaubild mit kurzer Beschreibung.', 'Falsche Links führen auf eine eigene Seite mit Knopf zurück in die App.', 'Suchmaschinen wie Google werden gebeten, die App nicht anzuzeigen.']],
   ['1.38.1', ['Liste einlesen: Bus und Auto werden jetzt an Farbe und Symbol erkannt, auch wenn im Screenshot nur ein Teil der Liste zu sehen ist. Oben steht, wie viele mit dem Bus und wie viele selber fahren.']],
   ['1.38.0', ['Warteliste: Ist der Bus voll, trägst du dich ein und siehst deine Nummer. Kinder und Familie können mit auf die Liste.', 'Wird ein Platz frei oder in der Tauschbörse freigegeben, rückt die erste Person automatisch nach, fest gebucht und mit Push-Nachricht. Das läuft bis zum Tag vor dem Umzug um 18 Uhr, danach gilt wieder die Tauschbörse.', 'Umzug-Admins sehen die Reihenfolge unter „Wer ist dabei?“ und können Personen von der Liste nehmen.']],
   ['1.37.2', ['Verwaltung: „Termine hinzufügen“ schiebt sich beim Scrollen nicht mehr über die Kopfzeile.']],
