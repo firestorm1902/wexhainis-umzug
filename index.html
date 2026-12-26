@@ -467,7 +467,7 @@ addEventListener('storage', e => { if (e.key === 'wex_hand') handApply(); if (e.
 
 <script type="module">
 /* =========================================================
-   Firebase: gleiches Projekt wie Strichliste, Stundentracker und WexSuperAdmin – gleiche Konten.
+   Firebase: gleiches Projekt wie Getränke, Stundentracker und WexSuperAdmin – gleiche Konten.
    Der Web-API-Schlüssel darf öffentlich sein; geschützt sind die Daten durch die Firestore-Regeln
    (Abschnitt „WexUmzug“ in firestore.rules, maßgeblich im Repo wexhainis-stundentracker).
    ========================================================= */
@@ -483,7 +483,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.38.2';
+const APP_VERSION = '1.38.3';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -659,6 +659,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.38.3', ['Die Strichliste heißt jetzt überall „Getränke“ bzw. „Getränke-App“, wie in WexApps.', 'Übung „Kind mitnehmen“ zeigt zuerst auf das Namensfeld.']],
   ['1.38.2', ['Link verschickt: In WhatsApp und Co. erscheint jetzt ein Vorschaubild mit kurzer Beschreibung.', 'Falsche Links führen auf eine eigene Seite mit Knopf zurück in die App.', 'Suchmaschinen wie Google werden gebeten, die App nicht anzuzeigen.']],
   ['1.38.1', ['Liste einlesen: Bus und Auto werden jetzt an Farbe und Symbol erkannt, auch wenn im Screenshot nur ein Teil der Liste zu sehen ist. Oben steht, wie viele mit dem Bus und wie viele selber fahren.']],
   ['1.38.0', ['Warteliste: Ist der Bus voll, trägst du dich ein und siehst deine Nummer. Kinder und Familie können mit auf die Liste.', 'Wird ein Platz frei oder in der Tauschbörse freigegeben, rückt die erste Person automatisch nach, fest gebucht und mit Push-Nachricht. Das läuft bis zum Tag vor dem Umzug um 18 Uhr, danach gilt wieder die Tauschbörse.', 'Umzug-Admins sehen die Reihenfolge unter „Wer ist dabei?“ und können Personen von der Liste nehmen.']],
@@ -894,7 +895,7 @@ async function takeSeat(sid) {
 }
 
 /* ---------- Familie ----------
-   Kinder ohne Konto (famkids/{ich}.k, gemeinsam mit der Strichliste) und Familienmitglieder, für die ich bezahle (fam mit payer = ich, st ok).
+   Kinder ohne Konto (famkids/{ich}.k, gemeinsam mit der Getränke-App) und Familienmitglieder, für die ich bezahle (fam mit payer = ich, st ok).
    Anmelden nur über die Server-Funktion umzListe (op fam), damit kein Busplatz doppelt vergeben wird. Was jemand selbst gewählt hat, bleibt. */
 const isMinor = () => !!(S.me && S.me.minor);
 const entOf = (eid, is) => { const s = S.seats.find(x => x.eid === eid && is(x)); if (s) return Object.assign({ bus: true }, s); return S.selfs.find(x => x.eid === eid && is(x)) || null; };
@@ -931,11 +932,11 @@ function famCard() {
   return `<section class="card" id="famCard" style="margin-top:18px"><h3>Familie</h3><p class="mut" style="margin:4px 0 8px;font-size:.92rem">Kinder ohne eigenes Konto meldest du hier mit an, mit eigenem Busplatz. Du findest sie danach bei jedem Termin.</p>
     ${K.map(n => `<div class="famr"><span><b>${esc(n)}</b><small>Kind ohne Konto</small></span><span class="famb"><button type="button" class="btn dng sm" data-a="famDel" data-w="${esc(n)}" aria-label="${esc(n)} entfernen">Entfernen</button></span></div>`).join('')}${M.map(f => `<div class="famr"><span><b>${esc(pubN(f.id, f.n))}</b><small>Mit eigenem Konto</small></span></div>`).join('')}
     <div class="btns"><button type="button" class="btn sec" data-a="famAdd" data-nobusy>+ Kind ohne Konto</button></div>
-    <p class="mut" style="margin:8px 0 0;font-size:.85rem">Dieselbe Familie gilt in der Strichliste. Familienmitglieder mit eigenem Konto lädst du dort unter „Konto“ → „Familie“ ein.</p></section>`;
+    <p class="mut" style="margin:8px 0 0;font-size:.85rem">Dieselbe Familie gilt in der Getränke-App. Familienmitglieder mit eigenem Konto lädst du dort unter „Konto“ → „Familie“ ein.</p></section>`;
 }
 function famAdd() {
   if ((S.kids || []).length >= 10) return toast('Höchstens 10 Kinder.');
-  $('mT').textContent = 'Kind ohne Konto'; $('mX').textContent = 'Du meldest das Kind bei den Umzügen mit an. In der Strichliste kannst du auch Getränke für das Kind buchen.';
+  $('mT').textContent = 'Kind ohne Konto'; $('mX').textContent = 'Du meldest das Kind bei den Umzügen mit an. In der Getränke-App kannst du auch Getränke für das Kind buchen.';
   $('mB').innerHTML = '<form id="famF" style="flex:1 1 100%"><label for="famN">Vorname</label><input id="famN" maxlength="20" autocomplete="off" required><div class="btns"><button type="button" class="btn sec" id="famX">Abbrechen</button><button type="submit" class="btn">Hinzufügen</button></div></form>';
   $('modal').hidden = false; setTimeout(() => $('famN').focus(), 30); $('famX').onclick = () => { $('modal').hidden = true; };
   $('famF').onsubmit = ev => {
@@ -946,7 +947,7 @@ function famAdd() {
 }
 async function famDel(n) {
   const ev = S.events.filter(e => !isPast(e) && entOf(e.id, myKid(n))), op = ev.filter(e => !e.closed), cl = ev.length - op.length;
-  if (!await ask(n + ' entfernen?', (op.length ? n + ' wird bei ' + op.length + (op.length === 1 ? ' Termin' : ' Terminen') + ' abgemeldet. ' : '') + (cl ? 'Bei ' + cl + (cl === 1 ? ' Termin' : ' Terminen') + ' ist die Anmeldung geschlossen, dort bleibt der Eintrag. ' : '') + 'Auch in der Strichliste ist das Kind dann weg. Schon gebuchte Getränke bleiben.', 'Entfernen', true)) return;
+  if (!await ask(n + ' entfernen?', (op.length ? n + ' wird bei ' + op.length + (op.length === 1 ? ' Termin' : ' Terminen') + ' abgemeldet. ' : '') + (cl ? 'Bei ' + cl + (cl === 1 ? ' Termin' : ' Terminen') + ' ist die Anmeldung geschlossen, dort bleibt der Eintrag. ' : '') + 'Auch in der Getränke-App ist das Kind dann weg. Schon gebuchte Getränke bleiben.', 'Entfernen', true)) return;
   return run(async () => { for (const e of op) await famCall(e.id, 'kid:' + n, 'out'); for (const e of S.events) if (!op.includes(e) && waitNr(e.id, y => y.par === S.user.uid && y.name === n)) await waitCall(e.id, 'kid:' + n, false);
     const x = [...document.querySelectorAll('[data-a=famDel]')].find(q => q.dataset.w === n); if (x) binFly(x.closest('.famr').firstElementChild);   // Mülleimer selbst zeigen: gespeichert wird per setDoc, das Sicherheitsnetz greift da nicht
     await F.setDoc(F.doc(db, 'famkids', S.user.uid), { k: (S.kids || []).filter(x => x !== n), t: Date.now() }); }, 'Entfernt.');
@@ -1079,18 +1080,18 @@ function restoreForm(o) { const f = $('evForm'); if (!f) return; [...f.elements]
 
 function renderLogin(app) {
   app.innerHTML = `<div class="view">
-    <h2>Anmelden</h2><p class="lead">Mit demselben Konto wie in der Getränke-Strichliste und im Stundentracker.</p>
+    <h2>Anmelden</h2><p class="lead">Mit demselben Konto wie in der Getränke-App und im Stundentracker.</p>
     <form class="card" id="login">
       <label for="aMail">E-Mail</label><input id="aMail" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" required>
       <label for="aPw">Passwort</label><div class="pw"><input id="aPw" type="password" autocomplete="current-password" required><button type="button" data-a="eye" aria-label="Passwort anzeigen">👁</button></div>
       <div class="btns"><button class="btn" type="submit">Anmelden</button></div>
       <div class="btns"><button class="btn sec" type="button" data-a="forgot">Passwort vergessen?</button></div>
-      <p class="mut" style="margin:12px 0 0;font-size:.85rem">Noch kein Konto? Registriere dich in der Getränke-Strichliste oder im Stundentracker. Nach der Freischaltung kannst du dich hier anmelden.</p>
+      <p class="mut" style="margin:12px 0 0;font-size:.85rem">Noch kein Konto? Registriere dich in der Getränke-App oder im Stundentracker. Nach der Freischaltung kannst du dich hier anmelden.</p>
     </form></div>`;
 }
 function renderGate(app) {
   if (!S.supChecked) { app.innerHTML = '<div class="skel" role="status" aria-label="Lädt …"><i></i><i></i><i></i></div>'; return; }
-  const why = !S.me ? 'Für dein Konto gibt es noch kein Profil. Melde dich einmal in der Strichliste oder im Stundentracker an.'
+  const why = !S.me ? 'Für dein Konto gibt es noch kein Profil. Melde dich einmal in der Getränke-App oder im Stundentracker an.'
     : S.me.pending ? 'Dein Konto wartet noch auf die Freischaltung durch den Verein.'
     : acctOk() && S.me.umzBlock ? 'Du bist für WexUmzug gesperrt. Deine anderen Wex-Apps kannst du weiter nutzen. Fragen? Wende dich an den Vorstand.'
     : acctOk() ? 'Dein Konto ist für WexUmzug noch nicht freigegeben. Der Verein schaltet dich frei – danach geht es hier automatisch los.'
@@ -1629,7 +1630,7 @@ $('who').onclick = () => { S.view = 'konto'; S.choose = null; S.edit = null; ren
 function acctFill(b, inView) {
   const m = document.documentElement.dataset.mode || 'auto', fx = fxMode();
   const nm = myName(), role = S.isSuper ? 'Super-Admin' : isAdm() ? 'Umzug-Admin' : 'Mitglied';
-  b.innerHTML = `<div class="acct" style="flex:1 1 100%">${inView ? `<div class="card acard"><span class="av" style="--s:52px" aria-hidden="true">${avImg ? '<img src="' + esc(avImg) + '" alt="">' : esc(initials(nm))}</span><span><b>${wexNkH(S.user.uid, nm || 'Konto')}</b><small class="mut">${esc(role)} · ${esc(S.user.email || '')}</small><small class="mut">Profilbild, Name und Passwort änderst du in der Strichliste oder im Stundentracker (gilt für alle Apps).</small></span></div>${wexNkRow()}` : ''}
+  b.innerHTML = `<div class="acct" style="flex:1 1 100%">${inView ? `<div class="card acard"><span class="av" style="--s:52px" aria-hidden="true">${avImg ? '<img src="' + esc(avImg) + '" alt="">' : esc(initials(nm))}</span><span><b>${wexNkH(S.user.uid, nm || 'Konto')}</b><small class="mut">${esc(role)} · ${esc(S.user.email || '')}</small><small class="mut">Profilbild, Name und Passwort änderst du in der Getränke-App oder im Stundentracker (gilt für alle Apps).</small></span></div>${wexNkRow()}` : ''}
     <b class="lbl">Darstellung</b><div class="seg2" role="group" aria-label="Darstellung">${['auto', 'light', 'dark'].map(k => `<button type="button" data-th="${k}" class="${m === k ? 'on' : ''}">${THEME_NAME[k]}</button>`).join('')}</div>
     <b class="lbl">Effekte</b><small>Normal: alle Animationen. Dezent: nur Haken, Zahlen und Überblenden. Aus: keine Animationen. Gilt für alle Wex-Apps auf diesem Handy.</small>
     <div class="seg2" role="group" aria-label="Effekte">${[['normal', 'Normal'], ['dezent', 'Dezent'], ['aus', 'Aus']].map(([k, l]) => `<button type="button" data-fx="${k}" class="${fx === k ? 'on' : ''}">${l}</button>`).join('')}</div>
