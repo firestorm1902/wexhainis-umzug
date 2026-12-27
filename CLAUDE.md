@@ -103,3 +103,4 @@ Nur über den Kern: `wexWait(art, text, klein)` und `wexWaitBox(art, text)` (sie
 
 - **Karte mit allen Orten:** `mapAll(L)` (Knopf `mapBtn` in Übersicht und Liste) zeigt genau die Termine der aktuellen Liste. Genauer Punkt = `e.map`, sonst ungefähr `wxPlace(e)`.
 - **Kleine Karte im Termin:** `miniH`/`miniSync` (`evHead(e, true)` in Termine und Meine). `MINI[id].el` wird nach jedem `render()` wieder eingehängt, nicht neu geladen.
+- **Kartendesign:** steckt ganz im Kern (`core/wex-map.js`). Beim Ändern dort die Zahl in `wex-map.js?v=` (`mapLib`) erhöhen. Höchstens 3 kleine Karten gleichzeitig (WebGL).

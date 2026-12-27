@@ -491,7 +491,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.52.0';
+const APP_VERSION = '1.53.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -667,6 +667,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.53.0', ['Neue Karte in Wespenfarben, bei Nacht dunkel und bei Tag hell. Jeder Termin ist eine Wabe mit Datum. Ist der Ort genau gesetzt, siehst du die Häuser in 3D.', 'Neu auf der Karte: „Tour abfliegen“. Eine Wespe fliegt mit dir von Termin zu Termin und zählt die Kilometer.']],
   ['1.52.0', ['In jedem Termin mit Ort lässt sich jetzt mit „Karte einblenden“ eine kleine Karte aufklappen. Ein Tipp darauf macht sie groß.']],
   ['1.51.0', ['Neu: „Alle auf der Karte“ unter Übersicht und Termine zeigt, wo es überall hingeht. Grün heißt angemeldet, gelb noch offen. Tippe auf einen Punkt, um den Termin zu sehen.', 'Der Ort eines Termins öffnet jetzt immer deine Karten-App, auch ohne genauen Punkt.']],
   ['1.50.0', ['Verwaltung: Den Ort eines Termins wählst du jetzt auch auf der Karte. Suchen oder antippen, die Adresse trägt sich selbst ein. Mitglieder öffnen den Ort mit einem Tipp in ihrer Karten-App.', 'Verwaltung: Neues Feld „Link“, zum Beispiel für die Seite des Veranstalters. Er steht beim Termin unter dem Hinweis.']],
@@ -1229,11 +1230,11 @@ function miniH(e) {
 const miniOff = id => { const m = MINI[id]; if (!m) return; delete MINI[id]; if (m.map) m.map.remove(); };
 function miniSync() {
   Object.keys(MINI).forEach(id => {
-    const e = evById(id), p = e && mapPos(e); if (!p) return miniOff(id); const k = [p.la, p.lo, !e.map, mapSt(e)].join(); let m = MINI[id];
+    const e = evById(id), p = e && mapPos(e); if (!p) return miniOff(id); const k = [p.la, p.lo, !e.map, mapSt(e), e.date, document.documentElement.dataset.theme].join(); let m = MINI[id];
     if (m.k !== k) { miniOff(id); m = MINI[id] = { k, el: document.createElement('div') }; }
     const box = document.querySelector('[data-mini="' + CSS.escape(id) + '"]'); if (!box) return; if (m.el.parentNode !== box) box.replaceChildren(m.el);
     if (m.go) return; m.go = true;
-    mapLib().then(ok => ok && MINI[id] === m ? wexMap.mini(m.el, { la: p.la, lo: p.lo, ap: !e.map, st: mapSt(e), tap: () => { const x = evById(id); if (x) mapAll([x]); } }) : null).then(map => { if (MINI[id] !== m) { if (map) map.remove(); } else if (map) m.map = map; else m.go = false; });
+    mapLib().then(ok => ok && MINI[id] === m ? wexMap.mini(m.el, { la: p.la, lo: p.lo, ap: !e.map, st: mapSt(e), d: e.date, tap: () => { const x = evById(id); if (x) mapAll([x]); } }) : null).then(map => { if (MINI[id] !== m) { if (map) map.remove(); } else if (map) m.map = map; else m.go = false; });
   });
 }
 addEventListener('online', () => { if (S.user) miniSync(); });
@@ -1428,7 +1429,7 @@ function syncPlace() {
 }
 async function mapLib() {
   if (window.wexMap) return true;
-  try { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/wexhainis-stundentracker/core/wex-map.js?v=3'; s.onload = ok; s.onerror = () => { s.remove(); no(); }; document.head.append(s); }); return true; }
+  try { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/wexhainis-stundentracker/core/wex-map.js?v=4'; s.onload = ok; s.onerror = () => { s.remove(); no(); }; document.head.append(s); }); return true; }
   catch (e) { toast(navigator.onLine === false ? 'Du bist offline. Die Karte braucht Internet.' : 'Die Karte lädt gerade nicht. Bitte versuch es später nochmal.'); return false; }
 }
 // Karte mit allen Orten: genauer Punkt (e.map), sonst ungefähr der Ort fürs Wetter (gewählt oder aus Titel und Ort erkannt)
@@ -1436,7 +1437,7 @@ async function mapAll(L) {
   if (!await mapLib() || document.querySelector('.wmp')) return; const miss = window.wexWeather ? L.filter(e => !e.map && wxPlace(e) === undefined) : [];
   if (miss.length && navigator.onLine !== false) { let stop = false; await Promise.race([(async () => { for (const e of miss) { if (stop) return; await wexWeather.guess(wxText(e)); } })().catch(() => {}), new Promise(r => setTimeout(r, 4000))]); stop = true; if (document.querySelector('.wmp')) return; }
   const no = [], items = []; L.forEach((e, i) => { const p = e.map || (window.wexWeather ? wxPlace(e) : e.wx); if (!p) return no.push(e.title); 
-    items.push({ id: e.id, la: p.la + (window.__DEMO ? (i % 3) / 10 : 0), lo: p.lo + (window.__DEMO ? i / 9 : 0), t: e.title, s: dlabel(e.date) + (e.place || p.n ? ' · ' + (e.place || p.n) : ''), st: mapSt(e), ap: !e.map, url: window.__DEMO ? '' : mapUrl(e) }); });
+    items.push({ id: e.id, la: p.la + (window.__DEMO ? (i % 3) / 10 : 0), lo: p.lo + (window.__DEMO ? i / 9 : 0), t: e.title, s: dlabel(e.date) + (e.place || p.n ? ' · ' + (e.place || p.n) : ''), st: mapSt(e), d: e.date, ap: !e.map, url: window.__DEMO ? '' : mapUrl(e) }); });
   if (!items.length) return toast('Bei diesen Terminen ist noch kein Ort bekannt.');
   wexMap.show({ title: L.length === 1 ? L[0].title : S.view === 'list' && S.past ? 'Hier waren wir' : 'Hier geht es hin', items, none: no.length ? 'Noch ohne Ort: ' + no.join(', ') : '', open: openEv });
 }
@@ -1809,7 +1810,7 @@ document.addEventListener('click', async ev => {
     case 'edit': posKeep('adm', evSel(id)); S.edit = id; render(); scrollTo({ top: 0 }); return;
     case 'wxNew': { const e = S.events.find(x => x.id === id), p = e && wxPlace(e); if (p) wexWeather.renew(p, b).then(m => { if (!S.edit && !S.imp) render(); toast(m); }); return; }
     case 'mapPick': return void mapPick();
-    case 'mini': if (MINI[id]) miniOff(id); else { MINI[id] = { el: document.createElement('div') }; } render(); document.querySelector('.mnb[data-id="' + CSS.escape(id) + '"]')?.focus({ preventScroll: true }); return;
+    case 'mini': if (MINI[id]) miniOff(id); else { const K = Object.keys(MINI); if (K.length > 2) miniOff(K[0]); MINI[id] = { el: document.createElement('div') }; } render(); document.querySelector('.mnb[data-id="' + CSS.escape(id) + '"]')?.focus({ preventScroll: true }); return;
     case 'mapAll': return void mapAll(S.view === 'list' && S.lmode !== 'cal' ? lstNow() : sorted(S.events.filter(e => !isPast(e))));
     case 'mapX': $('evForm').elements.map.value = ''; syncPlace(); return;
     case 'wxPick': wexWeather.pick({ title: 'Ort fürs Wetter', text: 'Meist der Ort des Umzugs, nicht der Treffpunkt für den Bus.', off: 'Automatisch erkennen', done: p => { const f = $('evForm'); if (!f) return; f.elements.wx.value = p ? JSON.stringify(p) : ''; $('wxT').innerHTML = wxFormT(p); } }); return;
