@@ -1,8 +1,8 @@
 // Service Worker: Seite auch bei schlechtem Netz öffnen (Netz zuerst, sonst Zwischenspeicher)
-const VERSION = '1.38.3';
+const VERSION = '1.39.0';
 const CACHE = 'umzug-v' + VERSION;
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png'];
-const WEXCORE = ['wex-core.css', 'wex-base.js', 'wex-core.js'].map(f => '/wexhainis-stundentracker/core/' + f);   // gemeinsame Bausteine, schon beim ersten Öffnen sichern
+const WEXCORE = ['wex-core.css', 'wex-base.js', 'wex-core.js', 'wex-weather.js'].map(f => '/wexhainis-stundentracker/core/' + f);   // gemeinsame Bausteine, schon beim ersten Öffnen sichern
 // Firebase (versionierte Adresse, ändert sich nie) und Schriften: eigener Speicher, von WexUmzug, Chat und WexApps gemeinsam genutzt, übersteht Updates
 const FBC = 'wex-fb', LIBS = ['app', 'auth', 'firestore'].map(x => 'https://www.gstatic.com/firebasejs/13.4.0/firebase-' + x + '.js');
 const keep = (name, list, opt) => caches.open(name).then(c => Promise.all(list.map(u => (opt ? Promise.resolve() : c.match(u)).then(h => h || c.add(new Request(u, opt))).catch(() => {}))));

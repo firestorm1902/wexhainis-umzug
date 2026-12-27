@@ -87,6 +87,7 @@ small{font-size:.82rem}
 .date{font-size:.86rem;color:var(--mu)}
 .kind{font-size:.74rem;font-weight:700;color:#141414;background:var(--wy);border-radius:999px;padding:2px 9px;white-space:nowrap}
 .kind.k-Intern{background:transparent;color:var(--mu);border:1.5px solid var(--line)}
+.wxe{display:flex;gap:10px;align-items:center;margin:10px 0 0;padding:9px 12px;border:1px solid var(--line);border-radius:12px}.wxe b,.wxe small{display:block}.wxe b{font-size:.95rem}.wxe small{color:var(--mu);font-size:.82rem}.wxs{display:flex;flex-direction:column;align-items:center;flex:none;min-width:34px}.wxs small{font-weight:600}.wxo{display:flex;align-items:center;gap:10px}.wxo span{flex:1;min-width:0}
 .meta{font-size:.88rem;color:var(--mu);margin:4px 0 0;display:flex;flex-wrap:wrap;gap:2px 12px}
 .bar{height:7px;border-radius:4px;background:var(--line);margin:8px 0 2px;overflow:hidden}
 .bar i{display:block;height:100%;border-radius:4px;background:var(--wy);transition:width .4s ease}
@@ -299,6 +300,7 @@ html.wex-emb .top{padding-top:0}
 <div class="modal" id="modal" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="mT"><h3 id="mT"></h3><p id="mX" class="mut"></p><div class="btns" id="mB"></div></div></div>
 
 <script src="/wexhainis-stundentracker/core/wex-base.js"></script>
+<script src="/wexhainis-stundentracker/core/wex-weather.js"></script>
 <script>
 document.documentElement.classList.add('nm');
 addEventListener('storage', e => { if (e.key === 'wex_fx') fxApply(); });
@@ -483,7 +485,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.38.3';
+const APP_VERSION = '1.39.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -659,6 +661,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.39.0', ['Neu: Wetter für die anstehenden Umzüge, sobald eine Vorhersage da ist (etwa zwei Wochen vorher). Mit Uhrzeit am Termin auch für den Beginn.', 'Verwaltung: Den Ort fürs Wetter erkennt die App aus Titel und Ort. Stimmt er nicht, wählst du ihn beim Bearbeiten des Termins.']],
   ['1.38.3', ['Die Strichliste heißt jetzt überall „Getränke“ bzw. „Getränke-App“, wie in WexApps.', 'Übung „Kind mitnehmen“ zeigt zuerst auf das Namensfeld.']],
   ['1.38.2', ['Link verschickt: In WhatsApp und Co. erscheint jetzt ein Vorschaubild mit kurzer Beschreibung.', 'Falsche Links führen auf eine eigene Seite mit Knopf zurück in die App.', 'Suchmaschinen wie Google werden gebeten, die App nicht anzuzeigen.']],
   ['1.38.1', ['Liste einlesen: Bus und Auto werden jetzt an Farbe und Symbol erkannt, auch wenn im Screenshot nur ein Teil der Liste zu sehen ist. Oben steht, wie viele mit dem Bus und wie viele selber fahren.']],
@@ -967,6 +970,7 @@ async function saveEvent(form) {
     kind: g('kind').value, bus: g('bus').checked, cap: Math.max(0, Math.min(150, parseInt(g('cap').value, 10) || 0)),
     dep: g('dep').value.trim().slice(0, 120), note: g('note').value.trim().slice(0, 500), closed: g('closed').checked
   };
+  try { const w = JSON.parse(g('wx').value || 'null'); if (w) d.wx = { n: w.n, r: w.r || '', la: w.la, lo: w.lo }; } catch (e) {}
   if (!d.title) throw userErr('Bitte einen Titel eingeben.');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date)) throw userErr('Bitte ein Datum wählen.');
   if (!d.bus) d.cap = 0;
@@ -1073,6 +1077,7 @@ function render() {
   if (window.wexKeepUI) wexKeepUI(app, draw, key); else draw();
   if (S.view === 'konto' && ready && $('acctV') && !$('acctV').firstChild) acctFill($('acctV'), true);
   if (keepFocus && $(keepFocus)) try { $(keepFocus).focus(); } catch (e) {}
+  if (ready && (S.view === 'home' || S.view === 'list' || S.view === 'mine')) wxLoad();
 }
 // Formular der Verwaltung beim Neuaufbau (Live-Daten) nicht verlieren
 function saveForm() { const f = $('evForm'); if (!f) return null; const o = {}; [...f.elements].forEach(x => { if (x.name) o[x.name] = x.type === 'checkbox' ? x.checked : x.value; }); return o; }
@@ -1115,12 +1120,33 @@ function busLine(e) {
   const n = seatsOf(e.id).length, full = n >= e.cap;
   return `<span>Bus: <span class="odo" data-k="b${esc(e.id)}">${n}</span> von ${e.cap} Plätzen belegt${full ? ' · <b style="color:var(--pen)">voll</b>' : ''}${waitOf(e.id).length ? ' · ' + waitOf(e.id).length + ' auf der Warteliste' : ''}</span>`;
 }
+/* ---------- Wetter (Kern: wex-weather.js): Ort = e.wx (vom Umzug-Admin gewählt), sonst aus Titel und Ort geraten ---------- */
+const wxText = e => (e.title || '') + ' , ' + (e.place || ''), wxSoon = e => !isPast(e) && e.date <= addDays(todayISO(), 15);
+const wxPlace = e => e.wx || wexWeather.peekGuess(wxText(e)); let wxBusy = false, wxFail = 0;
+function wxDay(e) { if (!window.wexWeather || !wxSoon(e)) return null; const p = wxPlace(e), w = p && wexWeather.peek(p); return w ? wexWeather.day(w, e.date, e.time) : null; }
+async function wxLoad() {   // fehlende oder ältere Vorhersagen nacheinander holen, danach höchstens einmal neu zeichnen
+  if (!window.wexWeather || wxBusy || document.hidden || navigator.onLine === false || Date.now() - wxFail < 3e5) return; wxBusy = true; let neu = false;
+  try { for (const e of sorted(S.events.filter(wxSoon))) {
+    let p = wxPlace(e); if (p === undefined) { p = await wexWeather.guess(wxText(e)); neu = neu || !!p; }
+    if (!p || wexWeather.fresh(p) || wexWeather.failed(p)) continue; const was = (wexWeather.peek(p) || {}).t, w = await wexWeather.load(p); if (w && w.t !== was) neu = true;
+  } } catch (e) { wxFail = Date.now(); console.warn('Wetter', e); }
+  wxBusy = false; if (neu && S.user && !S.edit && !S.imp) render();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.user) wxLoad(); });
+addEventListener('online', () => { wxFail = 0; if (S.user) wxLoad(); });
+const wxIco = (x, n) => wexWeather.icon(x.at ? x.at.c : x.c, !!x.at && (x.at.h < 7 || x.at.h > 18), n);
+const wxShort = e => { const x = wxDay(e); return x ? `<span class="wxs" role="img" aria-label="Wetter: ${x.t}, ${x.min} bis ${x.max} Grad">${wxIco(x, 22)}<small>${x.at ? x.at.x : x.max}°</small></span>` : ''; };
+function wxLine(e) {
+  const x = wxDay(e); if (!x) return ''; const p = wxPlace(e), a = x.at;
+  return `<div class="wxe">${wxIco(x, 30)}<span><b>${a ? `Um ${a.h} Uhr ${a.x}°, ${wexWeather.text(a.c)}` : `${x.t}, ${x.min}° bis ${x.max}°`}</b><small>${[a ? `Tag ${x.min}° bis ${x.max}°` : '', (a ? a.r : x.rain) != null ? `Niederschlag ${a ? a.r : x.rain} %` : '', x.gust >= 50 ? `Böen bis ${x.gust} km/h` : '', x.far ? 'noch unsicher' : ''].filter(Boolean).join(' · ')}</small><small>${esc(p.n)}${p.am && p.r ? ' (' + esc(p.r) + ')' : ''} · ${wexWeather.CREDIT}</small></span></div>`;
+}
+const wxFormT = p => p ? `<b>${esc(p.n)}</b>${p.r ? ' (' + esc(p.r) + ')' : ''}` : 'Wird aus Titel und Ort erkannt.';
 function evHead(e) {
   const u = until(e.date);
   return `<div class="row"><span class="date">${dlabel(e.date)}${u ? ' · ' + u : ''}</span>${e.kind ? `<span class="kind k-${esc(e.kind)}">${esc(e.kind === 'Intern' ? 'Interne Veranstaltung' : e.kind)}</span>` : ''}</div>
     <h3 style="margin-top:4px">${esc(e.title)}</h3>
     <div class="meta">${e.time ? `<span>🕒 ${esc(e.time)}</span>` : ''}${e.place ? `<span>📍 ${esc(e.place)}</span>` : ''}${e.bus && e.dep ? `<span>🚌 ${esc(e.dep)}</span>` : ''}</div>
-    ${e.note ? `<p class="mut" style="margin:6px 0 0;font-size:.9rem;white-space:pre-line">${esc(e.note)}</p>` : ''}`;
+    ${e.note ? `<p class="mut" style="margin:6px 0 0;font-size:.9rem;white-space:pre-line">${esc(e.note)}</p>` : ''}${wxLine(e)}`;
 }
 function people(e, adm) {
   const seats = seatsOf(e.id).sort((a, b) => a.name.localeCompare(b.name, 'de')), alls = selfsOf(e.id).sort((a, b) => a.name.localeCompare(b.name, 'de')), selfs = alls.filter(s => !isOpen(s)), opens = alls.filter(isOpen), nos = (isAdm() ? nosOf(e.id) : []).sort((a, b) => a.name.localeCompare(b.name, 'de')), wl = isAdm() ? waitOf(e.id) : [];
@@ -1197,7 +1223,7 @@ function myState(e) {
 function hRow(e) {
   const d = new Date(e.date + 'T12:00:00'), [k, t] = myState(e), u = until(e.date);
   return `<button type="button" class="hrow" data-a="openEv" data-id="${esc(e.id)}"><span class="hd"><small>${WD[d.getDay()].slice(0, 2)}</small><b>${e.date.slice(8, 10)}</b><small>${e.date.slice(5, 7)}.</small></span>
-    <span class="hm"><b>${esc(e.title)}</b><small class="mut">${[u, e.time, e.place].filter(Boolean).map(esc).join(' · ')}</small><span class="hs ${k}">${t}</span></span><span class="hgo" aria-hidden="true">›</span></button>`;
+    <span class="hm"><b>${esc(e.title)}</b><small class="mut">${[u, e.time, e.place].filter(Boolean).map(esc).join(' · ')}</small><span class="hs ${k}">${t}</span></span>${wxShort(e)}<span class="hgo" aria-hidden="true">›</span></button>`;
 }
 function viewHome() {
   const n = hDays(), t = todayISO(), end = addDays(t, n - 1);
@@ -1207,7 +1233,7 @@ function viewHome() {
   const kpi = (v, l) => `<div class="hk"><b>${v}</b><small>${l}</small></div>`;
   return `<h2>Übersicht</h2><p class="lead">Was steht in den nächsten ${n} Tagen an?</p>${seg}
     <div class="hks">${kpi(inR.length, inR.length === 1 ? 'Termin' : 'Termine')}${kpi(mine, 'angemeldet')}${kpi(open, 'offen für dich')}</div>
-    ${inR.length ? `<div class="card hlist">${inR.map(hRow).join('')}</div>` : `<div class="card empty">Keine Termine in den nächsten ${n} Tagen.</div>`}
+    ${inR.length ? `<div class="card hlist">${inR.map(hRow).join('')}</div>${inR.some(wxDay) ? `<p class="mut" style="margin:4px 2px 0;text-align:right">${wexWeather.CREDIT}</p>` : ''}` : `<div class="card empty">Keine Termine in den nächsten ${n} Tagen.</div>`}
     ${next ? `<p class="mut" style="font-size:.9rem;margin:12px 2px">Danach: <b>${esc(next.title)}</b> am ${dlabel(next.date)} (${until(next.date)})</p>` : ''}
     <div class="btns"><button type="button" class="btn sec sm" data-a="go" data-v="list">Alle Termine</button><button type="button" class="btn sec sm" data-a="toCal">Kalender</button></div>`;
 }
@@ -1286,6 +1312,7 @@ function evForm(e) {
     <div><label for="fK">Art</label><select id="fK" name="kind"><option value="">–</option>${KINDS.map(k => `<option ${v.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></div></div>
     <div class="grid2"><div><label for="fZ">Uhrzeit</label><input id="fZ" name="time" maxlength="40" placeholder="z. B. 14:00–17:00" value="${esc(v.time)}"></div>
     <div><label for="fO">Ort / Treffpunkt</label><input id="fO" name="place" maxlength="80" value="${esc(v.place)}"></div></div>
+    ${window.wexWeather ? `<label id="wxL">Ort fürs Wetter</label><input type="hidden" name="wx" value="${esc(v.wx ? JSON.stringify(v.wx) : '')}"><div class="wxo"><span id="wxT" class="mut">${wxFormT(v.wx || (e && wexWeather.peekGuess(wxText(e))))}</span><button type="button" class="btn sec sm" data-a="wxPick" aria-describedby="wxT" data-nobusy>Ändern</button></div>` : ''}
     <label class="chk"><input type="checkbox" class="wsw" name="bus" id="fB" ${v.bus ? 'checked' : ''}>Es fährt ein Bus</label>
     <div id="busFields" ${v.bus ? '' : 'hidden'}><div class="grid2"><div><label for="fC">Busplätze</label><input id="fC" name="cap" type="number" inputmode="numeric" min="1" max="150" value="${v.cap || 50}"></div>
     <div><label for="fA">Abfahrt</label><input id="fA" name="dep" maxlength="120" placeholder="z. B. 12:30 am Rathaus" value="${esc(v.dep)}"></div></div></div>
@@ -1587,6 +1614,7 @@ document.addEventListener('click', async ev => {
     case 'impGo': S.imp.text = $('impT').value; return impRead(null);
     case 'impPut': return run(impPut, '', b);
     case 'edit': S.edit = id; render(); scrollTo({ top: 0 }); return;
+    case 'wxPick': wexWeather.pick({ title: 'Ort fürs Wetter', text: 'Meist der Ort des Umzugs, nicht der Treffpunkt für den Bus.', off: 'Automatisch erkennen', done: p => { const f = $('evForm'); if (!f) return; f.elements.wx.value = p ? JSON.stringify(p) : ''; $('wxT').innerHTML = wxFormT(p); } }); return;
     case 'editX': S.edit = null; render(); return;
     case 'del': return run(async () => { if (await delEvent(id)) toast('Termin gelöscht.'); });
     case 'close': { const e = evById(id); return run(() => F.updateDoc(F.doc(db, 'umzuege', id), { closed: b.dataset.c === '1' }), b.dataset.c === '1' ? 'Anmeldung geschlossen.' : 'Anmeldung geöffnet.'); }
