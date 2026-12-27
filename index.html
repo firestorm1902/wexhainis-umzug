@@ -88,6 +88,7 @@ small{font-size:.82rem}
 .kind{font-size:.74rem;font-weight:700;color:#141414;background:var(--wy);border-radius:999px;padding:2px 9px;white-space:nowrap}
 .kind.k-Intern{background:transparent;color:var(--mu);border:1.5px solid var(--line)}
 .wxe{display:flex;gap:10px;align-items:center;margin:10px 0 0;padding:9px 12px;border:1px solid var(--line);border-radius:12px}.wxl8{margin:8px 0 0;font-size:.86rem}.wxe>span{min-width:0}.wxe b,.wxe small{display:block}.wxe b{font-size:.95rem}.wxe small{color:var(--mu);font-size:.82rem}.wxs{display:flex;flex-direction:column;align-items:center;flex:none;min-width:34px}.wxs small{font-weight:600}.wxo{display:flex;align-items:center;gap:10px}.wxo span{flex:1;min-width:0}
+.hbt{margin:8px 0 14px;gap:8px}@media(max-width:420px){.hbt{flex-wrap:nowrap}.hbt .btn{flex:1 1 auto;padding-left:8px;padding-right:8px;white-space:nowrap}}
 .mnb{border:0;background:none;color:var(--mu);font:inherit;font-size:.88rem;padding:0;min-height:44px;cursor:pointer}.mnb span{text-decoration:underline;text-underline-offset:3px}
 .mlk{color:inherit;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;display:inline-block;padding:10px 0;margin:-10px 0}p>.mlk{margin:0;font-size:.9rem}
 .meta{font-size:.88rem;color:var(--mu);margin:4px 0 0;display:flex;flex-wrap:wrap;gap:2px 12px}
@@ -491,7 +492,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.53.0';
+const APP_VERSION = '1.53.1';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -667,6 +668,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.53.1', ['Karte: Liefert der Kartendienst nichts, kommt jetzt immer automatisch die Karte von OpenStreetMap.', 'Übersicht: „Alle Termine“, „Kalender“ und „Alle auf der Karte“ stehen jetzt ganz oben.']],
   ['1.53.0', ['Neue Karte in Wespenfarben, bei Nacht dunkel und bei Tag hell. Jeder Termin ist eine Wabe mit Datum. Ist der Ort genau gesetzt, siehst du die Häuser in 3D.', 'Neu auf der Karte: „Tour abfliegen“. Eine Wespe fliegt mit dir von Termin zu Termin und zählt die Kilometer.']],
   ['1.52.0', ['In jedem Termin mit Ort lässt sich jetzt mit „Karte einblenden“ eine kleine Karte aufklappen. Ein Tipp darauf macht sie groß.']],
   ['1.51.0', ['Neu: „Alle auf der Karte“ unter Übersicht und Termine zeigt, wo es überall hingeht. Grün heißt angemeldet, gelb noch offen. Tippe auf einen Punkt, um den Termin zu sehen.', 'Der Ort eines Termins öffnet jetzt immer deine Karten-App, auch ohne genauen Punkt.']],
@@ -1339,11 +1341,10 @@ function viewHome() {
   const mine = inR.filter(e => mySeat(e.id) || mySelf(e.id)).length, open = inR.filter(e => myState(e)[0] === 'open').length;
   const seg = `<div class="seg" role="group" aria-label="Zeitraum">${HDAYS.map(d => `<button type="button" data-a="days" data-d="${d}" class="${d === n ? 'on' : ''}" ${d === n ? 'aria-pressed="true"' : 'aria-pressed="false"'}>${d} Tage</button>`).join('')}</div>`;
   const kpi = (v, l) => `<div class="hk"><b>${v}</b><small>${l}</small></div>`;
-  return `<h2>Übersicht</h2><p class="lead">Was steht in den nächsten ${n} Tagen an?</p>${seg}
+  return `<h2>Übersicht</h2><div class="btns hbt"><button type="button" class="btn sec sm" data-a="go" data-v="list">Alle Termine</button><button type="button" class="btn sec sm" data-a="toCal">Kalender</button>${up.length ? mapBtn : ''}</div><p class="lead">Was steht in den nächsten ${n} Tagen an?</p>${seg}
     <div class="hks">${kpi(inR.length, inR.length === 1 ? 'Termin' : 'Termine')}${kpi(mine, 'angemeldet')}${kpi(open, 'offen für dich')}</div>
     ${inR.length ? `<div class="card hlist">${inR.map(hRow).join('')}</div>${inR.some(wxDay) ? `<p class="mut" style="margin:4px 2px 0;text-align:right">${wexWeather.CREDIT}</p>` : ''}` : `<div class="card empty">Keine Termine in den nächsten ${n} Tagen.</div>`}
-    ${next ? `<p class="mut" style="font-size:.9rem;margin:12px 2px">Danach: <b>${esc(next.title)}</b> am ${dlabel(next.date)} (${until(next.date)})</p>` : ''}
-    <div class="btns"><button type="button" class="btn sec sm" data-a="go" data-v="list">Alle Termine</button><button type="button" class="btn sec sm" data-a="toCal">Kalender</button>${up.length ? mapBtn : ''}</div>`;
+    ${next ? `<p class="mut" style="font-size:.9rem;margin:12px 2px">Danach: <b>${esc(next.title)}</b> am ${dlabel(next.date)} (${until(next.date)})</p>` : ''}`;
 }
 /* ---------- Kalender (Monatsansicht unter „Termine“) ---------- */
 const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
@@ -1429,7 +1430,7 @@ function syncPlace() {
 }
 async function mapLib() {
   if (window.wexMap) return true;
-  try { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/wexhainis-stundentracker/core/wex-map.js?v=4'; s.onload = ok; s.onerror = () => { s.remove(); no(); }; document.head.append(s); }); return true; }
+  try { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/wexhainis-stundentracker/core/wex-map.js?v=5'; s.onload = ok; s.onerror = () => { s.remove(); no(); }; document.head.append(s); }); return true; }
   catch (e) { toast(navigator.onLine === false ? 'Du bist offline. Die Karte braucht Internet.' : 'Die Karte lädt gerade nicht. Bitte versuch es später nochmal.'); return false; }
 }
 // Karte mit allen Orten: genauer Punkt (e.map), sonst ungefähr der Ort fürs Wetter (gewählt oder aus Titel und Ort erkannt)
