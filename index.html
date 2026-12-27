@@ -124,6 +124,7 @@ input[type=checkbox]{width:22px;min-height:22px;height:22px;margin:0;accent-colo
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
 .seg{display:flex;gap:6px;margin:0 0 12px}
 .seg button{flex:1;border:1px solid var(--line);background:transparent;border-radius:10px;padding:8px 4px;min-height:40px;color:var(--mu);font-size:.88rem}
+.lfs{gap:5px}.seg.lfs button{flex:1 1 auto;min-width:0;padding:8px 3px;font-size:.8rem;letter-spacing:-.01em}
 .seg button.on{background:var(--wy2);color:var(--ink);border-color:var(--wy);font-weight:700}
 .empty{text-align:center;color:var(--mu);padding:22px 14px}
 .empty svg{display:block;margin:0 auto 8px}
@@ -485,7 +486,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.41.0';
+const APP_VERSION = '1.42.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -661,6 +662,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.42.0', ['Termine: Unter der Suche kannst du jetzt nach „Angemeldet“ und „Nicht angemeldet“ filtern. Abgesagte Termine stehen bei „Nicht angemeldet“.']],
   ['1.41.0', ['Wer WexApps nutzt, verwaltet seine Familie und Kinder ohne Konto jetzt dort auf der Startseite. An- und abmelden geht weiter hier beim Termin.', 'Beim Wischen zur Seite lädt die App nicht mehr aus Versehen neu.']],
   ['1.40.2', ['Dem Super-Admin fehlten manchmal die Absagen der anderen. Jetzt sind immer alle da.']],
   ['1.40.1', ['Aus einem Termin zurück landest du wieder an derselben Stelle der Liste: in der Verwaltung nach Bearbeiten und „Liste einlesen“, und in der Übersicht, wenn du dort einen Termin geöffnet hast.']],
@@ -1211,14 +1213,18 @@ function evCard(e) {
 // Termin in der Liste aufklappen und hinspringen; auch als Ziel aus WexApps (?go=ev:<id> bzw. Nachricht { go })
 const evSel = id => 'article[data-ev="' + CSS.escape(id) + '"]', posKeep = (k, sel) => { if (window.wexPos) wexPos.keep(k, sel); };
 let admSub = false;
-function openEv(id) { const e = evById(id); if (!e) return; S.view = 'list'; S.lmode = 'list'; S.lq = ''; S.past = isPast(e); S.open[id] = true; render(); requestAnimationFrame(() => { const c = document.querySelector('article[data-ev="' + CSS.escape(id) + '"]'); if (c) { c.scrollIntoView({ block: 'center', behavior: 'smooth' }); c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1600); } }); }
+function openEv(id) { const e = evById(id); if (!e) return; S.view = 'list'; S.lmode = 'list'; S.lq = ''; S.lf = ''; S.past = isPast(e); S.open[id] = true; render(); requestAnimationFrame(() => { const c = document.querySelector('article[data-ev="' + CSS.escape(id) + '"]'); if (c) { c.scrollIntoView({ block: 'center', behavior: 'smooth' }); c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1600); } }); }
 let goEv = (() => { try { const g = new URLSearchParams(location.search).get('go') || ''; if (g) history.replaceState(history.state, '', location.pathname + location.hash); return g.startsWith('ev:') ? g.slice(3) : ''; } catch (e) { return ''; } })();
 if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { const g = String((e.data && e.data.go) || ''); if (g.startsWith('ev:') && S.user) { goEv = g.slice(3); render(); } });
+// Filter unter der Suche: alle, angemeldet, nicht angemeldet (auch abgesagt, Warteliste); die Zahlen gelten für Zeitraum und Suche
+const lfHit = (e, f) => !f || (f === 'in') === !!(mySeat(e.id) || mySelf(e.id));
+const lfSeg = L => { const f = S.lf || '', b = (k, t) => `<button type="button" data-a="lf" data-f="${k}" class="${f === k ? 'on' : ''}" aria-pressed="${f === k}">${t} (${L.filter(e => lfHit(e, k)).length})</button>`;
+  return `<div class="seg lfs" role="group" aria-label="Nach Anmeldung filtern">${b('', 'Alle')}${b('in', 'Angemeldet')}${b('out', 'Nicht angemeldet')}</div>`; };
 function viewList() {
   const all = sorted(S.events), up = all.filter(e => !isPast(e)), past = all.filter(isPast).reverse();
-  const Q = evSearch('lstQ', S.lq, all), list = (S.past ? past : up).filter(Q.hit);
+  const Q = evSearch('lstQ', S.lq, all), found = (S.past ? past : up).filter(Q.hit), list = found.filter(e => lfHit(e, S.lf));
   return `<h2>Termine</h2><p class="lead">Tippe auf die Knöpfe oder wische die Karte: nach rechts anmelden, nach links abmelden oder absagen.</p>${lmodeSeg()}
-    ${Q.field}${list.map(evCard).join('') || `<div class="card empty">${Q.none ? Q.none : S.past ? 'Keine vergangenen Termine.' : 'Noch keine Termine eingetragen.' + (isAdm() ? '<br>Lege sie unter „Verwaltung“ an.' : '')}</div>`}${Q.more}`;
+    ${Q.field}${all.length ? lfSeg(found) : ''}${list.map(evCard).join('') || `<div class="card empty">${found.length ? (S.lf === 'in' ? 'Hier bist du bei keinem Termin angemeldet.' : 'Hier bist du überall angemeldet.') : Q.none ? Q.none : S.past ? 'Keine vergangenen Termine.' : 'Noch keine Termine eingetragen.' + (isAdm() ? '<br>Lege sie unter „Verwaltung“ an.' : '')}</div>`}${Q.more}`;
 }
 /* ---------- Übersicht: was steht in den nächsten Tagen an (Zeitraum je Gerät einstellbar) ---------- */
 const HDAYS = [7, 14, 30];
@@ -1597,6 +1603,7 @@ document.addEventListener('click', async ev => {
     case 'go': S.view = b.dataset.v; S.choose = null; render(); scrollTo({ top: 0 }); return;
     case 'past': S.past = b.dataset.p === '1'; if (S.view === 'list') S.lmode = 'list'; render(); return;
     case 'days': try { localStorage.setItem('umz_days', b.dataset.d); } catch (e) {} render(); return;
+    case 'lf': S.lf = b.dataset.f; render(); return;
     case 'lmode': S.lmode = b.dataset.m; render(); return;
     case 'toCal': S.view = 'list'; S.lmode = 'cal'; S.calM = ''; S.calSel = ''; render(); scrollTo({ top: 0 }); return;
     case 'calDay': S.calSel = b.dataset.d; render(); return;
