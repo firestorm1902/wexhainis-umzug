@@ -489,7 +489,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.46.0';
+const APP_VERSION = '1.47.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -665,6 +665,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.47.0', ['Meine Anmeldungen: Du filterst jetzt nach Bus, Selber, Offen oder Familie und sortierst nach Datum, Name, Ort, Art oder Angemeldeten.']],
   ['1.46.0', ['Umzug-Admins: In der Verwaltung sortierst du die Termine jetzt nach Datum, Name, Ort, Art, Angemeldeten, Personen im Bus, freien Busplätzen, Selbstfahrern, Warteliste oder Absagen. Das gilt nur für deine Ansicht und bleibt auf deinem Gerät gemerkt.']],
   ['1.45.0', ['Zustieg zum Bus: Beim Anmelden wählst du, wo du einsteigst, auch für deine Familie und bei Plätzen aus der Tauschbörse. Ändern geht jederzeit auf der Karte.', 'Umzug-Admins tragen die Orte beim Termin ein, auf Wunsch gleich für alle kommenden Busfahrten. „Wer ist dabei?“ zeigt den Bus nach Zustieg sortiert.']],
   ['1.44.0', ['„Wer ist dabei?“ hat jetzt eine Suche nach Namen, sobald die Liste länger ist.']],
@@ -1330,12 +1331,18 @@ function viewCal() {
     <div class="cg">${g}</div>${S.calM !== t.slice(0, 7) ? '<div class="btns" style="justify-content:center;margin-top:6px"><button type="button" class="btn sec sm" data-a="calNav" data-n="0">Heute</button></div>' : ''}</div>
     <h3 style="margin:16px 2px 8px">${dlabel(S.calSel)}</h3>${sel.map(evCard).join('') || '<div class="card empty">Keine Termine an diesem Tag.</div>'}`;
 }
+// Filter unter „Meine“: Bus, selber, noch offen (Anreise oder Warteliste), Familie
+const MF = { bus: ['Bus', e => !!mySeat(e.id)], self: ['Selber', e => !!mySelf(e.id) && !isOpen(mySelf(e.id))], open: ['Offen', e => !!isOpen(mySelf(e.id)) || !!myWait(e.id)], fam: ['Familie', e => famOf(e.id).some(x => (x.en && x.own) || x.w)] };
+const mfSeg = L => { const f = S.mf || '', K = Object.keys(MF).filter(k => k === f || L.some(MF[k][1])), b = (k, t, n) => `<button type="button" data-a="mf" data-f="${k}" class="${f === k ? 'on' : ''}" aria-pressed="${f === k}">${t} (${n})</button>`;
+  return `<div class="seg lfs" role="group" aria-label="Nach Anreise filtern">${b('', 'Alle', L.length)}${K.map(k => b(k, MF[k][0], L.filter(MF[k][1]).length)).join('')}</div>`; };
 function viewMine() {
   const uid = S.user.uid;
   const mine = sorted(S.events.filter(e => !isPast(e) && (mySeat(e.id) || mySelf(e.id) || myWait(e.id))));
   const lost = S.seats.filter(s => s.prev === uid && s.uid !== uid && evById(s.eid) && !isPast(evById(s.eid)) && !mySeat(s.eid) && !mySelf(s.eid));
   const dis = S.busy ? 'disabled' : '';
-  const cards = mine.map(e => {
+  const famO = S.events.filter(e => !isPast(e) && !mine.includes(e) && MF.fam[1](e)), allM = mine.concat(famO), shown = srtList(allM.filter(e => !S.mf || MF[S.mf][1](e)));
+  const cards = shown.map(e => {
+    if (famO.includes(e)) return `<article class="card">${evHead(e)}<p class="st wait">Du selbst bist nicht angemeldet.</p>${famBox(e)}</article>`;
     const seat = mySeat(e.id);
     const op = isOpen(mySelf(e.id)); let x = movedNote(seat) + (seat || mySelf(e.id) ? `<p class="st">✓ ${seat ? 'Mit dem Bus' : op ? 'Angemeldet · Anreise noch offen' : 'Fahre selber'}</p>` : '') + stopSel(e, seat) + waitNote(e);
     if (op && !e.closed) x += `<div class="btns">${e.bus ? busBtn(e, 'bus', 'Mit dem Bus', '') : ''}<button type="button" class="btn ${e.bus ? 'sec' : ''}" data-a="self" data-id="${e.id}" ${dis}>Ich fahre selber</button></div>`;
@@ -1347,12 +1354,11 @@ function viewMine() {
     x += famBox(e) + `<div class="btns" style="margin-top:6px"><button type="button" class="btn ghost sm" data-a="toCalApp" data-id="${esc(e.id)}" data-nobusy>📅 In meinen Kalender</button></div>`;
     return `<article class="card me${seat && seat.offer ? ' offer' : ''}">${evHead(e)}${x}</article>`;
   }).join('');
-  const only = sorted(S.events.filter(e => !isPast(e) && !mine.includes(e) && famOf(e.id).some(x => (x.en && x.own) || x.w))).map(e => `<article class="card">${evHead(e)}<p class="st wait">Du selbst bist nicht angemeldet.</p>${famBox(e)}</article>`).join('');
   const nos = sorted(S.events.filter(e => !isPast(e) && myNo(e.id)));
   const notes = lost.map(s => `<div class="note">🚌 Dein Busplatz für <b>${esc(evById(s.eid).title)}</b> (${dshort(evById(s.eid).date)}) wurde von <b>${esc(wexNkT(s.uid, pubN(s.uid, s.name)))}</b> übernommen. Du bist dafür abgemeldet.</div>`).join('') + S.seats.filter(s => (moved(s) ? s.prevPar === uid : s.par === uid && !isK(s)) && s.uid !== uid && evById(s.eid) && !isPast(evById(s.eid))).map(s => `<div class="note">🚌 Der Busplatz von <b>${esc(s.prevName)}</b> für <b>${esc(evById(s.eid).title)}</b> wurde übernommen. ${esc(s.prevName)} ist dafür abgemeldet.</div>`).join('');
   return `<h2>Meine Anmeldungen</h2><p class="lead">Kannst du nicht mitfahren? Gib deinen Busplatz frei.</p>${myEvs().length ? '<div class="btns" style="margin:0 0 12px"><button type="button" class="btn sec sm" data-a="toCalAll" data-nobusy>📅 Alle in meinen Kalender</button></div>' : ''}${notes ? notes + '<div style="height:12px"></div>' : ''}
-    ${cards + only || `<div class="card empty">Noch keine Anmeldungen.<div class="btns" style="justify-content:center"><button type="button" class="btn sm" data-a="go" data-v="list">Zu den Umzügen</button></div></div>`}
-    ${nos.length ? `<h3 style="margin:18px 0 8px">Abgesagt</h3><div class="card hlist">${nos.map(hRow).join('')}</div>` : ''}${famCard()}`;
+    ${allM.length > 1 || S.mf ? mfSeg(allM) + srtBar() : ''}${cards || S.mf && `<div class="card empty">Dazu gibt es gerade keine Anmeldung.</div>` || `<div class="card empty">Noch keine Anmeldungen.<div class="btns" style="justify-content:center"><button type="button" class="btn sm" data-a="go" data-v="list">Zu den Umzügen</button></div></div>`}
+    ${nos.length && !S.mf ? `<h3 style="margin:18px 0 8px">Abgesagt</h3><div class="card hlist">${nos.map(hRow).join('')}</div>` : ''}${famCard()}`;
 }
 function viewSwap(offers) {
   const uid = S.user.uid, dis = S.busy ? 'disabled' : '';
@@ -1416,7 +1422,7 @@ function evSearch(id, val, all) {
     none: q ? 'Kein ' + (S.past ? 'vergangener' : 'kommender') + ' Termin passt zu „' + esc(val.trim()) + '“.' : '',
     more: oth ? `<div class="btns" style="margin:0 0 14px"><button type="button" class="btn sec sm" data-a="past" data-p="${S.past ? 0 : 1}">${oth} Treffer bei ${S.past ? 'kommenden' : 'vergangenen'} Terminen</button></div>` : '' };
 }
-// Sortierung der Verwaltung, nur Ansicht und je Gerät gemerkt (umz_sort = "Schlüssel|1" umgekehrt). v = Wert, up = beginnt mit dem kleinsten, no = gehört immer ans Ende
+// Sortierung für Verwaltung (umz_sort) und „Meine“ (umz_msort), nur Ansicht und je Gerät gemerkt ("Schlüssel|1" = umgekehrt). v = Wert, up = beginnt mit dem kleinsten, no = gehört immer ans Ende
 const srtN = (a, b) => typeof a === 'number' ? a - b : String(a).localeCompare(String(b), 'de', { numeric: true, sensitivity: 'base' }), CNT = ['Meiste zuerst', 'Wenigste zuerst'];
 const SRT = {
   date: { n: 'Datum', up: true, v: e => e.date + (e.time || ''), t: ['Früheste zuerst', 'Späteste zuerst'] },
@@ -1430,17 +1436,18 @@ const SRT = {
   wait: { n: 'Warteliste', v: e => waitOf(e.id).length, no: e => !waitOf(e.id).length, t: CNT },
   no: { n: 'Absagen', v: e => nosOf(e.id).length, t: CNT }
 };
-const srtGet = () => { let x = ''; try { x = localStorage.getItem('umz_sort') || ''; } catch (e) {} const [k, r] = x.split('|'); return SRT[k] ? { k, r: r === '1' } : { k: 'date', r: false }; };
-const srtSet = (k, r) => { try { localStorage.setItem('umz_sort', k + '|' + (r ? 1 : 0)); } catch (e) {} render(); };
+const SRT_MY = ['date', 'name', 'place', 'kind', 'reg'], srtK = () => S.view === 'mine' ? 'umz_msort' : 'umz_sort', srtPast = () => S.view !== 'mine' && S.past;
+const srtGet = () => { let x = ''; try { x = localStorage.getItem(srtK()) || ''; } catch (e) {} const [k, r] = x.split('|'); return SRT[k] && (S.view !== 'mine' || SRT_MY.includes(k)) ? { k, r: r === '1' } : { k: 'date', r: false }; };
+const srtSet = (k, r) => { try { localStorage.setItem(srtK(), k + '|' + (r ? 1 : 0)); } catch (e) {} render(); };
 // Vergangene beginnen bei „Datum“ wie bisher mit dem neuesten; bei Gleichstand entscheidet das Datum
-const srtUp = o => { const s = SRT[o.k]; return (o.k === 'date' && S.past ? false : !!s.up) !== o.r; };
+const srtUp = o => { const s = SRT[o.k]; return (o.k === 'date' && srtPast() ? false : !!s.up) !== o.r; };
 function srtList(L) {
-  const o = srtGet(), s = SRT[o.k], up = srtUp(o), no = s.no || (() => false), base = S.past ? sorted(L).reverse() : sorted(L), V = new Map(base.map(e => [e, s.v(e)]));
+  const o = srtGet(), s = SRT[o.k], up = srtUp(o), no = s.no || (() => false), base = srtPast() ? sorted(L).reverse() : sorted(L), V = new Map(base.map(e => [e, s.v(e)]));
   return base.sort((a, b) => no(a) - no(b) || (no(a) ? 0 : (up ? 1 : -1) * srtN(V.get(a), V.get(b))));
 }
 function srtBar() {
   const o = srtGet(), s = SRT[o.k], t = s.t[srtUp(o) === !!s.up ? 0 : 1];
-  return `<div class="srt"><label for="admS">Sortieren nach</label><select id="admS">${Object.entries(SRT).map(([k, x]) => `<option value="${k}" ${k === o.k ? 'selected' : ''}>${x.n}</option>`).join('')}</select><button type="button" class="btn sec sm" data-a="srtR" data-nobusy aria-label="Reihenfolge umkehren, jetzt: ${t}">⇅ ${t}</button></div>`;
+  return `<div class="srt"><label for="admS">Sortieren nach</label><select id="admS">${Object.entries(SRT).filter(([k]) => S.view !== 'mine' || SRT_MY.includes(k)).map(([k, x]) => `<option value="${k}" ${k === o.k ? 'selected' : ''}>${x.n}</option>`).join('')}</select><button type="button" class="btn sec sm" data-a="srtR" data-nobusy aria-label="Reihenfolge umkehren, jetzt: ${t}">⇅ ${t}</button></div>`;
 }
 function viewAdm() {
   if (S.imp) return viewImp();
@@ -1685,6 +1692,7 @@ document.addEventListener('click', async ev => {
     }
     case 'logout': if (!await ask('Abmelden', (wexOutWarn() ? wexOutWarn() + '\n' : '') + 'Wirklich abmelden?\nDu wirst meist auch in den anderen Apps abgemeldet.', 'Abmelden', true)) return; await byeAnim(myName(), () => F.signOut(auth)); return;
     case 'go': S.view = b.dataset.v; S.choose = null; render(); scrollTo({ top: 0 }); return;
+    case 'mf': S.mf = b.dataset.f; render(); return;
     case 'srtR': { const o = srtGet(); return srtSet(o.k, !o.r); }
     case 'past': S.past = b.dataset.p === '1'; if (S.view === 'list') S.lmode = 'list'; render(); return;
     case 'days': try { localStorage.setItem('umz_days', b.dataset.d); } catch (e) {} render(); return;
