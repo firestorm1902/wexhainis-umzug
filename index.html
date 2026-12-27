@@ -126,6 +126,7 @@ input[type=checkbox]{width:22px;min-height:22px;height:22px;margin:0;accent-colo
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
 .seg{display:flex;gap:6px;margin:0 0 12px}
 .seg button{flex:1;border:1px solid var(--line);background:transparent;border-radius:10px;padding:8px 4px;min-height:40px;color:var(--mu);font-size:.88rem}
+.srt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;margin:0 0 14px}.srt label{grid-column:1/-1;margin:0;font-size:.86rem;color:var(--mu)}.srt select,.srt .btn{margin:0;min-height:44px}.srt .btn{white-space:nowrap}
 .lfs{gap:5px}.seg.lfs button{flex:1 1 auto;min-width:0;padding:8px 3px;font-size:.8rem;letter-spacing:-.01em}
 .seg button.on{background:var(--wy2);color:var(--ink);border-color:var(--wy);font-weight:700}
 .empty{text-align:center;color:var(--mu);padding:22px 14px}
@@ -488,7 +489,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.45.0';
+const APP_VERSION = '1.46.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -664,6 +665,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.46.0', ['Umzug-Admins: In der Verwaltung sortierst du die Termine jetzt nach Datum, Name, Ort, Art, Angemeldeten, Personen im Bus, freien Busplätzen, Selbstfahrern, Warteliste oder Absagen. Das gilt nur für deine Ansicht und bleibt auf deinem Gerät gemerkt.']],
   ['1.45.0', ['Zustieg zum Bus: Beim Anmelden wählst du, wo du einsteigst, auch für deine Familie und bei Plätzen aus der Tauschbörse. Ändern geht jederzeit auf der Karte.', 'Umzug-Admins tragen die Orte beim Termin ein, auf Wunsch gleich für alle kommenden Busfahrten. „Wer ist dabei?“ zeigt den Bus nach Zustieg sortiert.']],
   ['1.44.0', ['„Wer ist dabei?“ hat jetzt eine Suche nach Namen, sobald die Liste länger ist.']],
   ['1.43.0', ['Kind ohne Konto: Steht dein Kind schon auf einer eingelesenen Liste, findest du es über die Suche und übernimmst die Anmeldungen.']],
@@ -1414,14 +1416,40 @@ function evSearch(id, val, all) {
     none: q ? 'Kein ' + (S.past ? 'vergangener' : 'kommender') + ' Termin passt zu „' + esc(val.trim()) + '“.' : '',
     more: oth ? `<div class="btns" style="margin:0 0 14px"><button type="button" class="btn sec sm" data-a="past" data-p="${S.past ? 0 : 1}">${oth} Treffer bei ${S.past ? 'kommenden' : 'vergangenen'} Terminen</button></div>` : '' };
 }
+// Sortierung der Verwaltung, nur Ansicht und je Gerät gemerkt (umz_sort = "Schlüssel|1" umgekehrt). v = Wert, up = beginnt mit dem kleinsten, no = gehört immer ans Ende
+const srtN = (a, b) => typeof a === 'number' ? a - b : String(a).localeCompare(String(b), 'de', { numeric: true, sensitivity: 'base' }), CNT = ['Meiste zuerst', 'Wenigste zuerst'];
+const SRT = {
+  date: { n: 'Datum', up: true, v: e => e.date + (e.time || ''), t: ['Früheste zuerst', 'Späteste zuerst'] },
+  name: { n: 'Name', up: true, v: e => e.title, t: ['A bis Z', 'Z bis A'] },
+  place: { n: 'Ort', up: true, v: e => e.place || '', no: e => !e.place, t: ['A bis Z', 'Z bis A'] },
+  kind: { n: 'Art', up: true, v: e => e.kind || '', no: e => !e.kind, t: ['A bis Z', 'Z bis A'] },
+  reg: { n: 'Angemeldete', v: e => seatsOf(e.id).length + selfsOf(e.id).length, t: CNT },
+  bus: { n: 'Personen im Bus', v: e => seatsOf(e.id).length, no: e => !e.bus, t: CNT },
+  free: { n: 'Freie Busplätze', v: e => Math.max(0, e.cap - seatsOf(e.id).length), no: e => !e.bus, t: CNT },
+  self: { n: 'Selbstfahrer', v: e => selfsOf(e.id).filter(s => !isOpen(s)).length, t: CNT },
+  wait: { n: 'Warteliste', v: e => waitOf(e.id).length, no: e => !waitOf(e.id).length, t: CNT },
+  no: { n: 'Absagen', v: e => nosOf(e.id).length, t: CNT }
+};
+const srtGet = () => { let x = ''; try { x = localStorage.getItem('umz_sort') || ''; } catch (e) {} const [k, r] = x.split('|'); return SRT[k] ? { k, r: r === '1' } : { k: 'date', r: false }; };
+const srtSet = (k, r) => { try { localStorage.setItem('umz_sort', k + '|' + (r ? 1 : 0)); } catch (e) {} render(); };
+// Vergangene beginnen bei „Datum“ wie bisher mit dem neuesten; bei Gleichstand entscheidet das Datum
+const srtUp = o => { const s = SRT[o.k]; return (o.k === 'date' && S.past ? false : !!s.up) !== o.r; };
+function srtList(L) {
+  const o = srtGet(), s = SRT[o.k], up = srtUp(o), no = s.no || (() => false), base = S.past ? sorted(L).reverse() : sorted(L), V = new Map(base.map(e => [e, s.v(e)]));
+  return base.sort((a, b) => no(a) - no(b) || (no(a) ? 0 : (up ? 1 : -1) * srtN(V.get(a), V.get(b))));
+}
+function srtBar() {
+  const o = srtGet(), s = SRT[o.k], t = s.t[srtUp(o) === !!s.up ? 0 : 1];
+  return `<div class="srt"><label for="admS">Sortieren nach</label><select id="admS">${Object.entries(SRT).map(([k, x]) => `<option value="${k}" ${k === o.k ? 'selected' : ''}>${x.n}</option>`).join('')}</select><button type="button" class="btn sec sm" data-a="srtR" data-nobusy aria-label="Reihenfolge umkehren, jetzt: ${t}">⇅ ${t}</button></div>`;
+}
 function viewAdm() {
   if (S.imp) return viewImp();
   if (S.edit) return `<h2>Verwaltung</h2>` + evForm(S.edit === 'new' ? null : evById(S.edit));
   const all = sorted(S.events), up = all.filter(e => !isPast(e));
   const Q = evSearch('admQ', S.aq, all);
-  const rows = (S.past ? all.filter(isPast).reverse() : up).filter(Q.hit).map(e => {
+  const rows = srtList((S.past ? all.filter(isPast) : up).filter(Q.hit)).map(e => {
     const n = seatsOf(e.id).length, m = selfsOf(e.id).filter(s => !isOpen(s)).length, o = selfsOf(e.id).filter(isOpen).length;
-    return `<article data-ev="${esc(e.id)}" class="card">${evHead(e)}<div class="meta"><span>${e.bus ? `🚌 ${n}/${e.cap}` : 'kein Bus'}</span>${waitOf(e.id).length ? `<span>⏳ ${waitOf(e.id).length} auf Warteliste</span>` : ''}<span>🚗 ${m} selber</span>${o ? `<span>❔ ${o} Anreise offen</span>` : ''}${e.closed ? '<span>🔒 geschlossen</span>' : ''}</div>
+    return `<article data-ev="${esc(e.id)}" class="card">${evHead(e)}<div class="meta"><span>👥 ${n + m + o} dabei</span><span>${e.bus ? `🚌 ${n}/${e.cap}` : 'kein Bus'}</span>${waitOf(e.id).length ? `<span>⏳ ${waitOf(e.id).length} auf Warteliste</span>` : ''}<span>🚗 ${m} selber</span>${o ? `<span>❔ ${o} Anreise offen</span>` : ''}${e.closed ? '<span>🔒 geschlossen</span>' : ''}</div>
       <div class="btns"><button type="button" class="btn sec sm" data-a="edit" data-id="${e.id}">Bearbeiten</button><button type="button" class="btn sec sm" data-a="imp" data-id="${e.id}">Liste einlesen</button><button type="button" class="btn sec sm" data-a="close" data-id="${e.id}" data-c="${e.closed ? 0 : 1}">${e.closed ? 'Anmeldung öffnen' : 'Anmeldung schließen'}</button><button type="button" class="btn dng sm" data-a="del" data-id="${e.id}">Löschen</button></div>
       ${people(e, true)}</article>`;
   }).join('');
@@ -1439,7 +1467,7 @@ function viewAdm() {
     <div class="pm" id="pm"><button type="button" class="btn newfab pmb" data-a="pm" data-nobusy aria-expanded="false" aria-controls="pmL"><span class="pmx" aria-hidden="true"></span>Termine hinzufügen</button>
       <div class="pml" id="pmL" role="menu" aria-label="Termine hinzufügen"><button type="button" role="menuitem" class="btn sec" data-a="new" tabindex="-1">📅 Neuer Termin</button><button type="button" role="menuitem" class="btn sec" data-a="import" tabindex="-1">📥 Narrenfahrplan importieren (.ics)</button></div></div>
     <div class="seg" role="group" aria-label="Zeitraum"><button type="button" data-a="past" data-p="0" class="${S.past ? '' : 'on'}">Kommende</button><button type="button" data-a="past" data-p="1" class="${S.past ? 'on' : ''}">Vergangene</button></div>
-    ${Q.field}${rows || `<div class="card empty">${Q.none || 'Keine Termine.'}</div>`}${Q.more}${viewGuests()}${sup}`;
+    ${Q.field}${all.length > 1 ? srtBar() : ''}${rows || `<div class="card empty">${Q.none || 'Keine Termine.'}</div>`}${Q.more}${viewGuests()}${sup}`;
 }
 
 /* ---------- Teilnehmerliste einlesen (Umzug-Admins) ----------
@@ -1657,6 +1685,7 @@ document.addEventListener('click', async ev => {
     }
     case 'logout': if (!await ask('Abmelden', (wexOutWarn() ? wexOutWarn() + '\n' : '') + 'Wirklich abmelden?\nDu wirst meist auch in den anderen Apps abgemeldet.', 'Abmelden', true)) return; await byeAnim(myName(), () => F.signOut(auth)); return;
     case 'go': S.view = b.dataset.v; S.choose = null; render(); scrollTo({ top: 0 }); return;
+    case 'srtR': { const o = srtGet(); return srtSet(o.k, !o.r); }
     case 'past': S.past = b.dataset.p === '1'; if (S.view === 'list') S.lmode = 'list'; render(); return;
     case 'days': try { localStorage.setItem('umz_days', b.dataset.d); } catch (e) {} render(); return;
     case 'lf': S.lf = b.dataset.f; render(); return;
@@ -1728,6 +1757,7 @@ document.addEventListener('change', async ev => {
   if (t.dataset.impk && I) { I.rows[+t.dataset.impk].k = t.value; return render(); }
   if (t.dataset.gu && t.value) { const g = t.dataset.gu, uid = t.value; if (!await ask('Konto zuordnen?', 'Alle Anmeldungen dieser Person ohne App gehören danach zu „' + S.lstN[uid] + '“.', 'Zuordnen')) { t.value = ''; return; } return run(() => lstCall({ op: 'assign', g, uid }), 'Zugeordnet.'); }
 });
+document.addEventListener('change', ev => { if (ev.target.id === 'admS') srtSet(ev.target.value, false); });
 document.addEventListener('change', ev => { const x = ev.target; if (!x.dataset.stop || !x.value) return; const s = S.seats.find(y => y.id === x.dataset.stop); if (!s) return; if (s.uid === S.user.uid) stopKeep(x.value); const v = x.value; run(() => setStop(s.id, v), 'Zustieg: ' + v); });
 document.addEventListener('change', ev => { if (ev.target.name === 'bus') syncBusFields(); if (ev.target.id === 'icsIn' && ev.target.files[0]) { const f = ev.target.files[0]; run(() => importIcs(f)); } });
 document.addEventListener('submit', async ev => {
