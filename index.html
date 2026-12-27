@@ -88,6 +88,7 @@ small{font-size:.82rem}
 .kind{font-size:.74rem;font-weight:700;color:#141414;background:var(--wy);border-radius:999px;padding:2px 9px;white-space:nowrap}
 .kind.k-Intern{background:transparent;color:var(--mu);border:1.5px solid var(--line)}
 .wxe{display:flex;gap:10px;align-items:center;margin:10px 0 0;padding:9px 12px;border:1px solid var(--line);border-radius:12px}.wxl8{margin:8px 0 0;font-size:.86rem}.wxe>span{min-width:0}.wxe b,.wxe small{display:block}.wxe b{font-size:.95rem}.wxe small{color:var(--mu);font-size:.82rem}.wxs{display:flex;flex-direction:column;align-items:center;flex:none;min-width:34px}.wxs small{font-weight:600}.wxo{display:flex;align-items:center;gap:10px}.wxo span{flex:1;min-width:0}
+.mnb{border:0;background:none;color:var(--mu);font:inherit;font-size:.88rem;padding:0;min-height:44px;cursor:pointer}.mnb span{text-decoration:underline;text-underline-offset:3px}
 .mlk{color:inherit;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;display:inline-block;padding:10px 0;margin:-10px 0}p>.mlk{margin:0;font-size:.9rem}
 .meta{font-size:.88rem;color:var(--mu);margin:4px 0 0;display:flex;flex-wrap:wrap;gap:2px 12px}
 .bar{height:7px;border-radius:4px;background:var(--line);margin:8px 0 2px;overflow:hidden}
@@ -490,7 +491,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.51.0';
+const APP_VERSION = '1.52.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -666,6 +667,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.52.0', ['In jedem Termin mit Ort lässt sich jetzt mit „Karte einblenden“ eine kleine Karte aufklappen. Ein Tipp darauf macht sie groß.']],
   ['1.51.0', ['Neu: „Alle auf der Karte“ unter Übersicht und Termine zeigt, wo es überall hingeht. Grün heißt angemeldet, gelb noch offen. Tippe auf einen Punkt, um den Termin zu sehen.', 'Der Ort eines Termins öffnet jetzt immer deine Karten-App, auch ohne genauen Punkt.']],
   ['1.50.0', ['Verwaltung: Den Ort eines Termins wählst du jetzt auch auf der Karte. Suchen oder antippen, die Adresse trägt sich selbst ein. Mitglieder öffnen den Ort mit einem Tipp in ihrer Karten-App.', 'Verwaltung: Neues Feld „Link“, zum Beispiel für die Seite des Veranstalters. Er steht beim Termin unter dem Hinweis.']],
   ['1.49.0', ['Termine: Neuer Filter „Keine Rückmeldung“ zeigt alle Termine, bei denen du dich weder angemeldet noch abgesagt hast.']],
@@ -1125,6 +1127,7 @@ function render() {
   if (window.wexKeepUI) wexKeepUI(app, draw, key + (key === 'adm' ? (S.imp ? '|i' : S.edit ? '|e' : '') : '')); else draw();   // Formular = eigene Ansicht, startet oben
   const sub = S.view === 'adm' && !!(S.edit || S.imp); if (admSub && !sub && ready && S.view === 'adm' && !(window.wexPos && wexPos.back('adm'))) scrollTo({ top: 0 }); if (ready) admSub = sub;   // Formular zu: zurück an die Stelle in der Liste
   if (S.view === 'konto' && ready && $('acctV') && !$('acctV').firstChild) acctFill($('acctV'), true);
+  miniSync();
   if (keepFocus && $(keepFocus)) try { $(keepFocus).focus(); } catch (e) {}
   if (ready && (S.view === 'home' || S.view === 'list' || S.view === 'mine' || S.view === 'adm')) wxLoad();
 }
@@ -1217,11 +1220,28 @@ function wxLine(e) {
   return `<div class="wxe">${wxIco(x, 30)}<span><b>${a ? `Um ${a.h} Uhr ${a.x}°, ${wexWeather.text(a.c)}` : `${x.t}, ${x.min}° bis ${x.max}°`}</b><small>${[a ? `Tag ${x.min}° bis ${x.max}°` : '', (a ? a.r : x.rain) != null ? `Niederschlag ${a ? a.r : x.rain} %` : '', x.gust >= 50 ? `Böen bis ${x.gust} km/h` : '', x.far ? 'noch unsicher' : ''].filter(Boolean).join(' · ')}</small><small>${esc(p.n)}${p.am && p.r ? ' (' + esc(p.r) + ')' : ''}</small><small>${wexWeather.stand(wexWeather.peek(p))} · ${wexWeather.CREDIT}</small></span>${wexWeather.newB(`data-a="wxNew" data-id="${esc(e.id)}"`)}</div>`;
 }
 const wxFormT = p => p ? `<b>${esc(p.n)}</b>${p.r ? ' (' + esc(p.r) + ')' : ''}` : 'Wird aus Titel und Ort erkannt.';
-function evHead(e) {
+// Kleine Karte in einem Termin: Knopf klappt sie auf und zu. Die Karte selbst (MINI) übersteht das Neuzeichnen der Liste
+const MINI = {}, mapPos = e => e.map || (window.wexWeather ? wxPlace(e) : e.wx), mapSt = e => mySeat(e.id) || mySelf(e.id) ? 'ok' : myState(e)[0] === 'no' || isPast(e) ? 'no' : 'open';
+function miniH(e) {
+  if (window.__DEMO || !mapPos(e)) return ''; const on = !!MINI[e.id];
+  return `<div><button type="button" class="mnb" data-a="mini" data-id="${esc(e.id)}" aria-expanded="${on}" data-nobusy>🗺️ <span>${on ? 'Karte ausblenden' : 'Karte einblenden'}</span></button>${on ? `<div data-mini="${esc(e.id)}"></div>${e.map ? '' : '<small class="mut" style="display:block;margin:4px 0 6px">Lage ungefähr</small>'}` : ''}</div>`;
+}
+const miniOff = id => { const m = MINI[id]; if (!m) return; delete MINI[id]; if (m.map) m.map.remove(); };
+function miniSync() {
+  Object.keys(MINI).forEach(id => {
+    const e = evById(id), p = e && mapPos(e); if (!p) return miniOff(id); const k = [p.la, p.lo, !e.map, mapSt(e)].join(); let m = MINI[id];
+    if (m.k !== k) { miniOff(id); m = MINI[id] = { k, el: document.createElement('div') }; }
+    const box = document.querySelector('[data-mini="' + CSS.escape(id) + '"]'); if (!box) return; if (m.el.parentNode !== box) box.replaceChildren(m.el);
+    if (m.go) return; m.go = true;
+    mapLib().then(ok => ok && MINI[id] === m ? wexMap.mini(m.el, { la: p.la, lo: p.lo, ap: !e.map, st: mapSt(e), tap: () => { const x = evById(id); if (x) mapAll([x]); } }) : null).then(map => { if (MINI[id] !== m) { if (map) map.remove(); } else if (map) m.map = map; else m.go = false; });
+  });
+}
+addEventListener('online', () => { if (S.user) miniSync(); });
+function evHead(e, mp) {
   const u = until(e.date);
   return `<div class="row"><span class="date">${dlabel(e.date)}${u ? ' · ' + u : ''}</span>${e.kind ? `<span class="kind k-${esc(e.kind)}">${esc(e.kind === 'Intern' ? 'Interne Veranstaltung' : e.kind)}</span>` : ''}</div>
     <h3 style="margin-top:4px">${esc(e.title)}</h3>
-    <div class="meta">${e.time ? `<span>🕒 ${esc(e.time)}</span>` : ''}${e.map || (e.place && !window.__DEMO) ? `<a class="mlk" href="${esc(mapUrl(e))}" target="_blank" rel="noopener" aria-label="${esc(e.place || 'Ort')} in Karten öffnen">📍 ${esc(e.place || 'Auf der Karte ansehen')}</a>` : e.place ? `<span>📍 ${esc(e.place)}</span>` : ''}${e.bus && e.dep ? `<span>🚌 ${esc(e.dep)}</span>` : ''}${stopsOf(e).length ? `<span>🚏 ${stopsOf(e).map(esc).join(' oder ')}</span>` : ''}</div>
+    <div class="meta">${e.time ? `<span>🕒 ${esc(e.time)}</span>` : ''}${e.map || (e.place && !window.__DEMO) ? `<a class="mlk" href="${esc(mapUrl(e))}" target="_blank" rel="noopener" aria-label="${esc(e.place || 'Ort')} in Karten öffnen">📍 ${esc(e.place || 'Auf der Karte ansehen')}</a>` : e.place ? `<span>📍 ${esc(e.place)}</span>` : ''}${e.bus && e.dep ? `<span>🚌 ${esc(e.dep)}</span>` : ''}${stopsOf(e).length ? `<span>🚏 ${stopsOf(e).map(esc).join(' oder ')}</span>` : ''}</div>${mp ? miniH(e) : ''}
     ${e.note ? `<p class="mut" style="margin:6px 0 0;font-size:.9rem;white-space:pre-line">${esc(e.note)}</p>` : ''}${e.link && linkOk(e.link) ? `<p style="margin:0"><a class="mlk" href="${esc(e.link)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(linkN(e.link))}</a></p>` : ''}${wxLine(e)}`;
 }
 function people(e, adm) {
@@ -1272,7 +1292,7 @@ function evCard(e) {
   act += famBox(e);
   if (!past) act += `<div class="btns" style="margin-top:6px"><button type="button" class="btn ghost sm" data-a="toCalApp" data-id="${esc(e.id)}" data-nobusy>📅 In meinen Kalender</button></div>`;
   if (!reg && !past && full && offers && !waitOf(e.id).length) act += `<div class="btns"><button type="button" class="btn ghost sm" data-a="go" data-v="swap">Bus voll – ${offers} ${offers === 1 ? 'Platz' : 'Plätze'} in der Tauschbörse</button></div>`;
-  return `<article data-ev="${esc(e.id)}" class="card${reg ? ' me' : ''}${past ? ' past' : ''}">${evHead(e)}
+  return `<article data-ev="${esc(e.id)}" class="card${reg ? ' me' : ''}${past ? ' past' : ''}">${evHead(e, true)}
     <div class="meta">${busLine(e)}</div>${e.bus ? `<div class="bar${full ? ' full' : ''}"><i data-k="${esc(e.id)}" style="width:${Math.min(100, Math.round(n / Math.max(1, e.cap) * 100))}%"></i></div>` : ''}
     ${act}${people(e, false)}</article>`;
 }
@@ -1357,7 +1377,7 @@ function viewMine() {
   const dis = S.busy ? 'disabled' : '';
   const famO = S.events.filter(e => !isPast(e) && !mine.includes(e) && MF.fam[1](e)), allM = mine.concat(famO), shown = srtList(allM.filter(e => !S.mf || MF[S.mf][1](e)));
   const cards = shown.map(e => {
-    if (famO.includes(e)) return `<article class="card">${evHead(e)}<p class="st wait">Du selbst bist nicht angemeldet.</p>${famBox(e)}</article>`;
+    if (famO.includes(e)) return `<article class="card">${evHead(e, true)}<p class="st wait">Du selbst bist nicht angemeldet.</p>${famBox(e)}</article>`;
     const seat = mySeat(e.id);
     const op = isOpen(mySelf(e.id)); let x = movedNote(seat) + (seat || mySelf(e.id) ? `<p class="st">✓ ${seat ? 'Mit dem Bus' : op ? 'Angemeldet · Anreise noch offen' : 'Fahre selber'}</p>` : '') + stopSel(e, seat) + waitNote(e);
     if (op && !e.closed) x += `<div class="btns">${e.bus ? busBtn(e, 'bus', 'Mit dem Bus', '') : ''}<button type="button" class="btn ${e.bus ? 'sec' : ''}" data-a="self" data-id="${e.id}" ${dis}>Ich fahre selber</button></div>`;
@@ -1367,7 +1387,7 @@ function viewMine() {
     if (!seat && un) x += `<div class="btns">${un}</div>`;
     if (e.closed && (seat || mySelf(e.id))) x += '<div class="note">🔒 Anmeldung geschlossen – Abmelden und Umstellen geht nicht mehr. ' + (seat ? 'Du kannst deinen Busplatz nur noch in der Tauschbörse freigeben; er bleibt (mit eventuellen Kosten) bei dir, bis ihn jemand übernimmt.' : '') + '</div>';
     x += famBox(e) + `<div class="btns" style="margin-top:6px"><button type="button" class="btn ghost sm" data-a="toCalApp" data-id="${esc(e.id)}" data-nobusy>📅 In meinen Kalender</button></div>`;
-    return `<article class="card me${seat && seat.offer ? ' offer' : ''}">${evHead(e)}${x}</article>`;
+    return `<article class="card me${seat && seat.offer ? ' offer' : ''}">${evHead(e, true)}${x}</article>`;
   }).join('');
   const nos = sorted(S.events.filter(e => !isPast(e) && myNo(e.id)));
   const notes = lost.map(s => `<div class="note">🚌 Dein Busplatz für <b>${esc(evById(s.eid).title)}</b> (${dshort(evById(s.eid).date)}) wurde von <b>${esc(wexNkT(s.uid, pubN(s.uid, s.name)))}</b> übernommen. Du bist dafür abgemeldet.</div>`).join('') + S.seats.filter(s => (moved(s) ? s.prevPar === uid : s.par === uid && !isK(s)) && s.uid !== uid && evById(s.eid) && !isPast(evById(s.eid))).map(s => `<div class="note">🚌 Der Busplatz von <b>${esc(s.prevName)}</b> für <b>${esc(evById(s.eid).title)}</b> wurde übernommen. ${esc(s.prevName)} ist dafür abgemeldet.</div>`).join('');
@@ -1408,17 +1428,17 @@ function syncPlace() {
 }
 async function mapLib() {
   if (window.wexMap) return true;
-  try { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/wexhainis-stundentracker/core/wex-map.js?v=2'; s.onload = ok; s.onerror = () => { s.remove(); no(); }; document.head.append(s); }); return true; }
+  try { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/wexhainis-stundentracker/core/wex-map.js?v=3'; s.onload = ok; s.onerror = () => { s.remove(); no(); }; document.head.append(s); }); return true; }
   catch (e) { toast(navigator.onLine === false ? 'Du bist offline. Die Karte braucht Internet.' : 'Die Karte lädt gerade nicht. Bitte versuch es später nochmal.'); return false; }
 }
 // Karte mit allen Orten: genauer Punkt (e.map), sonst ungefähr der Ort fürs Wetter (gewählt oder aus Titel und Ort erkannt)
 async function mapAll(L) {
   if (!await mapLib() || document.querySelector('.wmp')) return; const miss = window.wexWeather ? L.filter(e => !e.map && wxPlace(e) === undefined) : [];
   if (miss.length && navigator.onLine !== false) { let stop = false; await Promise.race([(async () => { for (const e of miss) { if (stop) return; await wexWeather.guess(wxText(e)); } })().catch(() => {}), new Promise(r => setTimeout(r, 4000))]); stop = true; if (document.querySelector('.wmp')) return; }
-  const no = [], items = []; L.forEach((e, i) => { const p = e.map || (window.wexWeather ? wxPlace(e) : e.wx); if (!p) return no.push(e.title); const k = myState(e)[0];
-    items.push({ id: e.id, la: p.la + (window.__DEMO ? (i % 3) / 10 : 0), lo: p.lo + (window.__DEMO ? i / 9 : 0), t: e.title, s: dlabel(e.date) + (e.place || p.n ? ' · ' + (e.place || p.n) : ''), st: mySeat(e.id) || mySelf(e.id) ? 'ok' : k === 'no' || isPast(e) ? 'no' : 'open', ap: !e.map, url: window.__DEMO ? '' : mapUrl(e) }); });
+  const no = [], items = []; L.forEach((e, i) => { const p = e.map || (window.wexWeather ? wxPlace(e) : e.wx); if (!p) return no.push(e.title); 
+    items.push({ id: e.id, la: p.la + (window.__DEMO ? (i % 3) / 10 : 0), lo: p.lo + (window.__DEMO ? i / 9 : 0), t: e.title, s: dlabel(e.date) + (e.place || p.n ? ' · ' + (e.place || p.n) : ''), st: mapSt(e), ap: !e.map, url: window.__DEMO ? '' : mapUrl(e) }); });
   if (!items.length) return toast('Bei diesen Terminen ist noch kein Ort bekannt.');
-  wexMap.show({ title: S.view === 'list' && S.past ? 'Hier waren wir' : 'Hier geht es hin', items, none: no.length ? 'Noch ohne Ort: ' + no.join(', ') : '', open: openEv });
+  wexMap.show({ title: L.length === 1 ? L[0].title : S.view === 'list' && S.past ? 'Hier waren wir' : 'Hier geht es hin', items, none: no.length ? 'Noch ohne Ort: ' + no.join(', ') : '', open: openEv });
 }
 const mapBtn = '<button type="button" class="btn sec sm" data-a="mapAll" data-nobusy>🗺️ Alle auf der Karte</button>';
 const lstNow = () => sorted(S.events.filter(e => isPast(e) === !!S.past)).filter(evSearch('lstQ', S.lq, S.events).hit).filter(e => lfHit(e, S.lf));   // was die Liste gerade zeigt
@@ -1789,6 +1809,7 @@ document.addEventListener('click', async ev => {
     case 'edit': posKeep('adm', evSel(id)); S.edit = id; render(); scrollTo({ top: 0 }); return;
     case 'wxNew': { const e = S.events.find(x => x.id === id), p = e && wxPlace(e); if (p) wexWeather.renew(p, b).then(m => { if (!S.edit && !S.imp) render(); toast(m); }); return; }
     case 'mapPick': return void mapPick();
+    case 'mini': if (MINI[id]) miniOff(id); else { MINI[id] = { el: document.createElement('div') }; } render(); document.querySelector('.mnb[data-id="' + CSS.escape(id) + '"]')?.focus({ preventScroll: true }); return;
     case 'mapAll': return void mapAll(S.view === 'list' && S.lmode !== 'cal' ? lstNow() : sorted(S.events.filter(e => !isPast(e))));
     case 'mapX': $('evForm').elements.map.value = ''; syncPlace(); return;
     case 'wxPick': wexWeather.pick({ title: 'Ort fürs Wetter', text: 'Meist der Ort des Umzugs, nicht der Treffpunkt für den Bus.', off: 'Automatisch erkennen', done: p => { const f = $('evForm'); if (!f) return; f.elements.wx.value = p ? JSON.stringify(p) : ''; $('wxT').innerHTML = wxFormT(p); } }); return;

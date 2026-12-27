@@ -102,3 +102,4 @@ Nur über den Kern: `wexWait(art, text, klein)` und `wexWaitBox(art, text)` (sie
 - **Ort und Link am Termin:** `umzuege.map` = { la, lo } (Kartenpunkt, `mapPick`, Kern `wex-map.js`), `umzuege.link` = Adresse mit http(s) (`linkOk`). Beides steht in `evHead`, im Kalender (`evDesc`, `functions/umzug.js`) und in den Regeln (`umzEvOk`).
 
 - **Karte mit allen Orten:** `mapAll(L)` (Knopf `mapBtn` in Übersicht und Liste) zeigt genau die Termine der aktuellen Liste. Genauer Punkt = `e.map`, sonst ungefähr `wxPlace(e)`.
+- **Kleine Karte im Termin:** `miniH`/`miniSync` (`evHead(e, true)` in Termine und Meine). `MINI[id].el` wird nach jedem `render()` wieder eingehängt, nicht neu geladen.
