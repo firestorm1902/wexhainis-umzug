@@ -485,7 +485,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.40.1';
+const APP_VERSION = '1.40.2';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -661,6 +661,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.40.2', ['Dem Super-Admin fehlten manchmal die Absagen der anderen. Jetzt sind immer alle da.']],
   ['1.40.1', ['Aus einem Termin zurück landest du wieder an derselben Stelle der Liste: in der Verwaltung nach Bearbeiten und „Liste einlesen“, und in der Übersicht, wenn du dort einen Termin geöffnet hast.']],
   ['1.40.0', ['Wetter: Neuer Knopf (Kreispfeil) am Termin lädt die Vorhersage sofort neu.', 'Liegt ein Termin noch zu weit weg, steht dabei, ab wann es Wetter gibt. Die Vorhersage reicht 15 Tage voraus.']],
   ['1.39.3', ['Wetter: Am Termin steht dabei, von wann die Vorhersage ist. Bleibt die App offen, lädt sie stündlich neu.']],
@@ -766,11 +767,12 @@ async function initFirebase() {
     let sup = false;
     try { await F.getDoc(F.doc(db, 'supercheck', 'x')); sup = true; } catch (e) { sup = false; }
     if (S.user !== u) return;
-    S.isSuper = sup; S.supChecked = true; footRender(); sync(); render();
+    S.isSuper = sup; S.supChecked = true; footRender(); sync(); if (syncKey) noListen(); render();   // Profil war schneller als die Super-Admin-Prüfung: jetzt alle Absagen laden
   });
 }
 
 let syncKey = '';
+let noListen = () => {};
 function sync() {
   const key = S.user && S.meLoaded && active() ? S.user.uid : '';
   if (key === syncKey) return;
@@ -785,7 +787,7 @@ function sync() {
   S.waits = []; unsub.wait = F.onSnapshot(F.collection(db, 'umzWait'), s => { S.waits = docs(s); render(); }, e => console.warn('Warteliste', e));
   // Absagen: Umzug-Admins sehen alle, alle anderen nur die eigenen (Regeln: umzNo)
   let noAll = null;
-  const noListen = () => {
+  noListen = () => {
     const all = isAdm(); if (noAll === all) return; noAll = all; stop('no');
     const c = F.collection(db, 'umzNo');
     unsub.no = F.onSnapshot(all ? c : F.query(c, F.where('uid', '==', S.user.uid)), s => { S.nos = docs(s); render(); }, e => console.warn('Absagen', e));
