@@ -489,7 +489,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.48.0';
+const APP_VERSION = '1.49.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -665,6 +665,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.49.0', ['Termine: Neuer Filter „Keine Rückmeldung“ zeigt alle Termine, bei denen du dich weder angemeldet noch abgesagt hast.']],
   ['1.48.0', ['Meine Anmeldungen: Neuer Filter „Zustieg offen“ zeigt alle Busfahrten, bei denen du oder deine Familie den Zustieg noch nicht gewählt haben.']],
   ['1.47.0', ['Meine Anmeldungen: Du filterst jetzt nach Bus, Selber, Offen oder Familie und sortierst nach Datum, Name, Ort, Art oder Angemeldeten.']],
   ['1.46.0', ['Umzug-Admins: In der Verwaltung sortierst du die Termine jetzt nach Datum, Name, Ort, Art, Angemeldeten, Personen im Bus, freien Busplätzen, Selbstfahrern, Warteliste oder Absagen. Das gilt nur für deine Ansicht und bleibt auf deinem Gerät gemerkt.']],
@@ -1271,14 +1272,15 @@ function openEv(id) { const e = evById(id); if (!e) return; S.view = 'list'; S.l
 let goEv = (() => { try { const g = new URLSearchParams(location.search).get('go') || ''; if (g) history.replaceState(history.state, '', location.pathname + location.hash); return g.startsWith('ev:') ? g.slice(3) : ''; } catch (e) { return ''; } })();
 if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { const g = String((e.data && e.data.go) || ''); if (g.startsWith('ev:') && S.user) { goEv = g.slice(3); render(); } });
 // Filter unter der Suche: alle, angemeldet, nicht angemeldet (auch abgesagt, Warteliste); die Zahlen gelten für Zeitraum und Suche
-const lfHit = (e, f) => !f || (f === 'in') === !!(mySeat(e.id) || mySelf(e.id));
+// none = noch keine Rückmeldung: weder angemeldet noch abgesagt noch auf der Warteliste
+const lfHit = (e, f) => !f || (f === 'none' ? !mySeat(e.id) && !mySelf(e.id) && !myNo(e.id) && !myWait(e.id) : (f === 'in') === !!(mySeat(e.id) || mySelf(e.id)));
 const lfSeg = L => { const f = S.lf || '', b = (k, t) => `<button type="button" data-a="lf" data-f="${k}" class="${f === k ? 'on' : ''}" aria-pressed="${f === k}">${t} (${L.filter(e => lfHit(e, k)).length})</button>`;
-  return `<div class="seg lfs" role="group" aria-label="Nach Anmeldung filtern">${b('', 'Alle')}${b('in', 'Angemeldet')}${b('out', 'Nicht angemeldet')}</div>`; };
+  return `<div class="seg lfs mfs" role="group" aria-label="Nach Anmeldung filtern">${b('', 'Alle')}${b('in', 'Angemeldet')}${b('out', 'Nicht angemeldet')}${b('none', 'Keine Rückmeldung')}</div>`; };
 function viewList() {
   const all = sorted(S.events), up = all.filter(e => !isPast(e)), past = all.filter(isPast).reverse();
   const Q = evSearch('lstQ', S.lq, all), found = (S.past ? past : up).filter(Q.hit), list = found.filter(e => lfHit(e, S.lf));
   return `<h2>Termine</h2><p class="lead">Tippe auf die Knöpfe oder wische die Karte: nach rechts anmelden, nach links abmelden oder absagen.</p>${lmodeSeg()}
-    ${Q.field}${all.length ? lfSeg(found) : ''}${list.map(evCard).join('') || `<div class="card empty">${found.length ? (S.lf === 'in' ? 'Hier bist du bei keinem Termin angemeldet.' : 'Hier bist du überall angemeldet.') : Q.none ? Q.none : S.past ? 'Keine vergangenen Termine.' : 'Noch keine Termine eingetragen.' + (isAdm() ? '<br>Lege sie unter „Verwaltung“ an.' : '')}</div>`}${Q.more}`;
+    ${Q.field}${all.length ? lfSeg(found) : ''}${list.map(evCard).join('') || `<div class="card empty">${found.length ? (S.lf === 'in' ? 'Hier bist du bei keinem Termin angemeldet.' : S.lf === 'none' ? 'Alles beantwortet. Hier fehlt keine Rückmeldung von dir.' : 'Hier bist du überall angemeldet.') : Q.none ? Q.none : S.past ? 'Keine vergangenen Termine.' : 'Noch keine Termine eingetragen.' + (isAdm() ? '<br>Lege sie unter „Verwaltung“ an.' : '')}</div>`}${Q.more}`;
 }
 /* ---------- Übersicht: was steht in den nächsten Tagen an (Zeitraum je Gerät einstellbar) ---------- */
 const HDAYS = [7, 14, 30];
