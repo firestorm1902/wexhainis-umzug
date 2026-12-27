@@ -100,3 +100,5 @@ Nur über den Kern: `wexWait(art, text, klein)` und `wexWaitBox(art, text)` (sie
 - **Zustieg zum Bus**: `umzuege.stops` = Orte (höchstens 8), `umzSeat.stop` = Wahl der Person. Ein Ort = gilt für alle (nichts gespeichert), mehrere = `pickStop()` vor jedem Weg in den Bus; ohne Wahl (Warteliste, Liste, Ort gelöscht) `stopSel()` auf der Karte. Regeln: `umzStopOk`.
 
 - **Ort und Link am Termin:** `umzuege.map` = { la, lo } (Kartenpunkt, `mapPick`, Kern `wex-map.js`), `umzuege.link` = Adresse mit http(s) (`linkOk`). Beides steht in `evHead`, im Kalender (`evDesc`, `functions/umzug.js`) und in den Regeln (`umzEvOk`).
+
+- **Karte mit allen Orten:** `mapAll(L)` (Knopf `mapBtn` in Übersicht und Liste) zeigt genau die Termine der aktuellen Liste. Genauer Punkt = `e.map`, sonst ungefähr `wxPlace(e)`.

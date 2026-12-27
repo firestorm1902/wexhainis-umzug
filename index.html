@@ -490,7 +490,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.50.0';
+const APP_VERSION = '1.51.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -666,6 +666,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.51.0', ['Neu: „Alle auf der Karte“ unter Übersicht und Termine zeigt, wo es überall hingeht. Grün heißt angemeldet, gelb noch offen. Tippe auf einen Punkt, um den Termin zu sehen.', 'Der Ort eines Termins öffnet jetzt immer deine Karten-App, auch ohne genauen Punkt.']],
   ['1.50.0', ['Verwaltung: Den Ort eines Termins wählst du jetzt auch auf der Karte. Suchen oder antippen, die Adresse trägt sich selbst ein. Mitglieder öffnen den Ort mit einem Tipp in ihrer Karten-App.', 'Verwaltung: Neues Feld „Link“, zum Beispiel für die Seite des Veranstalters. Er steht beim Termin unter dem Hinweis.']],
   ['1.49.0', ['Termine: Neuer Filter „Keine Rückmeldung“ zeigt alle Termine, bei denen du dich weder angemeldet noch abgesagt hast.']],
   ['1.48.0', ['Meine Anmeldungen: Neuer Filter „Zustieg offen“ zeigt alle Busfahrten, bei denen du oder deine Familie den Zustieg noch nicht gewählt haben.']],
@@ -998,7 +999,8 @@ async function famAfter(eid) {
 const linkOk = v => { try { const u = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(v) ? v : 'https://' + v); return /^https?:$/.test(u.protocol) && /^[^.]+(\.[^.]+)+$/.test(u.hostname) && !u.username && !/[<>" ]/.test(u.href) && u.href.length <= 300 ? u.href : ''; } catch (e) { return ''; } };
 const linkN = v => { try { return new URL(v).hostname.replace(/^www\./, ''); } catch (e) { return 'Link'; } };
 // Kartenpunkt öffnet die Karten-App des Geräts
-const mapUrl = e => { const q = e.map.la + ',' + e.map.lo; return /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'https://maps.apple.com/?ll=' + q + '&q=' + encodeURIComponent(e.place || e.title) : 'https://www.google.com/maps/search/?api=1&query=' + q; };
+const townQ = e => { const p = e.wx || (window.wexWeather && wexWeather.peekGuess(wxText(e))), a = e.place || (p && p.n) || ''; return p && p.n && !a.toLowerCase().includes(p.n.toLowerCase()) ? a + ', ' + p.n : a; };   // ohne Kartenpunkt: Suche nach dem Text
+const mapUrl = e => { if (!e.map) { const t = encodeURIComponent(townQ(e)); return /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'https://maps.apple.com/?q=' + t : 'https://www.google.com/maps/search/?api=1&query=' + t; } const q = e.map.la + ',' + e.map.lo; return /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'https://maps.apple.com/?ll=' + q + '&q=' + encodeURIComponent(e.place || e.title) : 'https://www.google.com/maps/search/?api=1&query=' + q; };
 async function saveEvent(form) {
   const g = n => form.elements[n];
   const d = {
@@ -1219,7 +1221,7 @@ function evHead(e) {
   const u = until(e.date);
   return `<div class="row"><span class="date">${dlabel(e.date)}${u ? ' · ' + u : ''}</span>${e.kind ? `<span class="kind k-${esc(e.kind)}">${esc(e.kind === 'Intern' ? 'Interne Veranstaltung' : e.kind)}</span>` : ''}</div>
     <h3 style="margin-top:4px">${esc(e.title)}</h3>
-    <div class="meta">${e.time ? `<span>🕒 ${esc(e.time)}</span>` : ''}${e.map ? `<a class="mlk" href="${esc(mapUrl(e))}" target="_blank" rel="noopener" aria-label="${esc(e.place || 'Ort')} in Karten öffnen">📍 ${esc(e.place || 'Auf der Karte ansehen')}</a>` : e.place ? `<span>📍 ${esc(e.place)}</span>` : ''}${e.bus && e.dep ? `<span>🚌 ${esc(e.dep)}</span>` : ''}${stopsOf(e).length ? `<span>🚏 ${stopsOf(e).map(esc).join(' oder ')}</span>` : ''}</div>
+    <div class="meta">${e.time ? `<span>🕒 ${esc(e.time)}</span>` : ''}${e.map || (e.place && !window.__DEMO) ? `<a class="mlk" href="${esc(mapUrl(e))}" target="_blank" rel="noopener" aria-label="${esc(e.place || 'Ort')} in Karten öffnen">📍 ${esc(e.place || 'Auf der Karte ansehen')}</a>` : e.place ? `<span>📍 ${esc(e.place)}</span>` : ''}${e.bus && e.dep ? `<span>🚌 ${esc(e.dep)}</span>` : ''}${stopsOf(e).length ? `<span>🚏 ${stopsOf(e).map(esc).join(' oder ')}</span>` : ''}</div>
     ${e.note ? `<p class="mut" style="margin:6px 0 0;font-size:.9rem;white-space:pre-line">${esc(e.note)}</p>` : ''}${e.link && linkOk(e.link) ? `<p style="margin:0"><a class="mlk" href="${esc(e.link)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(linkN(e.link))}</a></p>` : ''}${wxLine(e)}`;
 }
 function people(e, adm) {
@@ -1289,7 +1291,7 @@ function viewList() {
   const all = sorted(S.events), up = all.filter(e => !isPast(e)), past = all.filter(isPast).reverse();
   const Q = evSearch('lstQ', S.lq, all), found = (S.past ? past : up).filter(Q.hit), list = found.filter(e => lfHit(e, S.lf));
   return `<h2>Termine</h2><p class="lead">Tippe auf die Knöpfe oder wische die Karte: nach rechts anmelden, nach links abmelden oder absagen.</p>${lmodeSeg()}
-    ${Q.field}${all.length ? lfSeg(found) : ''}${list.map(evCard).join('') || `<div class="card empty">${found.length ? (S.lf === 'in' ? 'Hier bist du bei keinem Termin angemeldet.' : S.lf === 'none' ? 'Alles beantwortet. Hier fehlt keine Rückmeldung von dir.' : 'Hier bist du überall angemeldet.') : Q.none ? Q.none : S.past ? 'Keine vergangenen Termine.' : 'Noch keine Termine eingetragen.' + (isAdm() ? '<br>Lege sie unter „Verwaltung“ an.' : '')}</div>`}${Q.more}`;
+    ${Q.field}${all.length ? lfSeg(found) : ''}${list.length > 1 ? `<div class="btns" style="margin:0 0 12px">${mapBtn}</div>` : ''}${list.map(evCard).join('') || `<div class="card empty">${found.length ? (S.lf === 'in' ? 'Hier bist du bei keinem Termin angemeldet.' : S.lf === 'none' ? 'Alles beantwortet. Hier fehlt keine Rückmeldung von dir.' : 'Hier bist du überall angemeldet.') : Q.none ? Q.none : S.past ? 'Keine vergangenen Termine.' : 'Noch keine Termine eingetragen.' + (isAdm() ? '<br>Lege sie unter „Verwaltung“ an.' : '')}</div>`}${Q.more}`;
 }
 /* ---------- Übersicht: was steht in den nächsten Tagen an (Zeitraum je Gerät einstellbar) ---------- */
 const HDAYS = [7, 14, 30];
@@ -1320,7 +1322,7 @@ function viewHome() {
     <div class="hks">${kpi(inR.length, inR.length === 1 ? 'Termin' : 'Termine')}${kpi(mine, 'angemeldet')}${kpi(open, 'offen für dich')}</div>
     ${inR.length ? `<div class="card hlist">${inR.map(hRow).join('')}</div>${inR.some(wxDay) ? `<p class="mut" style="margin:4px 2px 0;text-align:right">${wexWeather.CREDIT}</p>` : ''}` : `<div class="card empty">Keine Termine in den nächsten ${n} Tagen.</div>`}
     ${next ? `<p class="mut" style="font-size:.9rem;margin:12px 2px">Danach: <b>${esc(next.title)}</b> am ${dlabel(next.date)} (${until(next.date)})</p>` : ''}
-    <div class="btns"><button type="button" class="btn sec sm" data-a="go" data-v="list">Alle Termine</button><button type="button" class="btn sec sm" data-a="toCal">Kalender</button></div>`;
+    <div class="btns"><button type="button" class="btn sec sm" data-a="go" data-v="list">Alle Termine</button><button type="button" class="btn sec sm" data-a="toCal">Kalender</button>${up.length ? mapBtn : ''}</div>`;
 }
 /* ---------- Kalender (Monatsansicht unter „Termine“) ---------- */
 const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
@@ -1404,8 +1406,24 @@ function syncPlace() {
   const f = $('evForm'); if (!f) return; const get = n => { try { return JSON.parse(f.elements[n].value || 'null'); } catch (e) { return null; } };
   if ($('wxT') && get('wx')) $('wxT').innerHTML = wxFormT(get('wx')); const p = get('map'); $('mapT').innerHTML = mapFormT(p); $('mapB').textContent = p ? 'Ändern' : 'Auf Karte wählen'; $('mapX').hidden = !p;
 }
+async function mapLib() {
+  if (window.wexMap) return true;
+  try { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/wexhainis-stundentracker/core/wex-map.js?v=2'; s.onload = ok; s.onerror = () => { s.remove(); no(); }; document.head.append(s); }); return true; }
+  catch (e) { toast(navigator.onLine === false ? 'Du bist offline. Die Karte braucht Internet.' : 'Die Karte lädt gerade nicht. Bitte versuch es später nochmal.'); return false; }
+}
+// Karte mit allen Orten: genauer Punkt (e.map), sonst ungefähr der Ort fürs Wetter (gewählt oder aus Titel und Ort erkannt)
+async function mapAll(L) {
+  if (!await mapLib() || document.querySelector('.wmp')) return; const miss = window.wexWeather ? L.filter(e => !e.map && wxPlace(e) === undefined) : [];
+  if (miss.length && navigator.onLine !== false) { let stop = false; await Promise.race([(async () => { for (const e of miss) { if (stop) return; await wexWeather.guess(wxText(e)); } })().catch(() => {}), new Promise(r => setTimeout(r, 4000))]); stop = true; if (document.querySelector('.wmp')) return; }
+  const no = [], items = []; L.forEach((e, i) => { const p = e.map || (window.wexWeather ? wxPlace(e) : e.wx); if (!p) return no.push(e.title); const k = myState(e)[0];
+    items.push({ id: e.id, la: p.la + (window.__DEMO ? (i % 3) / 10 : 0), lo: p.lo + (window.__DEMO ? i / 9 : 0), t: e.title, s: dlabel(e.date) + (e.place || p.n ? ' · ' + (e.place || p.n) : ''), st: mySeat(e.id) || mySelf(e.id) ? 'ok' : k === 'no' || isPast(e) ? 'no' : 'open', ap: !e.map, url: window.__DEMO ? '' : mapUrl(e) }); });
+  if (!items.length) return toast('Bei diesen Terminen ist noch kein Ort bekannt.');
+  wexMap.show({ title: S.view === 'list' && S.past ? 'Hier waren wir' : 'Hier geht es hin', items, none: no.length ? 'Noch ohne Ort: ' + no.join(', ') : '', open: openEv });
+}
+const mapBtn = '<button type="button" class="btn sec sm" data-a="mapAll" data-nobusy>🗺️ Alle auf der Karte</button>';
+const lstNow = () => sorted(S.events.filter(e => isPast(e) === !!S.past)).filter(evSearch('lstQ', S.lq, S.events).hit).filter(e => lfHit(e, S.lf));   // was die Liste gerade zeigt
 async function mapPick() {
-  if (!window.wexMap) try { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/wexhainis-stundentracker/core/wex-map.js'; s.onload = ok; s.onerror = () => { s.remove(); no(); }; document.head.append(s); }); } catch (e) { return toast(navigator.onLine === false ? 'Du bist offline. Die Karte braucht Internet.' : 'Die Karte lädt gerade nicht. Bitte versuch es später nochmal.'); }
+  if (!await mapLib()) return;
   const f = $('evForm'); if (!f || document.querySelector('.wmp')) return; const g = n => { try { return JSON.parse(f.elements[n].value || 'null'); } catch (e) { return null; } }, place = f.elements.place.value.trim(), wx = f.elements.wx && (g('wx') || wexWeather.peekGuess(f.elements.title.value + ' , ' + place));
   wexMap.pick({ title: 'Ort auf der Karte', q: place, cur: g('map'), near: wx || null, done: p => {
     const f = $('evForm'); if (!f) return; f.elements.map.value = JSON.stringify({ la: p.la, lo: p.lo }); if (p.n) f.elements.place.value = p.n;
@@ -1771,6 +1789,7 @@ document.addEventListener('click', async ev => {
     case 'edit': posKeep('adm', evSel(id)); S.edit = id; render(); scrollTo({ top: 0 }); return;
     case 'wxNew': { const e = S.events.find(x => x.id === id), p = e && wxPlace(e); if (p) wexWeather.renew(p, b).then(m => { if (!S.edit && !S.imp) render(); toast(m); }); return; }
     case 'mapPick': return void mapPick();
+    case 'mapAll': return void mapAll(S.view === 'list' && S.lmode !== 'cal' ? lstNow() : sorted(S.events.filter(e => !isPast(e))));
     case 'mapX': $('evForm').elements.map.value = ''; syncPlace(); return;
     case 'wxPick': wexWeather.pick({ title: 'Ort fürs Wetter', text: 'Meist der Ort des Umzugs, nicht der Treffpunkt für den Bus.', off: 'Automatisch erkennen', done: p => { const f = $('evForm'); if (!f) return; f.elements.wx.value = p ? JSON.stringify(p) : ''; $('wxT').innerHTML = wxFormT(p); } }); return;
     case 'editX': S.edit = null; render(); return;
