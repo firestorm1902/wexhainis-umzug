@@ -485,7 +485,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.39.1';
+const APP_VERSION = '1.39.2';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -661,6 +661,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.39.2', ['Termine: Suche nach Titel und Ort, auch für vergangene Termine.']],
   ['1.39.1', ['Verwaltung: Suche nach Titel und Ort eines Termins.', 'Verwaltung: Das Wetter wird auch geladen, wenn du direkt dort startest.']],
   ['1.39.0', ['Neu: Wetter für die anstehenden Umzüge, sobald eine Vorhersage da ist (etwa zwei Wochen vorher). Mit Uhrzeit am Termin auch für den Beginn.', 'Verwaltung: Den Ort fürs Wetter erkennt die App aus Titel und Ort. Stimmt er nicht, wählst du ihn beim Bearbeiten des Termins.']],
   ['1.38.3', ['Die Strichliste heißt jetzt überall „Getränke“ bzw. „Getränke-App“, wie in WexApps.', 'Übung „Kind mitnehmen“ zeigt zuerst auf das Namensfeld.']],
@@ -1198,14 +1199,14 @@ function evCard(e) {
     ${act}${people(e, false)}</article>`;
 }
 // Termin in der Liste aufklappen und hinspringen; auch als Ziel aus WexApps (?go=ev:<id> bzw. Nachricht { go })
-function openEv(id) { const e = evById(id); if (!e) return; S.view = 'list'; S.lmode = 'list'; S.past = isPast(e); S.open[id] = true; render(); requestAnimationFrame(() => { const c = document.querySelector('article[data-ev="' + CSS.escape(id) + '"]'); if (c) { c.scrollIntoView({ block: 'center', behavior: 'smooth' }); c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1600); } }); }
+function openEv(id) { const e = evById(id); if (!e) return; S.view = 'list'; S.lmode = 'list'; S.lq = ''; S.past = isPast(e); S.open[id] = true; render(); requestAnimationFrame(() => { const c = document.querySelector('article[data-ev="' + CSS.escape(id) + '"]'); if (c) { c.scrollIntoView({ block: 'center', behavior: 'smooth' }); c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1600); } }); }
 let goEv = (() => { try { const g = new URLSearchParams(location.search).get('go') || ''; if (g) history.replaceState(history.state, '', location.pathname + location.hash); return g.startsWith('ev:') ? g.slice(3) : ''; } catch (e) { return ''; } })();
 if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { const g = String((e.data && e.data.go) || ''); if (g.startsWith('ev:') && S.user) { goEv = g.slice(3); render(); } });
 function viewList() {
   const all = sorted(S.events), up = all.filter(e => !isPast(e)), past = all.filter(isPast).reverse();
-  const list = S.past ? past : up;
+  const Q = evSearch('lstQ', S.lq, all), list = (S.past ? past : up).filter(Q.hit);
   return `<h2>Termine</h2><p class="lead">Tippe auf die Knöpfe oder wische die Karte: nach rechts anmelden, nach links abmelden oder absagen.</p>${lmodeSeg()}
-    ${list.map(evCard).join('') || `<div class="card empty">${S.past ? 'Keine vergangenen Termine.' : 'Noch keine Termine eingetragen.' + (isAdm() ? '<br>Lege sie unter „Verwaltung“ an.' : '')}</div>`}`;
+    ${Q.field}${list.map(evCard).join('') || `<div class="card empty">${Q.none ? Q.none : S.past ? 'Keine vergangenen Termine.' : 'Noch keine Termine eingetragen.' + (isAdm() ? '<br>Lege sie unter „Verwaltung“ an.' : '')}</div>`}${Q.more}`;
 }
 /* ---------- Übersicht: was steht in den nächsten Tagen an (Zeitraum je Gerät einstellbar) ---------- */
 const HDAYS = [7, 14, 30];
@@ -1332,12 +1333,19 @@ document.addEventListener('click', e => { const m = $('pm'); if (m && m.classLis
 document.addEventListener('keydown', e => { const m = $('pm'); if (e.key === 'Escape' && m && m.classList.contains('open')) { pmSet(false); m.querySelector('.pmb').focus(); } });
 // Suche: Groß/Klein, Akzente und ß egal, mehrere Wörter in beliebiger Reihenfolge
 const sNorm = s => String(s || '').toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+// Suchfeld für „Verwaltung“ (S.aq) und „Termine“ (S.lq): Feld, Filter, Leertext und Knopf zu Treffern im anderen Zeitraum
+function evSearch(id, val, all) {
+  const q = sNorm(val), hit = e => q.split(' ').every(w => sNorm(e.title + ' ' + (e.place || '')).includes(w)), oth = q ? all.filter(e => isPast(e) !== !!S.past && hit(e)).length : 0;
+  return { hit, field: all.length ? `<input type="search" id="${id}" class="evq" placeholder="Titel oder Ort suchen" aria-label="Termine nach Titel oder Ort suchen" maxlength="60" autocomplete="off" enterkeyhint="search" value="${esc(val || '')}" style="margin:0 0 12px">` : '',
+    none: q ? 'Kein ' + (S.past ? 'vergangener' : 'kommender') + ' Termin passt zu „' + esc(val.trim()) + '“.' : '',
+    more: oth ? `<div class="btns" style="margin:0 0 14px"><button type="button" class="btn sec sm" data-a="past" data-p="${S.past ? 0 : 1}">${oth} Treffer bei ${S.past ? 'kommenden' : 'vergangenen'} Terminen</button></div>` : '' };
+}
 function viewAdm() {
   if (S.imp) return viewImp();
   if (S.edit) return `<h2>Verwaltung</h2>` + evForm(S.edit === 'new' ? null : evById(S.edit));
   const all = sorted(S.events), up = all.filter(e => !isPast(e));
-  const q = sNorm(S.aq), hit = e => q.split(' ').every(w => sNorm(e.title + ' ' + (e.place || '')).includes(w)), oth = q ? all.filter(e => isPast(e) !== !!S.past && hit(e)).length : 0;
-  const rows = (S.past ? all.filter(isPast).reverse() : up).filter(hit).map(e => {
+  const Q = evSearch('admQ', S.aq, all);
+  const rows = (S.past ? all.filter(isPast).reverse() : up).filter(Q.hit).map(e => {
     const n = seatsOf(e.id).length, m = selfsOf(e.id).filter(s => !isOpen(s)).length, o = selfsOf(e.id).filter(isOpen).length;
     return `<article data-ev="${esc(e.id)}" class="card">${evHead(e)}<div class="meta"><span>${e.bus ? `🚌 ${n}/${e.cap}` : 'kein Bus'}</span>${waitOf(e.id).length ? `<span>⏳ ${waitOf(e.id).length} auf Warteliste</span>` : ''}<span>🚗 ${m} selber</span>${o ? `<span>❔ ${o} Anreise offen</span>` : ''}${e.closed ? '<span>🔒 geschlossen</span>' : ''}</div>
       <div class="btns"><button type="button" class="btn sec sm" data-a="edit" data-id="${e.id}">Bearbeiten</button><button type="button" class="btn sec sm" data-a="imp" data-id="${e.id}">Liste einlesen</button><button type="button" class="btn sec sm" data-a="close" data-id="${e.id}" data-c="${e.closed ? 0 : 1}">${e.closed ? 'Anmeldung öffnen' : 'Anmeldung schließen'}</button><button type="button" class="btn dng sm" data-a="del" data-id="${e.id}">Löschen</button></div>
@@ -1357,8 +1365,7 @@ function viewAdm() {
     <div class="pm" id="pm"><button type="button" class="btn newfab pmb" data-a="pm" data-nobusy aria-expanded="false" aria-controls="pmL"><span class="pmx" aria-hidden="true"></span>Termine hinzufügen</button>
       <div class="pml" id="pmL" role="menu" aria-label="Termine hinzufügen"><button type="button" role="menuitem" class="btn sec" data-a="new" tabindex="-1">📅 Neuer Termin</button><button type="button" role="menuitem" class="btn sec" data-a="import" tabindex="-1">📥 Narrenfahrplan importieren (.ics)</button></div></div>
     <div class="seg" role="group" aria-label="Zeitraum"><button type="button" data-a="past" data-p="0" class="${S.past ? '' : 'on'}">Kommende</button><button type="button" data-a="past" data-p="1" class="${S.past ? 'on' : ''}">Vergangene</button></div>
-    ${all.length ? `<input type="search" id="admQ" placeholder="Titel oder Ort suchen" aria-label="Termine nach Titel oder Ort suchen" maxlength="60" autocomplete="off" enterkeyhint="search" value="${esc(S.aq || '')}" style="margin:0 0 12px">` : ''}
-    ${rows || `<div class="card empty">${q ? 'Kein ' + (S.past ? 'vergangener' : 'kommender') + ' Termin passt zu „' + esc(S.aq.trim()) + '“.' : 'Keine Termine.'}</div>`}${oth ? `<div class="btns" style="margin:0 0 14px"><button type="button" class="btn sec sm" data-a="past" data-p="${S.past ? 0 : 1}">${oth} Treffer bei ${S.past ? 'kommenden' : 'vergangenen'} Terminen</button></div>` : ''}${viewGuests()}${sup}`;
+    ${Q.field}${rows || `<div class="card empty">${Q.none || 'Keine Termine.'}</div>`}${Q.more}${viewGuests()}${sup}`;
 }
 
 /* ---------- Teilnehmerliste einlesen (Umzug-Admins) ----------
@@ -1632,8 +1639,8 @@ document.addEventListener('click', async ev => {
 });
 document.addEventListener('toggle', ev => { const d = ev.target; if (d.tagName === 'DETAILS' && d.dataset.ev) S.open[d.dataset.ev] = d.open;
   if (d.dataset && d.dataset.ev === 'guests' && d.open) guestLoad(); }, true);
-document.addEventListener('input', ev => { const x = ev.target; if (x.id !== 'admQ') return; S.aq = x.value; const a = x.selectionStart; render(); const n = $('admQ'); if (n && n !== x) { n.focus(); try { n.setSelectionRange(a, a); } catch (e) {} } });
-document.addEventListener('keydown', ev => { if (ev.target.id === 'admQ' && ev.key === 'Enter') ev.target.blur(); });
+document.addEventListener('input', ev => { const x = ev.target; if (!x.classList.contains('evq')) return; const id = x.id; S[id === 'admQ' ? 'aq' : 'lq'] = x.value; const a = x.selectionStart; render(); const n = $(id); if (n && n !== x) { n.focus(); try { n.setSelectionRange(a, a); } catch (e) {} } });
+document.addEventListener('keydown', ev => { if (ev.target.classList && ev.target.classList.contains('evq') && ev.key === 'Enter') ev.target.blur(); });
 document.addEventListener('input', ev => { if (ev.target.id === 'impT' && S.imp) S.imp.text = ev.target.value; });
 document.addEventListener('change', async ev => {
   const t = ev.target, I = S.imp;
