@@ -485,7 +485,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.40.0';
+const APP_VERSION = '1.40.1';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -661,6 +661,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.40.1', ['Aus einem Termin zurück landest du wieder an derselben Stelle der Liste: in der Verwaltung nach Bearbeiten und „Liste einlesen“, und in der Übersicht, wenn du dort einen Termin geöffnet hast.']],
   ['1.40.0', ['Wetter: Neuer Knopf (Kreispfeil) am Termin lädt die Vorhersage sofort neu.', 'Liegt ein Termin noch zu weit weg, steht dabei, ab wann es Wetter gibt. Die Vorhersage reicht 15 Tage voraus.']],
   ['1.39.3', ['Wetter: Am Termin steht dabei, von wann die Vorhersage ist. Bleibt die App offen, lädt sie stündlich neu.']],
   ['1.39.2', ['Termine: Suche nach Titel und Ort, auch für vergangene Termine.']],
@@ -1078,7 +1079,8 @@ function render() {
   const page = `<div class="view">${err}${html}</div>`;
   if (app.dataset.v !== key || (S.view === 'konto' && !wexOneAcct())) app._wd = null;
   const draw = () => { if (window.wexDraw) { if (!wexDraw(app, page)) return; } else app.innerHTML = page; app.dataset.v = key; if (formState) restoreForm(formState); };
-  if (window.wexKeepUI) wexKeepUI(app, draw, key); else draw();
+  if (window.wexKeepUI) wexKeepUI(app, draw, key + (key === 'adm' ? (S.imp ? '|i' : S.edit ? '|e' : '') : '')); else draw();   // Formular = eigene Ansicht, startet oben
+  const sub = S.view === 'adm' && !!(S.edit || S.imp); if (admSub && !sub && ready && S.view === 'adm' && !(window.wexPos && wexPos.back('adm'))) scrollTo({ top: 0 }); if (ready) admSub = sub;   // Formular zu: zurück an die Stelle in der Liste
   if (S.view === 'konto' && ready && $('acctV') && !$('acctV').firstChild) acctFill($('acctV'), true);
   if (keepFocus && $(keepFocus)) try { $(keepFocus).focus(); } catch (e) {}
   if (ready && (S.view === 'home' || S.view === 'list' || S.view === 'mine' || S.view === 'adm')) wxLoad();
@@ -1203,6 +1205,8 @@ function evCard(e) {
     ${act}${people(e, false)}</article>`;
 }
 // Termin in der Liste aufklappen und hinspringen; auch als Ziel aus WexApps (?go=ev:<id> bzw. Nachricht { go })
+const evSel = id => 'article[data-ev="' + CSS.escape(id) + '"]', posKeep = (k, sel) => { if (window.wexPos) wexPos.keep(k, sel); };
+let admSub = false;
 function openEv(id) { const e = evById(id); if (!e) return; S.view = 'list'; S.lmode = 'list'; S.lq = ''; S.past = isPast(e); S.open[id] = true; render(); requestAnimationFrame(() => { const c = document.querySelector('article[data-ev="' + CSS.escape(id) + '"]'); if (c) { c.scrollIntoView({ block: 'center', behavior: 'smooth' }); c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1600); } }); }
 let goEv = (() => { try { const g = new URLSearchParams(location.search).get('go') || ''; if (g) history.replaceState(history.state, '', location.pathname + location.hash); return g.startsWith('ev:') ? g.slice(3) : ''; } catch (e) { return ''; } })();
 if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { const g = String((e.data && e.data.go) || ''); if (g.startsWith('ev:') && S.user) { goEv = g.slice(3); render(); } });
@@ -1435,7 +1439,7 @@ function viewImp() {
 const impList = () => S.imp.rows.filter(r => r.uid && r.uid !== '-' && !impHad(r)).map(r => Object.assign(r.uid === 'g' ? { name: impName(r) } : { uid: r.uid }, { k: r.k === 'bus' && !(evById(S.imp.eid) || {}).bus ? '' : r.k }));
 async function impPut() {
   const r = await lstCall({ op: 'add', eid: S.imp.eid, list: impList() }), n = r.bus + r.self + r.open + r.full; S.imp = null; S.open.impchk = S.open.impg = S.open.impok = S.open.imphad = null;
-  toast(n + (n === 1 ? ' Person' : ' Personen') + ' eingetragen' + (r.full ? ', für ' + r.full + ' war kein Busplatz mehr frei' : '') + '.'); scrollTo({ top: 0 });
+  toast(n + (n === 1 ? ' Person' : ' Personen') + ' eingetragen' + (r.full ? ', für ' + r.full + ' war kein Busplatz mehr frei' : '') + '.');
 }
 function guestLoad() {
   if (S.lstL || (S.lstN && window.wexListeMatch)) return; S.lstL = true;
@@ -1576,7 +1580,7 @@ function aboCard() {
 const offerOk = async eid => !waitOf(eid).length || ask('Platz abgeben?', 'Auf der Warteliste steht schon jemand. Der Platz ist sofort vergeben und lässt sich nicht zurückziehen.', 'Abgeben');
 document.addEventListener('click', async ev => {
   const b = ev.target.closest('[data-a],[data-v]'); if (!b) return;
-  if (b.closest('nav#nav')) { S.view = b.dataset.v; S.choose = null; S.edit = null; S.imp = null; S.past = false; render(); scrollTo({ top: 0 }); return; }
+  if (b.closest('nav#nav')) { const bk = b.dataset.v === 'home' && S.view === 'list'; if (window.wexPos) { wexPos.drop('adm'); if (!bk) wexPos.drop('home'); } admSub = false; S.view = b.dataset.v; S.choose = null; S.edit = null; S.imp = null; S.past = false; render(); if (!(bk && window.wexPos && wexPos.back('home'))) scrollTo({ top: 0 }); return; }
   const a = b.dataset.a, id = b.dataset.id;
   switch (a) {
     case 'eye': { const i = $('aPw'); i.type = i.type === 'password' ? 'text' : 'password'; return; }
@@ -1601,7 +1605,7 @@ document.addEventListener('click', async ev => {
     case 'aboGoo': S.aboG = S.aboG === b.dataset.m ? '' : b.dataset.m; render(); if (S.aboG) document.getElementById('aboG')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return;
     case 'aboCopy': { const u = aboUrl('https'); try { await navigator.clipboard.writeText(u); toast('Link kopiert.'); } catch (e) { await ask('Link kopieren', u, 'OK'); } return; }
     case 'calNav': { const n = +b.dataset.n; if (!n) { S.calM = todayISO().slice(0, 7); S.calSel = todayISO(); } else { const [y, m] = S.calM.split('-').map(Number), d = new Date(y, m - 1 + n, 1); S.calM = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); S.calSel = ''; } render(); return; }
-    case 'openEv': openEv(id); return;
+    case 'openEv': if (S.view === 'home') posKeep('home', '[data-a=openEv][data-id="' + CSS.escape(id) + '"]'); openEv(id); return;
     case 'choose': { const e = evById(id); if (window.wexSwiped && e && !e.bus) { S.choose = null; return run(() => regSelf(id), 'Angemeldet – du fährst selber.', b); } S.choose = id; render(); return; }   // Wisch ohne Bus: keine Auswahl nötig
     case 'cancel': S.choose = null; render(); return;
     case 'bus': S.choose = null; return run(() => regBus(id), 'Angemeldet – du fährst mit dem Bus.', b);
@@ -1622,14 +1626,14 @@ document.addEventListener('click', async ev => {
     case 'unoffer': return run(() => setOffer(id, false), 'Freigabe zurückgezogen.');
     case 'take': { const s = S.seats.find(x => x.id === id); const e = s && evById(s.eid); if (!e) return; if (!await ask('Platz übernehmen?', 'Du fährst bei „' + e.title + '“ mit dem Bus. ' + wexNkT(s.uid, pubS(s).name) + ' wird dafür abgemeldet.', 'Übernehmen')) return; return run(() => takeSeat(id), 'Platz übernommen – du fährst mit dem Bus.', b); }
     case 'pm': pmSet(!$('pm').classList.contains('open')); return;
-    case 'new': pmSet(false); S.edit = 'new'; render(); scrollTo({ top: 0 }); return;
-    case 'imp': S.imp = { eid: id, text: '', rows: null, busy: '', err: '' }; S.lstN = null; render(); scrollTo({ top: 0 }); return;
-    case 'impX': S.imp = null; render(); scrollTo({ top: 0 }); return;
+    case 'new': pmSet(false); posKeep('adm'); S.edit = 'new'; render(); scrollTo({ top: 0 }); return;
+    case 'imp': posKeep('adm', evSel(id)); S.imp = { eid: id, text: '', rows: null, busy: '', err: '' }; S.lstN = null; render(); scrollTo({ top: 0 }); return;
+    case 'impX': S.imp = null; render(); return;
     case 'impBack': S.imp.rows = null; S.imp.err = ''; render(); scrollTo({ top: 0 }); return;
     case 'impPic': $('impIn').value = ''; $('impIn').click(); return;
     case 'impGo': S.imp.text = $('impT').value; return impRead(null);
     case 'impPut': return run(impPut, '', b);
-    case 'edit': S.edit = id; render(); scrollTo({ top: 0 }); return;
+    case 'edit': posKeep('adm', evSel(id)); S.edit = id; render(); scrollTo({ top: 0 }); return;
     case 'wxNew': { const e = S.events.find(x => x.id === id), p = e && wxPlace(e); if (p) wexWeather.renew(p, b).then(m => { if (!S.edit && !S.imp) render(); toast(m); }); return; }
     case 'wxPick': wexWeather.pick({ title: 'Ort fürs Wetter', text: 'Meist der Ort des Umzugs, nicht der Treffpunkt für den Bus.', off: 'Automatisch erkennen', done: p => { const f = $('evForm'); if (!f) return; f.elements.wx.value = p ? JSON.stringify(p) : ''; $('wxT').innerHTML = wxFormT(p); } }); return;
     case 'editX': S.edit = null; render(); return;
