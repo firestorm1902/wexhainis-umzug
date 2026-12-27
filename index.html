@@ -486,7 +486,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.42.0';
+const APP_VERSION = '1.43.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -662,6 +662,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.43.0', ['Kind ohne Konto: Steht dein Kind schon auf einer eingelesenen Liste, findest du es über die Suche und übernimmst die Anmeldungen.']],
   ['1.42.0', ['Termine: Unter der Suche kannst du jetzt nach „Angemeldet“ und „Nicht angemeldet“ filtern. Abgesagte Termine stehen bei „Nicht angemeldet“.']],
   ['1.41.0', ['Wer WexApps nutzt, verwaltet seine Familie und Kinder ohne Konto jetzt dort auf der Startseite. An- und abmelden geht weiter hier beim Termin.', 'Beim Wischen zur Seite lädt die App nicht mehr aus Versehen neu.']],
   ['1.40.2', ['Dem Super-Admin fehlten manchmal die Absagen der anderen. Jetzt sind immer alle da.']],
@@ -948,8 +949,16 @@ function famCard() {
     <div class="btns"><button type="button" class="btn sec" data-a="famAdd" data-nobusy>+ Kind ohne Konto</button></div>
     <p class="mut" style="margin:8px 0 0;font-size:.85rem">Dieselbe Familie gilt in der Getränke-App. Familienmitglieder mit eigenem Konto lädst du dort unter „Konto“ → „Familie“ ein.</p></section>`;
 }
-function famAdd() {
+async function famAdd() {
   if ((S.kids || []).length >= 10) return toast('Höchstens 10 Kinder.');
+  if (window.wexKidPick) {   // mit Suche über die Namen ohne Konto aus eingelesenen Listen
+    const L = S.kids || [], me = S.user.uid, r = await wexKidPick({ kids: L, ask, text: 'Du meldest das Kind bei den Umzügen mit an. In der Getränke-App kannst du auch Getränke für das Kind buchen.', guests: () => window.__DEMO ? [] : S.seats.concat(S.selfs) });
+    if (!r) return; if (r.err) return toast(r.err);
+    return run(async () => {
+      if (r.add) await F.setDoc(F.doc(db, 'famkids', me), { k: L.concat(r.n), t: Date.now() });
+      if (r.g) await lstCall({ op: 'assign', g: r.g, par: me, kid: r.n }).catch(e => { console.error('Kind zuordnen', e); throw userErr((r.add ? r.n + ' ist eingetragen, aber die' : 'Die') + ' Anmeldungen wurden nicht übernommen. Wähle den Namen später noch einmal aus.'); });
+    }, r.n + (r.g ? ' zugeordnet.' : ' hinzugefügt. Jetzt beim Termin anmelden.'));
+  }
   $('mT').textContent = 'Kind ohne Konto'; $('mX').textContent = 'Du meldest das Kind bei den Umzügen mit an. In der Getränke-App kannst du auch Getränke für das Kind buchen.';
   $('mB').innerHTML = '<form id="famF" style="flex:1 1 100%"><label for="famN">Vorname</label><input id="famN" maxlength="20" autocomplete="off" required><div class="btns"><button type="button" class="btn sec" id="famX">Abbrechen</button><button type="submit" class="btn">Hinzufügen</button></div></form>';
   $('modal').hidden = false; setTimeout(() => $('famN').focus(), 30); $('famX').onclick = () => { $('modal').hidden = true; };
