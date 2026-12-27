@@ -485,7 +485,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.40.2';
+const APP_VERSION = '1.41.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -661,6 +661,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.41.0', ['Wer WexApps nutzt, verwaltet seine Familie und Kinder ohne Konto jetzt dort auf der Startseite. An- und abmelden geht weiter hier beim Termin.', 'Beim Wischen zur Seite lädt die App nicht mehr aus Versehen neu.']],
   ['1.40.2', ['Dem Super-Admin fehlten manchmal die Absagen der anderen. Jetzt sind immer alle da.']],
   ['1.40.1', ['Aus einem Termin zurück landest du wieder an derselben Stelle der Liste: in der Verwaltung nach Bearbeiten und „Liste einlesen“, und in der Übersicht, wenn du dort einen Termin geöffnet hast.']],
   ['1.40.0', ['Wetter: Neuer Knopf (Kreispfeil) am Termin lädt die Vorhersage sofort neu.', 'Liegt ein Termin noch zu weit weg, steht dabei, ab wann es Wetter gibt. Die Vorhersage reicht 15 Tage voraus.']],
@@ -905,6 +906,7 @@ async function takeSeat(sid) {
 }
 
 /* ---------- Familie ----------
+   Verwaltet wird die Familie in WexApps auf der Startseite; die Karte unter „Meine“ (famCard) gibt es nur ohne WexApps.
    Kinder ohne Konto (famkids/{ich}.k, gemeinsam mit der Getränke-App) und Familienmitglieder, für die ich bezahle (fam mit payer = ich, st ok).
    Anmelden nur über die Server-Funktion umzListe (op fam), damit kein Busplatz doppelt vergeben wird. Was jemand selbst gewählt hat, bleibt. */
 const isMinor = () => !!(S.me && S.me.minor);
@@ -938,7 +940,7 @@ function famBox(e) {
     return `<div class="famr"><span><b>${esc(x.n)}</b><small class="${en ? 'on' : ''}">${en ? '✓ ' : ''}${x.w && !en ? '' : st}${en && !x.own ? ', selbst angemeldet' : ''}${x.w ? (en ? ' · ' : '') + '⏳ Warteliste Nr. ' + x.w : ''}</small></span><span class="famb">${h}</span></div>`; }).join('')}</div>`;
 }
 function famCard() {
-  if (isMinor()) return ''; const K = S.kids || [], M = S.famL || [];
+  if (isMinor() || wexOneAcct()) return ''; const K = S.kids || [], M = S.famL || [];
   return `<section class="card" id="famCard" style="margin-top:18px"><h3>Familie</h3><p class="mut" style="margin:4px 0 8px;font-size:.92rem">Kinder ohne eigenes Konto meldest du hier mit an, mit eigenem Busplatz. Du findest sie danach bei jedem Termin.</p>
     ${K.map(n => `<div class="famr"><span><b>${esc(n)}</b><small>Kind ohne Konto</small></span><span class="famb"><button type="button" class="btn dng sm" data-a="famDel" data-w="${esc(n)}" aria-label="${esc(n)} entfernen">Entfernen</button></span></div>`).join('')}${M.map(f => `<div class="famr"><span><b>${esc(pubN(f.id, f.n))}</b><small>Mit eigenem Konto</small></span></div>`).join('')}
     <div class="btns"><button type="button" class="btn sec" data-a="famAdd" data-nobusy>+ Kind ohne Konto</button></div>
@@ -1618,7 +1620,7 @@ document.addEventListener('click', async ev => {
     case 'toSelf': if (!await ask('Selber fahren?', 'Dein Busplatz wird frei und kann sofort von jemand anderem genommen werden.', 'Ja, selber fahren')) return; return run(() => regSelf(id), 'Geändert – du fährst selber.');
     case 'unreg': { const e = evById(id); if (!await ask('Abmelden?', '„' + e.title + '“ am ' + dlabel(e.date) + (mySeat(id) ? '. Dein Busplatz wird frei.' : ''), 'Abmelden', true)) return; await run(() => unreg(id), 'Abgemeldet.'); return famAfter(id); }
     case 'sayNo': S.choose = null; await run(() => sayNo(id), 'Abgesagt. Danke für die Rückmeldung.', b); return famAfter(id);
-    case 'famGo': S.view = 'mine'; render(); { const c = $('famCard'); if (c) c.scrollIntoView({ block: 'center' }); } return;
+    case 'famGo': if (wexAcctGo('fam')) return; S.view = 'mine'; render(); { const c = $('famCard'); if (c) c.scrollIntoView({ block: 'center' }); } return;
     case 'famAdd': return famAdd();
     case 'famDel': return famDel(b.dataset.w);
     case 'famSet': { const w = b.dataset.w, k = b.dataset.k, nm = (famOf(id).find(x => x.who === w) || {}).n || ''; if (k === 'out' && !await ask('Abmelden?', nm + ' von „' + evById(id).title + '“ abmelden?', 'Abmelden', true)) return;
