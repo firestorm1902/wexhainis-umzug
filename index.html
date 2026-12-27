@@ -89,6 +89,7 @@ small{font-size:.82rem}
 .kind.k-Intern{background:transparent;color:var(--mu);border:1.5px solid var(--line)}
 .wxe{display:flex;gap:10px;align-items:center;margin:10px 0 0;padding:9px 12px;border:1px solid var(--line);border-radius:12px}.wxl8{margin:8px 0 0;font-size:.86rem}.wxe>span{min-width:0}.wxe b,.wxe small{display:block}.wxe b{font-size:.95rem}.wxe small{color:var(--mu);font-size:.82rem}.wxs{display:flex;flex-direction:column;align-items:center;flex:none;min-width:34px}.wxs small{font-weight:600}.wxo{display:flex;align-items:center;gap:10px}.wxo span{flex:1;min-width:0}
 .hbt{margin:8px 0 14px;gap:8px}@media(max-width:420px){.hbt{flex-wrap:nowrap}.hbt .btn{flex:1 1 auto;padding-left:8px;padding-right:8px;white-space:nowrap}}
+.osr{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;margin:8px 0 2px}.osch{display:inline-block;max-width:100%;box-sizing:border-box;padding:7px 18px 8px;border-radius:9px;background:#f5c000;color:#141414;text-align:center;text-decoration:none;line-height:1.15;box-shadow:inset 0 0 0 3px #f5c000,inset 0 0 0 5px #141414,0 2px 5px rgb(0 0 0/.3)}.osch b{display:block;font:700 1.2rem/1.2 Oswald,system-ui,sans-serif;letter-spacing:.01em;overflow-wrap:anywhere}.osch.lg b{font-size:1rem}.osch small{display:block;font-size:.74rem;font-weight:600}.osx{color:var(--mu);font-size:.88rem;flex:1 1 130px;min-width:0;overflow-wrap:anywhere}
 .mnb{border:0;background:none;color:var(--mu);font:inherit;font-size:.88rem;padding:0;min-height:44px;cursor:pointer}.mnb span{text-decoration:underline;text-underline-offset:3px}
 .mlk{color:inherit;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;display:inline-block;padding:10px 0;margin:-10px 0}p>.mlk{margin:0;font-size:.9rem}
 .meta{font-size:.88rem;color:var(--mu);margin:4px 0 0;display:flex;flex-wrap:wrap;gap:2px 12px}
@@ -492,7 +493,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.53.1';
+const APP_VERSION = '1.54.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -621,7 +622,7 @@ const waitOn = e => waitOpen(e) && (waitOf(e.id).length > 0 || seatsOf(e.id).len
 const moved = s => !!(s && s.wl && s.wl === s.t);   // von der Warteliste nachgerückt (und danach nicht über die Tauschbörse gewechselt)
 const myNo = eid => nosOf(eid).find(s => s.uid === S.user.uid);
 const isPast = e => e.date < todayISO();
-const sorted = list => list.slice().sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+const sorted = list => list.slice().sort((a, b) => (a.date + ' ' + (a.time || '')).localeCompare(b.date + ' ' + (b.time || ''), 'de', { numeric: true }));   // Leerzeichen nötig, sonst wird aus „03“ + „18:00“ die Zahl 318
 
 /* ---------- Konto-Knopf oben (wie Strichliste/Stundentracker): Profilbild bzw. Initialen, „Name · Rolle ▾“ ---------- */
 const initials = n => { const p = String(n || '?').trim().split(/\s+/); return ((p[0] || '?')[0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase(); };
@@ -668,6 +669,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.54.0', ['Der Ort eines Termins steht jetzt auf einem Ortsschild. Ein Tipp darauf öffnet deine Karten-App.', 'Karte: Die Tour gibt es jetzt auch als Video zum Teilen. Es entsteht auf deinem Gerät, wer angemeldet ist, sieht man darin nicht.', 'Verwaltung und Meine: „Sortieren nach Datum“ stimmt jetzt auch, wenn nur manche Termine eine Uhrzeit haben.']],
   ['1.53.1', ['Karte: Liefert der Kartendienst nichts, kommt jetzt immer automatisch die Karte von OpenStreetMap.', 'Übersicht: „Alle Termine“, „Kalender“ und „Alle auf der Karte“ stehen jetzt ganz oben.']],
   ['1.53.0', ['Neue Karte in Wespenfarben, bei Nacht dunkel und bei Tag hell. Jeder Termin ist eine Wabe mit Datum. Ist der Ort genau gesetzt, siehst du die Häuser in 3D.', 'Neu auf der Karte: „Tour abfliegen“. Eine Wespe fliegt mit dir von Termin zu Termin und zählt die Kilometer.']],
   ['1.52.0', ['In jedem Termin mit Ort lässt sich jetzt mit „Karte einblenden“ eine kleine Karte aufklappen. Ein Tipp darauf macht sie groß.']],
@@ -1223,6 +1225,16 @@ function wxLine(e) {
   return `<div class="wxe">${wxIco(x, 30)}<span><b>${a ? `Um ${a.h} Uhr ${a.x}°, ${wexWeather.text(a.c)}` : `${x.t}, ${x.min}° bis ${x.max}°`}</b><small>${[a ? `Tag ${x.min}° bis ${x.max}°` : '', (a ? a.r : x.rain) != null ? `Niederschlag ${a ? a.r : x.rain} %` : '', x.gust >= 50 ? `Böen bis ${x.gust} km/h` : '', x.far ? 'noch unsicher' : ''].filter(Boolean).join(' · ')}</small><small>${esc(p.n)}${p.am && p.r ? ' (' + esc(p.r) + ')' : ''}</small><small>${wexWeather.stand(wexWeather.peek(p))} · ${wexWeather.CREDIT}</small></span>${wexWeather.newB(`data-a="wxNew" data-id="${esc(e.id)}"`)}</div>`;
 }
 const wxFormT = p => p ? `<b>${esc(p.n)}</b>${p.r ? ' (' + esc(p.r) + ')' : ''}` : 'Wird aus Titel und Ort erkannt.';
+// Ort als Ortsschild: n = Ortsname, r = Landkreis, x = genauere Angabe (Halle, Straße). Aus „Halle, Straße 5, 12345 Ort“ oder über den Ort fürs Wetter; der Text des Admins gilt immer zuerst
+function townOf(e) {
+  const a = (e.place || '').trim(), p = e.wx || (window.wexWeather ? wexWeather.peekGuess(wxText(e)) : null), low = s => s.toLowerCase(), clean = s => s.replace(/\s{2,}/g, ' ').replace(/^[\s,;·-]+|[\s,;·(-]+$/g, '').replace(/\(\s*\)/g, ''); let n = a, x = ''; const m = /^(.*?)[\s,]*\b\d{5}\s+([^,\d]+)$/.exec(a);
+  if (m) { n = m[2].trim(); x = clean(m[1]); } else if (!a) n = p && p.n || ''; else if (p && p.n && low(a) !== low(p.n)) { const i = low(a).indexOf(low(p.n)), L = p.n.length, at = c => /[\p{L}\d]/u.test(c || ''); if (i >= 0 && !at(a[i - 1]) && !at(a[i + L])) { n = p.n; x = clean(a.slice(0, i) + ' ' + a.slice(i + L)); } }
+  const r = p && p.n && low(p.n) === low(n) && p.r && low(p.r) !== low(n) ? p.r : ''; return n ? { n, r, x } : null;
+}
+function signH(e) {
+  const o = townOf(e); if (!o) return ''; const link = !window.__DEMO, tag = link ? 'a' : 'span';
+  return `<div class="osr"><${tag} class="osch${o.n.length > 22 ? ' lg' : ''}"${link ? ` href="${esc(mapUrl(e))}" target="_blank" rel="noopener" aria-label="${esc(o.n)} in Karten öffnen"` : ''}><b>${esc(o.n)}</b>${o.r ? `<small>${esc(o.r)}</small>` : ''}</${tag}>${o.x ? `<span class="osx">${esc(o.x)}</span>` : ''}</div>`;
+}
 // Kleine Karte in einem Termin: Knopf klappt sie auf und zu. Die Karte selbst (MINI) übersteht das Neuzeichnen der Liste
 const MINI = {}, mapPos = e => e.map || (window.wexWeather ? wxPlace(e) : e.wx), mapSt = e => mySeat(e.id) || mySelf(e.id) ? 'ok' : myState(e)[0] === 'no' || isPast(e) ? 'no' : 'open';
 function miniH(e) {
@@ -1244,7 +1256,7 @@ function evHead(e, mp) {
   const u = until(e.date);
   return `<div class="row"><span class="date">${dlabel(e.date)}${u ? ' · ' + u : ''}</span>${e.kind ? `<span class="kind k-${esc(e.kind)}">${esc(e.kind === 'Intern' ? 'Interne Veranstaltung' : e.kind)}</span>` : ''}</div>
     <h3 style="margin-top:4px">${esc(e.title)}</h3>
-    <div class="meta">${e.time ? `<span>🕒 ${esc(e.time)}</span>` : ''}${e.map || (e.place && !window.__DEMO) ? `<a class="mlk" href="${esc(mapUrl(e))}" target="_blank" rel="noopener" aria-label="${esc(e.place || 'Ort')} in Karten öffnen">📍 ${esc(e.place || 'Auf der Karte ansehen')}</a>` : e.place ? `<span>📍 ${esc(e.place)}</span>` : ''}${e.bus && e.dep ? `<span>🚌 ${esc(e.dep)}</span>` : ''}${stopsOf(e).length ? `<span>🚏 ${stopsOf(e).map(esc).join(' oder ')}</span>` : ''}</div>${mp ? miniH(e) : ''}
+    <div class="meta">${e.time ? `<span>🕒 ${esc(e.time)}</span>` : ''}${e.bus && e.dep ? `<span>🚌 ${esc(e.dep)}</span>` : ''}${stopsOf(e).length ? `<span>🚏 ${stopsOf(e).map(esc).join(' oder ')}</span>` : ''}</div>${signH(e)}${mp ? miniH(e) : ''}
     ${e.note ? `<p class="mut" style="margin:6px 0 0;font-size:.9rem;white-space:pre-line">${esc(e.note)}</p>` : ''}${e.link && linkOk(e.link) ? `<p style="margin:0"><a class="mlk" href="${esc(e.link)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(linkN(e.link))}</a></p>` : ''}${wxLine(e)}`;
 }
 function people(e, adm) {
@@ -1430,7 +1442,7 @@ function syncPlace() {
 }
 async function mapLib() {
   if (window.wexMap) return true;
-  try { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/wexhainis-stundentracker/core/wex-map.js?v=5'; s.onload = ok; s.onerror = () => { s.remove(); no(); }; document.head.append(s); }); return true; }
+  try { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/wexhainis-stundentracker/core/wex-map.js?v=6'; s.onload = ok; s.onerror = () => { s.remove(); no(); }; document.head.append(s); }); return true; }
   catch (e) { toast(navigator.onLine === false ? 'Du bist offline. Die Karte braucht Internet.' : 'Die Karte lädt gerade nicht. Bitte versuch es später nochmal.'); return false; }
 }
 // Karte mit allen Orten: genauer Punkt (e.map), sonst ungefähr der Ort fürs Wetter (gewählt oder aus Titel und Ort erkannt)
@@ -1438,7 +1450,7 @@ async function mapAll(L) {
   if (!await mapLib() || document.querySelector('.wmp')) return; const miss = window.wexWeather ? L.filter(e => !e.map && wxPlace(e) === undefined) : [];
   if (miss.length && navigator.onLine !== false) { let stop = false; await Promise.race([(async () => { for (const e of miss) { if (stop) return; await wexWeather.guess(wxText(e)); } })().catch(() => {}), new Promise(r => setTimeout(r, 4000))]); stop = true; if (document.querySelector('.wmp')) return; }
   const no = [], items = []; L.forEach((e, i) => { const p = e.map || (window.wexWeather ? wxPlace(e) : e.wx); if (!p) return no.push(e.title); 
-    items.push({ id: e.id, la: p.la + (window.__DEMO ? (i % 3) / 10 : 0), lo: p.lo + (window.__DEMO ? i / 9 : 0), t: e.title, s: dlabel(e.date) + (e.place || p.n ? ' · ' + (e.place || p.n) : ''), st: mapSt(e), d: e.date, ap: !e.map, url: window.__DEMO ? '' : mapUrl(e) }); });
+    items.push({ id: e.id, la: p.la + (window.__DEMO ? (i % 3) / 10 : 0), lo: p.lo + (window.__DEMO ? i / 9 : 0), t: e.title, s: dlabel(e.date) + (e.place || p.n ? ' · ' + (e.place || p.n) : ''), st: mapSt(e), d: e.date, ap: !e.map, o: townOf(e), url: window.__DEMO ? '' : mapUrl(e) }); });
   if (!items.length) return toast('Bei diesen Terminen ist noch kein Ort bekannt.');
   wexMap.show({ title: L.length === 1 ? L[0].title : S.view === 'list' && S.past ? 'Hier waren wir' : 'Hier geht es hin', items, none: no.length ? 'Noch ohne Ort: ' + no.join(', ') : '', open: openEv });
 }
@@ -1494,7 +1506,7 @@ function evSearch(id, val, all) {
 // Sortierung für Verwaltung (umz_sort) und „Meine“ (umz_msort), nur Ansicht und je Gerät gemerkt ("Schlüssel|1" = umgekehrt). v = Wert, up = beginnt mit dem kleinsten, no = gehört immer ans Ende
 const srtN = (a, b) => typeof a === 'number' ? a - b : String(a).localeCompare(String(b), 'de', { numeric: true, sensitivity: 'base' }), CNT = ['Meiste zuerst', 'Wenigste zuerst'];
 const SRT = {
-  date: { n: 'Datum', up: true, v: e => e.date + (e.time || ''), t: ['Früheste zuerst', 'Späteste zuerst'] },
+  date: { n: 'Datum', up: true, v: e => e.date + ' ' + (e.time || ''), t: ['Früheste zuerst', 'Späteste zuerst'] },
   name: { n: 'Name', up: true, v: e => e.title, t: ['A bis Z', 'Z bis A'] },
   place: { n: 'Ort', up: true, v: e => e.place || '', no: e => !e.place, t: ['A bis Z', 'Z bis A'] },
   kind: { n: 'Art', up: true, v: e => e.kind || '', no: e => !e.kind, t: ['A bis Z', 'Z bis A'] },
