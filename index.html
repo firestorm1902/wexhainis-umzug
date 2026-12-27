@@ -88,6 +88,7 @@ small{font-size:.82rem}
 .kind{font-size:.74rem;font-weight:700;color:#141414;background:var(--wy);border-radius:999px;padding:2px 9px;white-space:nowrap}
 .kind.k-Intern{background:transparent;color:var(--mu);border:1.5px solid var(--line)}
 .wxe{display:flex;gap:10px;align-items:center;margin:10px 0 0;padding:9px 12px;border:1px solid var(--line);border-radius:12px}.wxl8{margin:8px 0 0;font-size:.86rem}.wxe>span{min-width:0}.wxe b,.wxe small{display:block}.wxe b{font-size:.95rem}.wxe small{color:var(--mu);font-size:.82rem}.wxs{display:flex;flex-direction:column;align-items:center;flex:none;min-width:34px}.wxs small{font-weight:600}.wxo{display:flex;align-items:center;gap:10px}.wxo span{flex:1;min-width:0}
+.mlk{color:inherit;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;display:inline-block;padding:10px 0;margin:-10px 0}p>.mlk{margin:0;font-size:.9rem}
 .meta{font-size:.88rem;color:var(--mu);margin:4px 0 0;display:flex;flex-wrap:wrap;gap:2px 12px}
 .bar{height:7px;border-radius:4px;background:var(--line);margin:8px 0 2px;overflow:hidden}
 .bar i{display:block;height:100%;border-radius:4px;background:var(--wy);transition:width .4s ease}
@@ -489,7 +490,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.49.0';
+const APP_VERSION = '1.50.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -665,6 +666,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.50.0', ['Verwaltung: Den Ort eines Termins wählst du jetzt auch auf der Karte. Suchen oder antippen, die Adresse trägt sich selbst ein. Mitglieder öffnen den Ort mit einem Tipp in ihrer Karten-App.', 'Verwaltung: Neues Feld „Link“, zum Beispiel für die Seite des Veranstalters. Er steht beim Termin unter dem Hinweis.']],
   ['1.49.0', ['Termine: Neuer Filter „Keine Rückmeldung“ zeigt alle Termine, bei denen du dich weder angemeldet noch abgesagt hast.']],
   ['1.48.0', ['Meine Anmeldungen: Neuer Filter „Zustieg offen“ zeigt alle Busfahrten, bei denen du oder deine Familie den Zustieg noch nicht gewählt haben.']],
   ['1.47.0', ['Meine Anmeldungen: Du filterst jetzt nach Bus, Selber, Offen oder Familie und sortierst nach Datum, Name, Ort, Art oder Angemeldeten.']],
@@ -992,6 +994,11 @@ async function famAfter(eid) {
 }
 
 /* ---------- Verwaltung ---------- */
+// Link zu einem Termin: „www.beispiel.de“ → „https://www.beispiel.de/“, '' = ungültig. linkN = Anzeige (Seite ohne www)
+const linkOk = v => { try { const u = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(v) ? v : 'https://' + v); return /^https?:$/.test(u.protocol) && /^[^.]+(\.[^.]+)+$/.test(u.hostname) && !u.username && !/[<>" ]/.test(u.href) && u.href.length <= 300 ? u.href : ''; } catch (e) { return ''; } };
+const linkN = v => { try { return new URL(v).hostname.replace(/^www\./, ''); } catch (e) { return 'Link'; } };
+// Kartenpunkt öffnet die Karten-App des Geräts
+const mapUrl = e => { const q = e.map.la + ',' + e.map.lo; return /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'https://maps.apple.com/?ll=' + q + '&q=' + encodeURIComponent(e.place || e.title) : 'https://www.google.com/maps/search/?api=1&query=' + q; };
 async function saveEvent(form) {
   const g = n => form.elements[n];
   const d = {
@@ -1000,6 +1007,8 @@ async function saveEvent(form) {
     dep: g('dep').value.trim().slice(0, 120), note: g('note').value.trim().slice(0, 500), closed: g('closed').checked
   };
   try { const w = JSON.parse(g('wx').value || 'null'); if (w) d.wx = { n: w.n, r: w.r || '', la: w.la, lo: w.lo }; } catch (e) {}
+  try { const w = JSON.parse(g('map').value || 'null'); if (w) d.map = { la: w.la, lo: w.lo }; } catch (e) {}
+  { const l = g('link').value.trim(); if (l) { d.link = linkOk(l); if (!d.link) throw userErr('Bitte einen gültigen Link eingeben, zum Beispiel www.beispiel.de.'); } }
   if (d.bus) { d.stops = [...new Set(g('stops').value.split('\n').map(x => x.replace(/\s+/g, ' ').trim().slice(0, 60)).filter(Boolean))]; if (d.stops.length > 8) throw userErr('Bitte höchstens 8 Zustiege eintragen.'); }
   const all = d.bus && d.stops.length && g('stAll') && g('stAll').checked;
   if (!d.title) throw userErr('Bitte einen Titel eingeben.');
@@ -1119,7 +1128,7 @@ function render() {
 }
 // Formular der Verwaltung beim Neuaufbau (Live-Daten) nicht verlieren
 function saveForm() { const f = $('evForm'); if (!f) return null; const o = {}; [...f.elements].forEach(x => { if (x.name) o[x.name] = x.type === 'checkbox' ? x.checked : x.value; }); return o; }
-function restoreForm(o) { const f = $('evForm'); if (!f) return; [...f.elements].forEach(x => { if (x.name && x.name in o) { if (x.type === 'checkbox') x.checked = o[x.name]; else x.value = o[x.name]; } }); syncBusFields(); }
+function restoreForm(o) { const f = $('evForm'); if (!f) return; [...f.elements].forEach(x => { if (x.name && x.name in o) { if (x.type === 'checkbox') x.checked = o[x.name]; else x.value = o[x.name]; } }); syncBusFields(); syncPlace(); }
 
 function renderLogin(app) {
   app.innerHTML = `<div class="view">
@@ -1210,8 +1219,8 @@ function evHead(e) {
   const u = until(e.date);
   return `<div class="row"><span class="date">${dlabel(e.date)}${u ? ' · ' + u : ''}</span>${e.kind ? `<span class="kind k-${esc(e.kind)}">${esc(e.kind === 'Intern' ? 'Interne Veranstaltung' : e.kind)}</span>` : ''}</div>
     <h3 style="margin-top:4px">${esc(e.title)}</h3>
-    <div class="meta">${e.time ? `<span>🕒 ${esc(e.time)}</span>` : ''}${e.place ? `<span>📍 ${esc(e.place)}</span>` : ''}${e.bus && e.dep ? `<span>🚌 ${esc(e.dep)}</span>` : ''}${stopsOf(e).length ? `<span>🚏 ${stopsOf(e).map(esc).join(' oder ')}</span>` : ''}</div>
-    ${e.note ? `<p class="mut" style="margin:6px 0 0;font-size:.9rem;white-space:pre-line">${esc(e.note)}</p>` : ''}${wxLine(e)}`;
+    <div class="meta">${e.time ? `<span>🕒 ${esc(e.time)}</span>` : ''}${e.map ? `<a class="mlk" href="${esc(mapUrl(e))}" target="_blank" rel="noopener" aria-label="${esc(e.place || 'Ort')} in Karten öffnen">📍 ${esc(e.place || 'Auf der Karte ansehen')}</a>` : e.place ? `<span>📍 ${esc(e.place)}</span>` : ''}${e.bus && e.dep ? `<span>🚌 ${esc(e.dep)}</span>` : ''}${stopsOf(e).length ? `<span>🚏 ${stopsOf(e).map(esc).join(' oder ')}</span>` : ''}</div>
+    ${e.note ? `<p class="mut" style="margin:6px 0 0;font-size:.9rem;white-space:pre-line">${esc(e.note)}</p>` : ''}${e.link && linkOk(e.link) ? `<p style="margin:0"><a class="mlk" href="${esc(e.link)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(linkN(e.link))}</a></p>` : ''}${wxLine(e)}`;
 }
 function people(e, adm) {
   const seats = seatsOf(e.id).sort((a, b) => a.name.localeCompare(b.name, 'de')), alls = selfsOf(e.id).sort((a, b) => a.name.localeCompare(b.name, 'de')), selfs = alls.filter(s => !isOpen(s)), opens = alls.filter(isOpen), nos = (isAdm() ? nosOf(e.id) : []).sort((a, b) => a.name.localeCompare(b.name, 'de')), wl = isAdm() ? waitOf(e.id) : [];
@@ -1389,6 +1398,20 @@ function viewSwap(offers) {
 const stopsPrev = () => stopsOf(S.events.filter(x => stopsOf(x).length).sort((a, b) => (b.t || 0) - (a.t || 0) || b.date.localeCompare(a.date))[0]);
 const stopNone = id => S.events.filter(x => x.id !== id && x.bus && !isPast(x) && !stopsOf(x).length);
 function syncBusFields() { const f = $('evForm'); if (!f) return; const on = f.elements.bus.checked; $('busFields').hidden = !on; }
+// Anzeige zu den versteckten Feldern „Ort fürs Wetter“ und „Kartenpunkt“ (auch nach einem Neuaufbau des Formulars)
+const mapFormT = p => p ? '<b>Auf Karte gesetzt</b>' : 'Noch kein Punkt auf der Karte.';
+function syncPlace() {
+  const f = $('evForm'); if (!f) return; const get = n => { try { return JSON.parse(f.elements[n].value || 'null'); } catch (e) { return null; } };
+  if ($('wxT') && get('wx')) $('wxT').innerHTML = wxFormT(get('wx')); const p = get('map'); $('mapT').innerHTML = mapFormT(p); $('mapB').textContent = p ? 'Ändern' : 'Auf Karte wählen'; $('mapX').hidden = !p;
+}
+async function mapPick() {
+  if (!window.wexMap) try { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/wexhainis-stundentracker/core/wex-map.js'; s.onload = ok; s.onerror = () => { s.remove(); no(); }; document.head.append(s); }); } catch (e) { return toast(navigator.onLine === false ? 'Du bist offline. Die Karte braucht Internet.' : 'Die Karte lädt gerade nicht. Bitte versuch es später nochmal.'); }
+  const f = $('evForm'); if (!f || document.querySelector('.wmp')) return; const g = n => { try { return JSON.parse(f.elements[n].value || 'null'); } catch (e) { return null; } }, place = f.elements.place.value.trim(), wx = f.elements.wx && (g('wx') || wexWeather.peekGuess(f.elements.title.value + ' , ' + place));
+  wexMap.pick({ title: 'Ort auf der Karte', q: place, cur: g('map'), near: wx || null, done: p => {
+    const f = $('evForm'); if (!f) return; f.elements.map.value = JSON.stringify({ la: p.la, lo: p.lo }); if (p.n) f.elements.place.value = p.n;
+    if (f.elements.wx && !f.elements.wx.value && p.town) f.elements.wx.value = JSON.stringify({ n: p.town, r: p.r || '', la: Math.round(p.la * 100) / 100, lo: Math.round(p.lo * 100) / 100 }); syncPlace();
+  } });
+}
 function evForm(e) {
   const v = e || { title: '', date: '', time: '', place: '', kind: 'Umzug', bus: true, cap: 50, dep: '', note: '', closed: false };
   return `<form class="card" id="evForm"><h3>${e ? 'Termin bearbeiten' : 'Neuer Termin'}</h3>
@@ -1397,6 +1420,7 @@ function evForm(e) {
     <div><label for="fK">Art</label><select id="fK" name="kind"><option value="">–</option>${KINDS.map(k => `<option ${v.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></div></div>
     <div class="grid2"><div><label for="fZ">Uhrzeit</label><input id="fZ" name="time" maxlength="40" placeholder="z. B. 14:00–17:00" value="${esc(v.time)}"></div>
     <div><label for="fO">Ort / Treffpunkt</label><input id="fO" name="place" maxlength="80" value="${esc(v.place)}"></div></div>
+    <input type="hidden" name="map" value="${esc(v.map ? JSON.stringify(v.map) : '')}"><div class="wxo"><span id="mapT" class="mut">${mapFormT(v.map)}</span><button type="button" class="btn sec sm" id="mapX" data-a="mapX" data-nobusy aria-label="Punkt auf der Karte entfernen" ${v.map ? '' : 'hidden'}>Entfernen</button><button type="button" class="btn sec sm" id="mapB" data-a="mapPick" aria-describedby="mapT" data-nobusy>${v.map ? 'Ändern' : 'Auf Karte wählen'}</button></div>
     ${window.wexWeather ? `<label id="wxL">Ort fürs Wetter</label><input type="hidden" name="wx" value="${esc(v.wx ? JSON.stringify(v.wx) : '')}"><div class="wxo"><span id="wxT" class="mut">${wxFormT(v.wx || (e && wexWeather.peekGuess(wxText(e))))}</span><button type="button" class="btn sec sm" data-a="wxPick" aria-describedby="wxT" data-nobusy>Ändern</button></div>` : ''}
     <label class="chk"><input type="checkbox" class="wsw" name="bus" id="fB" ${v.bus ? 'checked' : ''}>Es fährt ein Bus</label>
     <div id="busFields" ${v.bus ? '' : 'hidden'}><div class="grid2"><div><label for="fC">Busplätze</label><input id="fC" name="cap" type="number" inputmode="numeric" min="1" max="150" value="${v.cap || 50}"></div>
@@ -1405,6 +1429,7 @@ function evForm(e) {
     ${e && !stopsOf(e).length && stopsPrev().length ? `<div class="btns"><button type="button" class="btn sec sm" data-a="stopPrev" data-nobusy>Vom letzten Termin übernehmen</button></div>` : ''}
     ${stopNone(e && e.id).length ? `<label class="chk"><input type="checkbox" class="wsw" name="stAll">Auch bei ${stopNone(e && e.id).length === 1 ? 'dem anderen kommenden Termin' : 'den ' + stopNone(e && e.id).length + ' anderen kommenden Terminen'} mit Bus ohne Zustieg eintragen</label>` : ''}</div>
     <label for="fN">Hinweis</label><textarea id="fN" name="note" maxlength="500">${esc(v.note)}</textarea>
+    <label for="fL">Link</label><input id="fL" name="link" type="text" inputmode="url" maxlength="300" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="z. B. www.beispiel.de" value="${esc(v.link || '')}">
     <label class="chk"><input type="checkbox" class="wsw" name="closed" ${v.closed ? 'checked' : ''}>Anmeldung geschlossen</label>
     <div class="btns"><button type="button" class="btn sec" data-a="editX">Abbrechen</button><button type="submit" class="btn" ${S.busy ? 'disabled' : ''}>Speichern</button></div></form>`;
 }
@@ -1575,7 +1600,7 @@ function evTimes(e) {
 }
 function evDesc(e) {
   const zu = mySeat(e.id) && stopsOf(e).length ? ', Zustieg: ' + (stopOf(e, mySeat(e.id)) || 'noch wählen') : '', st = mySeat(e.id) ? 'mit dem Bus' + zu : mySelf(e.id) ? (isOpen(mySelf(e.id)) ? 'Anreise noch wählen' : 'fahre selber') : '';
-  return [e.kind && 'Art: ' + e.kind, e.time && 'Zeit: ' + e.time, e.bus ? 'Bus' + (e.dep ? ': ' + e.dep : '') : 'Kein Bus', st && 'Ich: ' + st, e.note, 'WexUmzug: ' + location.origin + '/wexhainis-umzug/'].filter(Boolean).join('\n');
+  return [e.kind && 'Art: ' + e.kind, e.time && 'Zeit: ' + e.time, e.bus ? 'Bus' + (e.dep ? ': ' + e.dep : '') : 'Kein Bus', st && 'Ich: ' + st, e.note, e.link && 'Link: ' + e.link, 'WexUmzug: ' + location.origin + '/wexhainis-umzug/'].filter(Boolean).join('\n');
 }
 // eine Kalenderdatei mit einem oder mehreren Terminen
 function icsOf(evs) {
@@ -1585,7 +1610,7 @@ function icsOf(evs) {
   [].concat(evs).forEach(e => { const t = evTimes(e);
   L.push('BEGIN:VEVENT', 'UID:' + e.id + '@wexhainer-umzug', 'DTSTAMP:' + stamp);
   if (t) L.push('DTSTART;TZID=' + TZ + ':' + t.s, 'DTEND;TZID=' + TZ + ':' + t.e); else L.push('DTSTART;VALUE=DATE:' + e.date.replace(/-/g, ''), 'DTEND;VALUE=DATE:' + nextDayISO(e.date).replace(/-/g, ''));
-  L.push('SUMMARY:' + x('🐝 ' + e.title)); if (e.place) L.push('LOCATION:' + x(e.place));
+  L.push('SUMMARY:' + x('🐝 ' + e.title)); if (e.place) L.push('LOCATION:' + x(e.place)); if (e.map) L.push('GEO:' + e.map.la + ';' + e.map.lo);
   L.push('DESCRIPTION:' + x(evDesc(e)), 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + x(e.title), 'TRIGGER:-PT2H', 'END:VALARM', 'END:VEVENT'); });
   L.push('END:VCALENDAR');
   return L.join('\r\n') + '\r\n';
@@ -1745,6 +1770,8 @@ document.addEventListener('click', async ev => {
     case 'impPut': return run(impPut, '', b);
     case 'edit': posKeep('adm', evSel(id)); S.edit = id; render(); scrollTo({ top: 0 }); return;
     case 'wxNew': { const e = S.events.find(x => x.id === id), p = e && wxPlace(e); if (p) wexWeather.renew(p, b).then(m => { if (!S.edit && !S.imp) render(); toast(m); }); return; }
+    case 'mapPick': return void mapPick();
+    case 'mapX': $('evForm').elements.map.value = ''; syncPlace(); return;
     case 'wxPick': wexWeather.pick({ title: 'Ort fürs Wetter', text: 'Meist der Ort des Umzugs, nicht der Treffpunkt für den Bus.', off: 'Automatisch erkennen', done: p => { const f = $('evForm'); if (!f) return; f.elements.wx.value = p ? JSON.stringify(p) : ''; $('wxT').innerHTML = wxFormT(p); } }); return;
     case 'editX': S.edit = null; render(); return;
     case 'del': return run(async () => { if (await delEvent(id)) toast('Termin gelöscht.'); });

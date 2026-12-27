@@ -98,3 +98,5 @@ Für Mitglieder heißt sie „Getränke“ (Listen, Kacheln, Spalten) bzw. „Ge
 - Jeder Excel- oder CSV-Export (auch neue) zeigt die Tabellen-Wespe: `wexXls(async bereit => { …bauen…; await bereit(); …speichern… })` aus dem Kern.
 Nur über den Kern: `wexWait(art, text, klein)` und `wexWaitBox(art, text)` (siehe `core/README.md` im Stundentracker). Nur dort, wo man wirklich wartet; kurze Listen behalten `.skel`. Fortschritt über `[data-kwt]` ändern, nicht neu zeichnen. Immer kurz sichtbar: beim **ersten** Laden (noch keine Daten da) vor dem Anzeigen `await wexHold(t0)`, mindestens 1,6 s; beim Aktualisieren vorhandener Daten nie warten.
 - **Zustieg zum Bus**: `umzuege.stops` = Orte (höchstens 8), `umzSeat.stop` = Wahl der Person. Ein Ort = gilt für alle (nichts gespeichert), mehrere = `pickStop()` vor jedem Weg in den Bus; ohne Wahl (Warteliste, Liste, Ort gelöscht) `stopSel()` auf der Karte. Regeln: `umzStopOk`.
+
+- **Ort und Link am Termin:** `umzuege.map` = { la, lo } (Kartenpunkt, `mapPick`, Kern `wex-map.js`), `umzuege.link` = Adresse mit http(s) (`linkOk`). Beides steht in `evHead`, im Kalender (`evDesc`, `functions/umzug.js`) und in den Regeln (`umzEvOk`).
