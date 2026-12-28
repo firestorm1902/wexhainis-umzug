@@ -90,6 +90,9 @@ small{font-size:.82rem}
 .wxe{display:flex;gap:10px;align-items:center;margin:10px 0 0;padding:9px 12px;border:1px solid var(--line);border-radius:12px}.wxl8{margin:8px 0 0;font-size:.86rem}.wxe>span{min-width:0}.wxe b,.wxe small{display:block}.wxe b{font-size:.95rem}.wxe small{color:var(--mu);font-size:.82rem}.wxs{display:flex;flex-direction:column;align-items:center;flex:none;min-width:34px}.wxs small{font-weight:600}.wxo{display:flex;align-items:center;gap:10px}.wxo span{flex:1;min-width:0}
 .hbt{margin:8px 0 14px;gap:8px}@media(max-width:420px){.hbt{flex-wrap:nowrap}.hbt .btn{flex:1 1 auto;padding-left:8px;padding-right:8px;white-space:nowrap}}
 .drvL{margin:8px 0 4px;font-size:.92rem}.drvL small{display:block;color:var(--mu);font-size:.8rem}
+.drvM{position:fixed;inset:0;z-index:300;background:rgb(0 0 0/.55);display:flex;align-items:center;justify-content:center;padding:14px}.drvB{background:var(--card);color:var(--ink);border-radius:18px;padding:16px;width:100%;max-width:440px;box-sizing:border-box;max-height:100%;overflow:auto}.drvB h3{margin:0 0 10px}
+.drvS{position:relative;height:128px;border-radius:14px;overflow:hidden;background:linear-gradient(#141414,#3a3010 78%,#2b2b2b 78%)}.drvR{position:absolute;left:0;right:-60px;bottom:12px;height:4px;background:repeating-linear-gradient(90deg,#f5c000 0 30px,transparent 30px 60px)}.drvM.go .drvR{animation:drvr .5s linear infinite}@keyframes drvr{to{transform:translateX(-60px)}}.drvF{position:absolute;right:8px;bottom:26px;font-size:26px}.drvV{position:absolute;bottom:10px;left:calc((100% - 104px)*var(--p,0));transition:left 1.4s cubic-bezier(.4,0,.3,1)}.drvM:not(.go) .wmf{animation-play-state:paused}
+.drvO{display:flex;justify-content:center;margin:12px 0 8px;min-height:44px}.drvO.in .osch{animation:drvo .45s cubic-bezier(.3,1.5,.5,1)}@keyframes drvo{from{transform:translateY(16px) scale(.8);opacity:0}}.drvP{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.drvP i{display:block;height:100%;width:calc(100%*var(--p,0));background:#f5c000;transition:width 1.4s cubic-bezier(.4,0,.3,1)}.drvN{margin:8px 0;min-height:2.6em;overflow-wrap:anywhere}.drvG{list-style:none;margin:0;padding:0;min-height:108px}.drvG li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:.9rem;animation:drvo .35s ease-out}.drvG b{min-width:0;overflow-wrap:anywhere}.drvG span{flex:none;color:var(--mu)}@media(prefers-reduced-motion:reduce){.drvM.go .drvR,.drvO.in .osch,.drvG li{animation:none}}
 .osr{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;margin:8px 0 2px}.osch{display:inline-block;max-width:100%;box-sizing:border-box;padding:7px 18px 8px;border-radius:9px;background:#f5c000;color:#141414;text-align:center;text-decoration:none;line-height:1.15;box-shadow:inset 0 0 0 3px #f5c000,inset 0 0 0 5px #141414,0 2px 5px rgb(0 0 0/.3)}.osch b{display:block;font:700 1.2rem/1.2 Oswald,system-ui,sans-serif;letter-spacing:.01em;overflow-wrap:anywhere}.osch.lg b{font-size:1rem}.osch small{display:block;font-size:.74rem;font-weight:600}.osx{color:var(--mu);font-size:.88rem;flex:1 1 130px;min-width:0;overflow-wrap:anywhere}
 .mnb{border:0;background:none;color:var(--mu);font:inherit;font-size:.88rem;padding:0;min-height:44px;cursor:pointer}.mnb span{text-decoration:underline;text-underline-offset:3px}
 .mlk{color:inherit;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;display:inline-block;padding:10px 0;margin:-10px 0}p>.mlk{margin:0;font-size:.9rem}
@@ -494,7 +497,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.55.1';
+const APP_VERSION = '1.55.2';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -670,6 +673,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.55.2', ['Karte: Sie ist jetzt größer und hat oben rechts einen Knopf für Vollbild. „Tour abfliegen“ und „Als Video“ stehen darunter und verdecken keine Orte mehr.', 'Tour und Video zeigen jetzt die Straßenkilometer mit dem Auto statt der Luftlinie.', 'Termine ohne Bus zeigen jetzt die Fahrtzeit mit dem Auto.', 'Verwaltung: Umzug-Admins können alle Fahrten auf einmal berechnen lassen.']],
   ['1.55.1', ['Tour und Video: Die Ortsnamen auf der Karte sind größer und besser zu lesen, die Fluglinie läuft darunter durch. In der Tour steht der Ort jetzt auf einem Ortsschild.']],
   ['1.55.0', ['Bei Terminen mit Bus steht jetzt, wie lange die Fahrt ungefähr dauert und wie weit es ist.', 'Karte: Für Tour und Video wählst du, wer unterwegs ist: Wespe, Wilde Wefzg, Taubentalhexe, Hofgoisch, Gloggenglauer, Wespenwache oder alle zusammen im Narrenbus.', 'Tour und Video: Orte lassen sich abwählen, oder du zeigst nur eine Fahrt von A nach B.', 'Video für Social Media: Hochformat, wichtige Texte bleiben frei von den Knöpfen in Instagram und Co., dazu Intro und Schluss zum Zuschalten. Alle Texte darin kannst du ändern.', 'Meine: Knopf „Mein Umzugs-Video“ für die eigenen Termine. Für Mitglieder gibt ihn der Super-Admin in der Verwaltung frei.', 'Verwaltung: Den Abfahrtsort des Busses stellst du unten ein.']],
   ['1.54.0', ['Der Ort eines Termins steht jetzt auf einem Ortsschild. Ein Tipp darauf öffnet deine Karten-App.', 'Karte: Die Tour gibt es jetzt auch als Video zum Teilen. Es entsteht auf deinem Gerät, wer angemeldet ist, sieht man darin nicht.', 'Verwaltung und Meine: „Sortieren nach Datum“ stimmt jetzt auch, wenn nur manche Termine eine Uhrzeit haben.']],
@@ -1036,7 +1040,7 @@ async function saveEvent(form) {
       throw userErr('Platz ' + Math.max(...used.map(s => s.n)) + ' ist belegt. Weniger Plätze geht erst, wenn diese Person abgemeldet ist.');
     }
     const old = evById(id) || {}, b = F.writeBatch(db), os = stopsOf(old), ns = d.stops || [];
-    if (old.drv && d.bus && ['title', 'place'].every(k => (old[k] || '') === d[k]) && ['map', 'wx'].every(k => JSON.stringify([(old[k] || {}).la, (old[k] || {}).lo]) === JSON.stringify([(d[k] || {}).la, (d[k] || {}).lo]))) d.drv = old.drv;   // Ort gleich: Fahrtzeit behalten, sonst rechnet drvLoad neu
+    if (old.drv && !!old.bus === !!d.bus && ['title', 'place'].every(k => (old[k] || '') === d[k]) && ['map', 'wx'].every(k => JSON.stringify([(old[k] || {}).la, (old[k] || {}).lo]) === JSON.stringify([(d[k] || {}).la, (d[k] || {}).lo]))) d.drv = old.drv;   // Ort gleich: Fahrtzeit behalten, sonst rechnet drvLoad neu
     b.set(F.doc(db, 'umzuege', id), Object.assign({ by: old.by || S.user.uid, t: old.t || Date.now() }, d));
     // Ort umbenannt (gleiche Zeile, gleiche Anzahl): auf Wunsch behalten alle ihre Wahl unter dem neuen Namen
     if (os.length > 1 && os.length === ns.length) for (let i = 0; i < os.length; i++) if (os[i] !== ns[i] && !ns.includes(os[i]) && !os.includes(ns[i])) {
@@ -1234,31 +1238,53 @@ const wxFormT = p => p ? `<b>${esc(p.n)}</b>${p.r ? ' (' + esc(p.r) + ')' : ''}`
 /* ---------- Fahrtzeit mit dem Bus: rechnet das Gerät eines Umzug-Admins einmal je Termin (e.drv) beim Routendienst von FOSSGIS (Valhalla, Profil „bus“, kostenlos). Mitglieder lesen nur e.drv.
    Regeln dort: höchstens 1 Anfrage pro Sekunde, Kennung im Kopf X-Client-Id, keine Massenabfragen. Autobahn-Abschnitte zählen mit höchstens 95 km/h (Reisebus: Tempo 100). ---------- */
 const HOME0 = { n: 'ZOB Schwäbisch Gmünd', la: 48.79998, lo: 9.78713 }, busHome = () => S.busc && S.busc.la != null ? S.busc : HOME0, DRV = 'https://valhalla1.openstreetmap.de/route';
-const drvKey = e => { const p = mapPos(e), h = busHome(); return p ? [p.la, p.lo, h.la, h.lo].map(x => (+x).toFixed(3)).join() : ''; };
+const drvKey = e => { const p = mapPos(e), h = busHome(); return p ? [p.la, p.lo, h.la, h.lo].map(x => (+x).toFixed(3)).join() + (e.bus ? '' : ',a') : ''; };   // ,a = ohne Bus, also mit dem Auto gerechnet
 const drvT = n => { n = Math.max(5, Math.round(n / 5) * 5); const h = Math.floor(n / 60); return 'ca. ' + [h ? h + ' Std.' : '', n % 60 ? n % 60 + ' Min.' : ''].filter(Boolean).join(' '); };
-const drvL = e => e.bus && e.drv ? `<p class="drvL">🚌 <b>${drvT(e.drv.min)} Busfahrt</b> · ${e.drv.km} km<small>ab ${esc(busHome().n)}, ohne Stau und Pausen · Route: © OpenStreetMap</small></p>` : '';
-async function drvAsk(a, b) {
+const drvW = e => e.bus ? 'Busfahrt' : 'Autofahrt';
+const drvL = e => e.drv ? `<p class="drvL">${e.bus ? '🚌' : '🚗'} <b>${drvT(e.drv.min)} ${drvW(e)}</b> · ${e.drv.km} km<small>ab ${esc(busHome().n)}, ohne Stau und Pausen · Route: © OpenStreetMap</small></p>` : '';
+async function drvAsk(a, b, bus) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), 20000);
   try {
-    const r = await fetch(DRV, { method: 'POST', signal: c.signal, credentials: 'omit', headers: { 'Content-Type': 'application/json', 'X-Client-Id': 'wexumzug' }, body: JSON.stringify({ locations: [{ lat: a.la, lon: a.lo }, { lat: b.la, lon: b.lo }], costing: 'bus', units: 'kilometers', directions_type: 'maneuvers' }) }), j = await r.json().catch(() => null);
+    const r = await fetch(DRV, { method: 'POST', signal: c.signal, credentials: 'omit', headers: { 'Content-Type': 'application/json', 'X-Client-Id': 'wexumzug' }, body: JSON.stringify({ locations: [{ lat: a.la, lon: a.lo }, { lat: b.la, lon: b.lo }], costing: bus ? 'bus' : 'auto', units: 'kilometers', directions_type: 'maneuvers' }) }), j = await r.json().catch(() => null);
     if (!r.ok || !j || !j.trip) { const e = new Error('Route ' + r.status); e.no = r.status === 400; throw e; }
-    let s = 0, km = 0; j.trip.legs.forEach(l => l.maneuvers.forEach(m => { km += m.length; s += Math.max(m.time, m.length / 95 * 3600); })); return { min: Math.round(s / 60), km: Math.round(km) };
+    let s = 0, km = 0; j.trip.legs.forEach(l => l.maneuvers.forEach(m => { km += m.length; s += bus ? Math.max(m.time, m.length / 95 * 3600) : m.time; })); return { min: Math.round(s / 60), km: Math.round(km) };
   } finally { clearTimeout(t); }
 }
-let drvBusy = false, drvWait = 0; const drvNo = new Set();
+let drvBusy = false, drvWait = 0, drvHold = false; const drvNo = new Set();
+// Eine Fahrt rechnen und speichern: { min, km } oder null (keine Straße gefunden); wirft, wenn der Dienst nicht antwortet
+async function drvOne(e) {
+  const k = drvKey(e); let d = null; try { d = await drvAsk(busHome(), mapPos(e), e.bus); } catch (x) { if (!x.no) throw x; }
+  drvNo.add(e.id + k); const n = evById(e.id); if (d && n && drvKey(n) === k && !(n.drv && n.drv.k === k && n.drv.min === d.min && n.drv.km === d.km)) await F.updateDoc(F.doc(db, 'umzuege', e.id), { drv: { min: d.min, km: d.km, k } }); return d;
+}
+const drvGap = t0 => new Promise(r => setTimeout(r, Math.max(0, 1500 - (Date.now() - t0))));
 async function drvLoad() {
-  if (drvBusy || window.__DEMO || !isAdm() || !S.loaded.ev || !S.buscL || document.hidden || navigator.onLine === false || Date.now() < drvWait) return; drvBusy = true;
-  try { for (;;) {
-    const e = sorted(S.events).find(e => e.bus && !isPast(e) && drvKey(e) && (e.drv || {}).k !== drvKey(e) && !drvNo.has(e.id + drvKey(e))); if (!e || navigator.onLine === false) break;
-    const k = drvKey(e), t0 = Date.now(); let d = null; try { d = await drvAsk(busHome(), mapPos(e)); } catch (x) { if (!x.no) throw x; drvNo.add(e.id + k); }
-    const n = evById(e.id); if (d && n && drvKey(n) === k) { drvNo.add(e.id + k); await F.updateDoc(F.doc(db, 'umzuege', e.id), { drv: { min: d.min, km: d.km, k } }); } await new Promise(r => setTimeout(r, Math.max(0, 1500 - (Date.now() - t0))));
-  } } catch (x) { drvWait = Date.now() + 6e5; console.warn('Fahrtzeit', x); } drvBusy = false;
+  if (drvBusy || drvHold || window.__DEMO || !isAdm() || !S.loaded.ev || !S.buscL || document.hidden || navigator.onLine === false || Date.now() < drvWait) return; drvBusy = true;
+  try { while (!drvHold && navigator.onLine !== false) { const e = sorted(S.events).find(e => !isPast(e) && drvKey(e) && (e.drv || {}).k !== drvKey(e) && !drvNo.has(e.id + drvKey(e))), t0 = Date.now(); if (!e) break; await drvOne(e); await drvGap(t0); } }
+  catch (x) { drvWait = Date.now() + 6e5; console.warn('Fahrtzeit', x); } drvBusy = false;
+}
+// „Alle Fahrten berechnen“ (Umzug-Admins): Der Narrenbus fährt mit dem Fortschritt mit
+async function drvAll() {
+  if (document.querySelector('.drvM') || !isAdm()) return; if (navigator.onLine === false) return toast('Dafür brauchst du Internet.');
+  const all = sorted(S.events).filter(e => !isPast(e)), L = all.filter(drvKey), miss = all.filter(e => !drvKey(e)); if (!L.length) return toast('Bei den kommenden Terminen ist noch kein Ort bekannt.'); if (!await mapLib()) return;
+  drvHold = true; let on = true, i = 0, okN = 0; const back = document.activeElement, m = document.createElement('div'); m.className = 'drvM';
+  m.innerHTML = `<div class="drvB" role="dialog" aria-modal="true" aria-label="Fahrten berechnen"><h3>Fahrten berechnen</h3><div class="drvS"><i class="drvR"></i><span class="drvF">🏁</span><div class="drvV">${wexMap.fig('bus', 104, true)}</div></div><div class="drvO"><span class="osch"><b></b></span></div><div class="drvP" role="progressbar" aria-valuemin="0" aria-valuemax="${L.length}" aria-valuenow="0"><i></i></div><p class="drvN" aria-live="polite"></p><ol class="drvG"></ol><div class="btns" style="margin-top:12px"><button type="button" class="btn" data-w hidden>Weiter</button><button type="button" class="btn sec" data-z>Abbrechen</button></div></div>`;
+  const q = s => m.querySelector(s), W = q('[data-w]'), Z = q('[data-z]'), pos = () => { const p = i / L.length; m.style.setProperty('--p', p); q('.drvP').setAttribute('aria-valuenow', i); }, close = () => { on = false; drvHold = false; m.remove(); removeEventListener('keydown', key, true); try { back && back.focus({ preventScroll: true }); } catch (e) {} render(); }, key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+  Z.onclick = close; addEventListener('keydown', key, true); document.body.append(m); Z.focus({ preventScroll: true }); pos();
+  const run = async () => {
+    W.hidden = true; Z.textContent = 'Abbrechen'; m.classList.add('go'); for (let n = 0; drvBusy && n < 60 && on; n++) await new Promise(r => setTimeout(r, 300));
+    while (on && i < L.length) {
+      const e = evById(L[i].id), t0 = Date.now(); if (!e || !drvKey(e)) { i++; continue; } const tw = townOf(e); q('.drvO b').textContent = (tw && tw.n) || e.title; q('.drvO').classList.remove('in'); void q('.drvO').offsetWidth; q('.drvO').classList.add('in'); q('.drvN').textContent = 'Fahrt ' + (i + 1) + ' von ' + L.length + ': ' + e.title;
+      let d; try { d = await drvOne(e); } catch (x) { console.warn('Fahrtzeit', x); if (!on) return; m.classList.remove('go'); q('.drvN').textContent = (navigator.onLine === false ? 'Du bist offline.' : 'Der Routendienst antwortet gerade nicht.') + ' ' + i + ' von ' + L.length + ' sind geschafft.'; W.hidden = false; Z.textContent = 'Schließen'; return; }
+      if (!on) return; i++; if (d) okN++; pos(); const li = document.createElement('li'); li.innerHTML = `<b>${esc((tw && tw.n) || e.title)}</b><span>${d ? (e.bus ? '🚌 ' : '🚗 ') + drvT(d.min) + ' · ' + d.km + ' km' : 'keine Straße gefunden'}</span>`; q('.drvG').prepend(li); while (q('.drvG').children.length > 3) q('.drvG').lastChild.remove(); await drvGap(t0);
+    }
+    if (!on) return; m.classList.remove('go'); m.classList.add('end'); q('.drvO b').textContent = 'Geschafft!'; q('.drvN').textContent = (okN === 1 ? 'Eine Fahrt ist' : okN + ' Fahrten sind') + ' berechnet und für alle sichtbar.' + (miss.length ? ' Noch ohne Ort: ' + miss.map(e => e.title).join(', ') + '.' : ''); Z.textContent = 'Fertig'; Z.classList.remove('sec'); try { confetti(); } catch (e) {}
+  }; W.onclick = run; run();
 }
 async function homePick() {
   if (!await mapLib() || document.querySelector('.wmp')) return; const h = busHome();
   wexMap.pick({ title: 'Abfahrt des Busses', q: h.n, cur: h, done: async p => { try { await F.setDoc(F.doc(db, 'umzcfg', 'bus'), { n: p.n || 'Abfahrtsort', la: p.la, lo: p.lo }); drvWait = 0; toast('Abfahrtsort gespeichert. Die Fahrtzeiten werden neu gerechnet.'); } catch (e) { toast('Fehler: ' + errMsg(e)); } } });
 }
-const homeCard = () => `<section class="card"><h3>Abfahrt des Busses</h3><p class="mut" style="margin:4px 0 0;font-size:.9rem">Von hier rechnet die App die Fahrtzeit mit dem Bus. Das passiert von selbst, sobald ein Umzug-Admin die App öffnet.</p><div class="wxo" style="margin-top:10px"><span><b>${esc(busHome().n)}</b></span><button type="button" class="btn sec sm" data-a="homePick" data-nobusy>Ändern</button></div></section>`;
+const homeCard = () => `<section class="card"><h3>Abfahrt des Busses</h3><p class="mut" style="margin:4px 0 0;font-size:.9rem">Von hier rechnet die App die Fahrtzeiten. Neue Termine kommen von selbst dazu, sobald ein Umzug-Admin die App öffnet.</p><div class="wxo" style="margin-top:10px"><span><b>${esc(busHome().n)}</b></span><button type="button" class="btn sec sm" data-a="homePick" data-nobusy>Ändern</button></div><div class="btns" style="margin-top:10px"><button type="button" class="btn sm" data-a="drvAll" data-nobusy>🚌 Alle Fahrten berechnen</button></div></section>`;
 // Ort als Ortsschild: n = Ortsname, r = Landkreis, x = genauere Angabe (Halle, Straße). Aus „Halle, Straße 5, 12345 Ort“ oder über den Ort fürs Wetter; der Text des Admins gilt immer zuerst
 function townOf(e) {
   const a = (e.place || '').trim(), p = e.wx || (window.wexWeather ? wexWeather.peekGuess(wxText(e)) : null), low = s => s.toLowerCase(), clean = s => s.replace(/\s{2,}/g, ' ').replace(/^[\s,;·-]+|[\s,;·(-]+$/g, '').replace(/\(\s*\)/g, ''); let n = a, x = ''; const m = /^(.*?)[\s,]*\b\d{5}\s+([^,\d]+)$/.exec(a);
@@ -1476,7 +1502,7 @@ function syncPlace() {
 }
 async function mapLib() {
   if (window.wexMap) return true;
-  try { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/wexhainis-stundentracker/core/wex-map.js?v=8'; s.onload = ok; s.onerror = () => { s.remove(); no(); }; document.head.append(s); }); return true; }
+  try { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/wexhainis-stundentracker/core/wex-map.js?v=10'; s.onload = ok; s.onerror = () => { s.remove(); no(); }; document.head.append(s); }); return true; }
   catch (e) { toast(navigator.onLine === false ? 'Du bist offline. Die Karte braucht Internet.' : 'Die Karte lädt gerade nicht. Bitte versuch es später nochmal.'); return false; }
 }
 // Karte mit allen Orten: genauer Punkt (e.map), sonst ungefähr der Ort fürs Wetter (gewählt oder aus Titel und Ort erkannt)
@@ -1484,7 +1510,7 @@ async function mapAll(L, mine) {
   if (!await mapLib() || document.querySelector('.wmp')) return; const miss = window.wexWeather ? L.filter(e => !e.map && wxPlace(e) === undefined) : [];
   if (miss.length && navigator.onLine !== false) { let stop = false; await Promise.race([(async () => { for (const e of miss) { if (stop) return; await wexWeather.guess(wxText(e)); } })().catch(() => {}), new Promise(r => setTimeout(r, 4000))]); stop = true; if (document.querySelector('.wmp')) return; }
   const no = [], items = []; L.forEach((e, i) => { const p = e.map || (window.wexWeather ? wxPlace(e) : e.wx); if (!p) return no.push(e.title); 
-    items.push({ id: e.id, la: p.la + (window.__DEMO ? (i % 3) / 10 : 0), lo: p.lo + (window.__DEMO ? i / 9 : 0), t: e.title, s: dlabel(e.date) + (e.place || p.n ? ' · ' + (e.place || p.n) : ''), st: mapSt(e), d: e.date, ap: !e.map, o: townOf(e), drv: e.bus && e.drv ? drvT(e.drv.min) + ' Busfahrt · ' + e.drv.km + ' km' : '', dm: e.bus && e.drv ? e.drv.min : 0, url: window.__DEMO ? '' : mapUrl(e) }); });
+    items.push({ id: e.id, la: p.la + (window.__DEMO ? (i % 3) / 10 : 0), lo: p.lo + (window.__DEMO ? i / 9 : 0), t: e.title, s: dlabel(e.date) + (e.place || p.n ? ' · ' + (e.place || p.n) : ''), st: mapSt(e), d: e.date, ap: !e.map, o: townOf(e), drv: e.drv ? drvT(e.drv.min) + ' ' + drvW(e) + ' · ' + e.drv.km + ' km' : '', dm: e.drv ? e.drv.min : 0, dl: drvW(e), url: window.__DEMO ? '' : mapUrl(e) }); });
   if (!items.length) return toast('Bei diesen Terminen ist noch kein Ort bekannt.');
   wexMap.show({ vid: vidOk(), go: mine ? 'vid' : '', title: mine ? 'Meine Umzüge' : L.length === 1 ? L[0].title : S.view === 'list' && S.past ? 'Hier waren wir' : 'Hier geht es hin', items, none: no.length ? 'Noch ohne Ort: ' + no.join(', ') : '', open: openEv, home: window.__DEMO ? null : busHome() });
 }
@@ -1860,6 +1886,7 @@ document.addEventListener('click', async ev => {
     case 'edit': posKeep('adm', evSel(id)); S.edit = id; render(); scrollTo({ top: 0 }); return;
     case 'wxNew': { const e = S.events.find(x => x.id === id), p = e && wxPlace(e); if (p) wexWeather.renew(p, b).then(m => { if (!S.edit && !S.imp) render(); toast(m); }); return; }
     case 'mapPick': return void mapPick();
+    case 'drvAll': return void drvAll();
     case 'homePick': return void homePick();
     case 'mini': if (MINI[id]) miniOff(id); else { const K = Object.keys(MINI); if (K.length > 2) miniOff(K[0]); MINI[id] = { el: document.createElement('div') }; } render(); document.querySelector('.mnb[data-id="' + CSS.escape(id) + '"]')?.focus({ preventScroll: true }); return;
     case 'mapMine': return void mapAll(vidL(), true);
