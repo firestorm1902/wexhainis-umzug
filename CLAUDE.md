@@ -105,3 +105,5 @@ Nur über den Kern: `wexWait(art, text, klein)` und `wexWaitBox(art, text)` (sie
 - **Kleine Karte im Termin:** `miniH`/`miniSync` (`evHead(e, true)` in Termine und Meine). `MINI[id].el` wird nach jedem `render()` wieder eingehängt, nicht neu geladen.
 - **Kartendesign:** steckt ganz im Kern (`core/wex-map.js`). Beim Ändern dort die Zahl in `wex-map.js?v=` (`mapLib`) erhöhen. Höchstens 3 kleine Karten gleichzeitig (WebGL).
 - **Ortsschild:** `townOf(e)`/`signH(e)`; das Video der Tour (`wexMap.show`, Kern) nutzt denselben Ort über `items[].o`.
+- **Fahrtzeit mit dem Bus:** `umzuege.drv` = { min, km, k } rechnet nur das Gerät eines Umzug-Admins (`drvLoad`, Routendienst von FOSSGIS, höchstens 1 Anfrage je 1,5 s), Mitglieder lesen es. `k` = `drvKey` (Ziel und Abfahrtsort); ändert sich eins davon, wird neu gerechnet. Abfahrtsort: `umzcfg/bus`, ohne Eintrag `HOME0`.
+- **Tour und Video:** alles im Kern (`wexMap.show`). Figuren aus `core/figuren` (`wexhainis-chat/ae/quelle/figuren.js`). Video für Mitglieder nur mit `umzcfg/main.vid` (`vidOk`, setzt der Super-Admin); im Video nie zeigen, wer angemeldet ist.

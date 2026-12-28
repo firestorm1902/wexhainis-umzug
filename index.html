@@ -89,6 +89,7 @@ small{font-size:.82rem}
 .kind.k-Intern{background:transparent;color:var(--mu);border:1.5px solid var(--line)}
 .wxe{display:flex;gap:10px;align-items:center;margin:10px 0 0;padding:9px 12px;border:1px solid var(--line);border-radius:12px}.wxl8{margin:8px 0 0;font-size:.86rem}.wxe>span{min-width:0}.wxe b,.wxe small{display:block}.wxe b{font-size:.95rem}.wxe small{color:var(--mu);font-size:.82rem}.wxs{display:flex;flex-direction:column;align-items:center;flex:none;min-width:34px}.wxs small{font-weight:600}.wxo{display:flex;align-items:center;gap:10px}.wxo span{flex:1;min-width:0}
 .hbt{margin:8px 0 14px;gap:8px}@media(max-width:420px){.hbt{flex-wrap:nowrap}.hbt .btn{flex:1 1 auto;padding-left:8px;padding-right:8px;white-space:nowrap}}
+.drvL{margin:8px 0 4px;font-size:.92rem}.drvL small{display:block;color:var(--mu);font-size:.8rem}
 .osr{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;margin:8px 0 2px}.osch{display:inline-block;max-width:100%;box-sizing:border-box;padding:7px 18px 8px;border-radius:9px;background:#f5c000;color:#141414;text-align:center;text-decoration:none;line-height:1.15;box-shadow:inset 0 0 0 3px #f5c000,inset 0 0 0 5px #141414,0 2px 5px rgb(0 0 0/.3)}.osch b{display:block;font:700 1.2rem/1.2 Oswald,system-ui,sans-serif;letter-spacing:.01em;overflow-wrap:anywhere}.osch.lg b{font-size:1rem}.osch small{display:block;font-size:.74rem;font-weight:600}.osx{color:var(--mu);font-size:.88rem;flex:1 1 130px;min-width:0;overflow-wrap:anywhere}
 .mnb{border:0;background:none;color:var(--mu);font:inherit;font-size:.88rem;padding:0;min-height:44px;cursor:pointer}.mnb span{text-decoration:underline;text-underline-offset:3px}
 .mlk{color:inherit;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;display:inline-block;padding:10px 0;margin:-10px 0}p>.mlk{margin:0;font-size:.9rem}
@@ -493,7 +494,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.54.0';
+const APP_VERSION = '1.55.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -669,6 +670,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.55.0', ['Bei Terminen mit Bus steht jetzt, wie lange die Fahrt ungefähr dauert und wie weit es ist.', 'Karte: Für Tour und Video wählst du, wer unterwegs ist: Wespe, Wilde Wefzg, Taubentalhexe, Hofgoisch, Gloggenglauer, Wespenwache oder alle zusammen im Narrenbus.', 'Tour und Video: Orte lassen sich abwählen, oder du zeigst nur eine Fahrt von A nach B.', 'Video für Social Media: Hochformat, wichtige Texte bleiben frei von den Knöpfen in Instagram und Co., dazu Intro und Schluss zum Zuschalten. Alle Texte darin kannst du ändern.', 'Meine: Knopf „Mein Umzugs-Video“ für die eigenen Termine. Für Mitglieder gibt ihn der Super-Admin in der Verwaltung frei.', 'Verwaltung: Den Abfahrtsort des Busses stellst du unten ein.']],
   ['1.54.0', ['Der Ort eines Termins steht jetzt auf einem Ortsschild. Ein Tipp darauf öffnet deine Karten-App.', 'Karte: Die Tour gibt es jetzt auch als Video zum Teilen. Es entsteht auf deinem Gerät, wer angemeldet ist, sieht man darin nicht.', 'Verwaltung und Meine: „Sortieren nach Datum“ stimmt jetzt auch, wenn nur manche Termine eine Uhrzeit haben.']],
   ['1.53.1', ['Karte: Liefert der Kartendienst nichts, kommt jetzt immer automatisch die Karte von OpenStreetMap.', 'Übersicht: „Alle Termine“, „Kalender“ und „Alle auf der Karte“ stehen jetzt ganz oben.']],
   ['1.53.0', ['Neue Karte in Wespenfarben, bei Nacht dunkel und bei Tag hell. Jeder Termin ist eine Wabe mit Datum. Ist der Ort genau gesetzt, siehst du die Häuser in 3D.', 'Neu auf der Karte: „Tour abfliegen“. Eine Wespe fliegt mit dir von Termin zu Termin und zählt die Kilometer.']],
@@ -819,6 +821,7 @@ function sync() {
   S.kids = []; S.famL = [];
   unsub.kids = F.onSnapshot(F.doc(db, 'famkids', S.user.uid), s => { S.kids = s.exists() && Array.isArray(s.data().k) ? s.data().k : []; render(); }, e => console.warn('Kinder', e));
   unsub.famL = F.onSnapshot(F.query(F.collection(db, 'fam'), F.where('payer', '==', S.user.uid)), s => { S.famL = docs(s).filter(f => f.st === 'ok'); render(); }, e => console.warn('Familie', e));
+  unsub.busc = F.onSnapshot(F.doc(db, 'umzcfg', 'bus'), s => { S.busc = s.exists() ? s.data() : null; S.buscL = true; render(); }, () => {});
   unsub.cfg = F.onSnapshot(F.doc(db, 'umzcfg', 'main'), s => { S.cfg = s.exists() ? s.data() : {}; noListen(); render(); }, () => {});
   // „Update erzwingen“ aus der Admin-App (config/umzapp.force): beim ersten Lesen nur merken, bei späterer Änderung neu laden
   let forceSeen = null;
@@ -1032,6 +1035,7 @@ async function saveEvent(form) {
       throw userErr('Platz ' + Math.max(...used.map(s => s.n)) + ' ist belegt. Weniger Plätze geht erst, wenn diese Person abgemeldet ist.');
     }
     const old = evById(id) || {}, b = F.writeBatch(db), os = stopsOf(old), ns = d.stops || [];
+    if (old.drv && d.bus && ['title', 'place'].every(k => (old[k] || '') === d[k]) && ['map', 'wx'].every(k => JSON.stringify([(old[k] || {}).la, (old[k] || {}).lo]) === JSON.stringify([(d[k] || {}).la, (d[k] || {}).lo]))) d.drv = old.drv;   // Ort gleich: Fahrtzeit behalten, sonst rechnet drvLoad neu
     b.set(F.doc(db, 'umzuege', id), Object.assign({ by: old.by || S.user.uid, t: old.t || Date.now() }, d));
     // Ort umbenannt (gleiche Zeile, gleiche Anzahl): auf Wunsch behalten alle ihre Wahl unter dem neuen Namen
     if (os.length > 1 && os.length === ns.length) for (let i = 0; i < os.length; i++) if (os[i] !== ns[i] && !ns.includes(os[i]) && !os.includes(ns[i])) {
@@ -1135,6 +1139,7 @@ function render() {
   miniSync();
   if (keepFocus && $(keepFocus)) try { $(keepFocus).focus(); } catch (e) {}
   if (ready && (S.view === 'home' || S.view === 'list' || S.view === 'mine' || S.view === 'adm')) wxLoad();
+  if (ready) drvLoad();
 }
 // Formular der Verwaltung beim Neuaufbau (Live-Daten) nicht verlieren
 function saveForm() { const f = $('evForm'); if (!f) return null; const o = {}; [...f.elements].forEach(x => { if (x.name) o[x.name] = x.type === 'checkbox' ? x.checked : x.value; }); return o; }
@@ -1225,6 +1230,34 @@ function wxLine(e) {
   return `<div class="wxe">${wxIco(x, 30)}<span><b>${a ? `Um ${a.h} Uhr ${a.x}°, ${wexWeather.text(a.c)}` : `${x.t}, ${x.min}° bis ${x.max}°`}</b><small>${[a ? `Tag ${x.min}° bis ${x.max}°` : '', (a ? a.r : x.rain) != null ? `Niederschlag ${a ? a.r : x.rain} %` : '', x.gust >= 50 ? `Böen bis ${x.gust} km/h` : '', x.far ? 'noch unsicher' : ''].filter(Boolean).join(' · ')}</small><small>${esc(p.n)}${p.am && p.r ? ' (' + esc(p.r) + ')' : ''}</small><small>${wexWeather.stand(wexWeather.peek(p))} · ${wexWeather.CREDIT}</small></span>${wexWeather.newB(`data-a="wxNew" data-id="${esc(e.id)}"`)}</div>`;
 }
 const wxFormT = p => p ? `<b>${esc(p.n)}</b>${p.r ? ' (' + esc(p.r) + ')' : ''}` : 'Wird aus Titel und Ort erkannt.';
+/* ---------- Fahrtzeit mit dem Bus: rechnet das Gerät eines Umzug-Admins einmal je Termin (e.drv) beim Routendienst von FOSSGIS (Valhalla, Profil „bus“, kostenlos). Mitglieder lesen nur e.drv.
+   Regeln dort: höchstens 1 Anfrage pro Sekunde, Kennung im Kopf X-Client-Id, keine Massenabfragen. Autobahn-Abschnitte zählen mit höchstens 95 km/h (Reisebus: Tempo 100). ---------- */
+const HOME0 = { n: 'ZOB Schwäbisch Gmünd', la: 48.79998, lo: 9.78713 }, busHome = () => S.busc && S.busc.la != null ? S.busc : HOME0, DRV = 'https://valhalla1.openstreetmap.de/route';
+const drvKey = e => { const p = mapPos(e), h = busHome(); return p ? [p.la, p.lo, h.la, h.lo].map(x => (+x).toFixed(3)).join() : ''; };
+const drvT = n => { n = Math.max(5, Math.round(n / 5) * 5); const h = Math.floor(n / 60); return 'ca. ' + [h ? h + ' Std.' : '', n % 60 ? n % 60 + ' Min.' : ''].filter(Boolean).join(' '); };
+const drvL = e => e.bus && e.drv ? `<p class="drvL">🚌 <b>${drvT(e.drv.min)} Busfahrt</b> · ${e.drv.km} km<small>ab ${esc(busHome().n)}, ohne Stau und Pausen · Route: © OpenStreetMap</small></p>` : '';
+async function drvAsk(a, b) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 20000);
+  try {
+    const r = await fetch(DRV, { method: 'POST', signal: c.signal, credentials: 'omit', headers: { 'Content-Type': 'application/json', 'X-Client-Id': 'wexumzug' }, body: JSON.stringify({ locations: [{ lat: a.la, lon: a.lo }, { lat: b.la, lon: b.lo }], costing: 'bus', units: 'kilometers', directions_type: 'maneuvers' }) }), j = await r.json().catch(() => null);
+    if (!r.ok || !j || !j.trip) { const e = new Error('Route ' + r.status); e.no = r.status === 400; throw e; }
+    let s = 0, km = 0; j.trip.legs.forEach(l => l.maneuvers.forEach(m => { km += m.length; s += Math.max(m.time, m.length / 95 * 3600); })); return { min: Math.round(s / 60), km: Math.round(km) };
+  } finally { clearTimeout(t); }
+}
+let drvBusy = false, drvWait = 0; const drvNo = new Set();
+async function drvLoad() {
+  if (drvBusy || window.__DEMO || !isAdm() || !S.loaded.ev || !S.buscL || document.hidden || navigator.onLine === false || Date.now() < drvWait) return; drvBusy = true;
+  try { for (;;) {
+    const e = sorted(S.events).find(e => e.bus && !isPast(e) && drvKey(e) && (e.drv || {}).k !== drvKey(e) && !drvNo.has(e.id + drvKey(e))); if (!e || navigator.onLine === false) break;
+    const k = drvKey(e), t0 = Date.now(); let d = null; try { d = await drvAsk(busHome(), mapPos(e)); } catch (x) { if (!x.no) throw x; drvNo.add(e.id + k); }
+    const n = evById(e.id); if (d && n && drvKey(n) === k) { drvNo.add(e.id + k); await F.updateDoc(F.doc(db, 'umzuege', e.id), { drv: { min: d.min, km: d.km, k } }); } await new Promise(r => setTimeout(r, Math.max(0, 1500 - (Date.now() - t0))));
+  } } catch (x) { drvWait = Date.now() + 6e5; console.warn('Fahrtzeit', x); } drvBusy = false;
+}
+async function homePick() {
+  if (!await mapLib() || document.querySelector('.wmp')) return; const h = busHome();
+  wexMap.pick({ title: 'Abfahrt des Busses', q: h.n, cur: h, done: async p => { try { await F.setDoc(F.doc(db, 'umzcfg', 'bus'), { n: p.n || 'Abfahrtsort', la: p.la, lo: p.lo }); drvWait = 0; toast('Abfahrtsort gespeichert. Die Fahrtzeiten werden neu gerechnet.'); } catch (e) { toast('Fehler: ' + errMsg(e)); } } });
+}
+const homeCard = () => `<section class="card"><h3>Abfahrt des Busses</h3><p class="mut" style="margin:4px 0 0;font-size:.9rem">Von hier rechnet die App die Fahrtzeit mit dem Bus. Das passiert von selbst, sobald ein Umzug-Admin die App öffnet.</p><div class="wxo" style="margin-top:10px"><span><b>${esc(busHome().n)}</b></span><button type="button" class="btn sec sm" data-a="homePick" data-nobusy>Ändern</button></div></section>`;
 // Ort als Ortsschild: n = Ortsname, r = Landkreis, x = genauere Angabe (Halle, Straße). Aus „Halle, Straße 5, 12345 Ort“ oder über den Ort fürs Wetter; der Text des Admins gilt immer zuerst
 function townOf(e) {
   const a = (e.place || '').trim(), p = e.wx || (window.wexWeather ? wexWeather.peekGuess(wxText(e)) : null), low = s => s.toLowerCase(), clean = s => s.replace(/\s{2,}/g, ' ').replace(/^[\s,;·-]+|[\s,;·(-]+$/g, '').replace(/\(\s*\)/g, ''); let n = a, x = ''; const m = /^(.*?)[\s,]*\b\d{5}\s+([^,\d]+)$/.exec(a);
@@ -1256,7 +1289,7 @@ function evHead(e, mp) {
   const u = until(e.date);
   return `<div class="row"><span class="date">${dlabel(e.date)}${u ? ' · ' + u : ''}</span>${e.kind ? `<span class="kind k-${esc(e.kind)}">${esc(e.kind === 'Intern' ? 'Interne Veranstaltung' : e.kind)}</span>` : ''}</div>
     <h3 style="margin-top:4px">${esc(e.title)}</h3>
-    <div class="meta">${e.time ? `<span>🕒 ${esc(e.time)}</span>` : ''}${e.bus && e.dep ? `<span>🚌 ${esc(e.dep)}</span>` : ''}${stopsOf(e).length ? `<span>🚏 ${stopsOf(e).map(esc).join(' oder ')}</span>` : ''}</div>${signH(e)}${mp ? miniH(e) : ''}
+    <div class="meta">${e.time ? `<span>🕒 ${esc(e.time)}</span>` : ''}${e.bus && e.dep ? `<span>🚌 ${esc(e.dep)}</span>` : ''}${stopsOf(e).length ? `<span>🚏 ${stopsOf(e).map(esc).join(' oder ')}</span>` : ''}</div>${signH(e)}${drvL(e)}${mp ? miniH(e) : ''}
     ${e.note ? `<p class="mut" style="margin:6px 0 0;font-size:.9rem;white-space:pre-line">${esc(e.note)}</p>` : ''}${e.link && linkOk(e.link) ? `<p style="margin:0"><a class="mlk" href="${esc(e.link)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(linkN(e.link))}</a></p>` : ''}${wxLine(e)}`;
 }
 function people(e, adm) {
@@ -1405,7 +1438,7 @@ function viewMine() {
   }).join('');
   const nos = sorted(S.events.filter(e => !isPast(e) && myNo(e.id)));
   const notes = lost.map(s => `<div class="note">🚌 Dein Busplatz für <b>${esc(evById(s.eid).title)}</b> (${dshort(evById(s.eid).date)}) wurde von <b>${esc(wexNkT(s.uid, pubN(s.uid, s.name)))}</b> übernommen. Du bist dafür abgemeldet.</div>`).join('') + S.seats.filter(s => (moved(s) ? s.prevPar === uid : s.par === uid && !isK(s)) && s.uid !== uid && evById(s.eid) && !isPast(evById(s.eid))).map(s => `<div class="note">🚌 Der Busplatz von <b>${esc(s.prevName)}</b> für <b>${esc(evById(s.eid).title)}</b> wurde übernommen. ${esc(s.prevName)} ist dafür abgemeldet.</div>`).join('');
-  return `<h2>Meine Anmeldungen</h2><p class="lead">Kannst du nicht mitfahren? Gib deinen Busplatz frei.</p>${myEvs().length ? '<div class="btns" style="margin:0 0 12px"><button type="button" class="btn sec sm" data-a="toCalAll" data-nobusy>📅 Alle in meinen Kalender</button></div>' : ''}${notes ? notes + '<div style="height:12px"></div>' : ''}
+  return `<h2>Meine Anmeldungen</h2><p class="lead">Kannst du nicht mitfahren? Gib deinen Busplatz frei.</p>${myEvs().length ? '<div class="btns" style="margin:0 0 12px"><button type="button" class="btn sec sm" data-a="toCalAll" data-nobusy>📅 Alle in meinen Kalender</button>' + (vidOk() && vidL().length ? '<button type="button" class="btn sec sm" data-a="mapMine" data-nobusy>🎬 Mein Umzugs-Video</button>' : '') + '</div>' : ''}${notes ? notes + '<div style="height:12px"></div>' : ''}
     ${allM.length > 1 || S.mf ? mfSeg(allM) + srtBar() : ''}${cards || S.mf && `<div class="card empty">Dazu gibt es gerade keine Anmeldung.</div>` || `<div class="card empty">Noch keine Anmeldungen.<div class="btns" style="justify-content:center"><button type="button" class="btn sm" data-a="go" data-v="list">Zu den Umzügen</button></div></div>`}
     ${nos.length && !S.mf ? `<h3 style="margin:18px 0 8px">Abgesagt</h3><div class="card hlist">${nos.map(hRow).join('')}</div>` : ''}${famCard()}`;
 }
@@ -1442,18 +1475,20 @@ function syncPlace() {
 }
 async function mapLib() {
   if (window.wexMap) return true;
-  try { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/wexhainis-stundentracker/core/wex-map.js?v=6'; s.onload = ok; s.onerror = () => { s.remove(); no(); }; document.head.append(s); }); return true; }
+  try { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/wexhainis-stundentracker/core/wex-map.js?v=7'; s.onload = ok; s.onerror = () => { s.remove(); no(); }; document.head.append(s); }); return true; }
   catch (e) { toast(navigator.onLine === false ? 'Du bist offline. Die Karte braucht Internet.' : 'Die Karte lädt gerade nicht. Bitte versuch es später nochmal.'); return false; }
 }
 // Karte mit allen Orten: genauer Punkt (e.map), sonst ungefähr der Ort fürs Wetter (gewählt oder aus Titel und Ort erkannt)
-async function mapAll(L) {
+async function mapAll(L, mine) {
   if (!await mapLib() || document.querySelector('.wmp')) return; const miss = window.wexWeather ? L.filter(e => !e.map && wxPlace(e) === undefined) : [];
   if (miss.length && navigator.onLine !== false) { let stop = false; await Promise.race([(async () => { for (const e of miss) { if (stop) return; await wexWeather.guess(wxText(e)); } })().catch(() => {}), new Promise(r => setTimeout(r, 4000))]); stop = true; if (document.querySelector('.wmp')) return; }
   const no = [], items = []; L.forEach((e, i) => { const p = e.map || (window.wexWeather ? wxPlace(e) : e.wx); if (!p) return no.push(e.title); 
-    items.push({ id: e.id, la: p.la + (window.__DEMO ? (i % 3) / 10 : 0), lo: p.lo + (window.__DEMO ? i / 9 : 0), t: e.title, s: dlabel(e.date) + (e.place || p.n ? ' · ' + (e.place || p.n) : ''), st: mapSt(e), d: e.date, ap: !e.map, o: townOf(e), url: window.__DEMO ? '' : mapUrl(e) }); });
+    items.push({ id: e.id, la: p.la + (window.__DEMO ? (i % 3) / 10 : 0), lo: p.lo + (window.__DEMO ? i / 9 : 0), t: e.title, s: dlabel(e.date) + (e.place || p.n ? ' · ' + (e.place || p.n) : ''), st: mapSt(e), d: e.date, ap: !e.map, o: townOf(e), drv: e.bus && e.drv ? drvT(e.drv.min) + ' Busfahrt · ' + e.drv.km + ' km' : '', dm: e.bus && e.drv ? e.drv.min : 0, url: window.__DEMO ? '' : mapUrl(e) }); });
   if (!items.length) return toast('Bei diesen Terminen ist noch kein Ort bekannt.');
-  wexMap.show({ title: L.length === 1 ? L[0].title : S.view === 'list' && S.past ? 'Hier waren wir' : 'Hier geht es hin', items, none: no.length ? 'Noch ohne Ort: ' + no.join(', ') : '', open: openEv });
+  wexMap.show({ vid: vidOk(), go: mine ? 'vid' : '', title: mine ? 'Meine Umzüge' : L.length === 1 ? L[0].title : S.view === 'list' && S.past ? 'Hier waren wir' : 'Hier geht es hin', items, none: no.length ? 'Noch ohne Ort: ' + no.join(', ') : '', open: openEv, home: window.__DEMO ? null : busHome() });
 }
+// Video der Tour: Admins immer, Mitglieder erst nach Freigabe durch den Super-Admin (umzcfg/main.vid)
+const vidOk = () => S.cfg.vid === true || isAdm(), vidL = () => sorted(S.events.filter(e => !isPast(e) && (mySeat(e.id) || mySelf(e.id))));
 const mapBtn = '<button type="button" class="btn sec sm" data-a="mapAll" data-nobusy>🗺️ Alle auf der Karte</button>';
 const lstNow = () => sorted(S.events.filter(e => isPast(e) === !!S.past)).filter(evSearch('lstQ', S.lq, S.events).hit).filter(e => lfHit(e, S.lf));   // was die Liste gerade zeigt
 async function mapPick() {
@@ -1549,13 +1584,14 @@ function viewAdm() {
     sup = `<section class="card"><h3>Umzug-Admins</h3><p class="mut" style="margin:4px 0 0;font-size:.9rem">Dürfen Termine anlegen, Busplätze einstellen und Mitglieder abmelden. Nur du als Super-Admin vergibst das.</p>
       <div class="ppl" style="margin-top:10px">${adm.map(id => `<span class="chip">${esc(name(id))}<button type="button" data-a="admDel" data-id="${esc(id)}" aria-label="Entfernen">✕</button></span>`).join('') || '<span class="mut">Noch keine.</span>'}</div>
       ${S.users ? `<label for="admAdd">Admin hinzufügen</label><div class="btns" style="margin-top:0"><select id="admAdd" style="flex:1 1 200px"><option value="">Mitglied wählen …</option>${S.users.filter(u => u.umz === true && !adm.includes(u.id)).map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('')}</select><button type="button" class="btn sm" data-a="admAdd">Hinzufügen</button></div>`
-        : '<p class="mut" style="font-size:.9rem">Mitglieder werden geladen …</p>'}</section>`;
+        : '<p class="mut" style="font-size:.9rem">Mitglieder werden geladen …</p>'}</section>
+      <section class="card"><h3>Videos für Mitglieder</h3><p class="mut" style="margin:4px 0 0;font-size:.9rem">${S.cfg.vid ? 'Freigegeben: Jedes Mitglied kann aus der Karte und aus den eigenen Terminen ein Video machen.' : 'Aus: Nur du und die Umzug-Admins können Videos machen.'} Das Video entsteht nur auf dem Handy der Person.</p><div class="btns" style="margin-top:10px"><button type="button" class="btn ${S.cfg.vid ? 'sec' : ''} sm" data-a="vidSet">${S.cfg.vid ? 'Freigabe zurücknehmen' : 'Für alle freigeben'}</button></div></section>`;
   }
   return `<div class="admv"></div><h2>Verwaltung</h2><p class="lead">Termine anlegen, Bus und Plätze einstellen, Anmeldungen verwalten.</p>
     <div class="pm" id="pm"><button type="button" class="btn newfab pmb" data-a="pm" data-nobusy aria-expanded="false" aria-controls="pmL"><span class="pmx" aria-hidden="true"></span>Termine hinzufügen</button>
       <div class="pml" id="pmL" role="menu" aria-label="Termine hinzufügen"><button type="button" role="menuitem" class="btn sec" data-a="new" tabindex="-1">📅 Neuer Termin</button><button type="button" role="menuitem" class="btn sec" data-a="import" tabindex="-1">📥 Narrenfahrplan importieren (.ics)</button></div></div>
     <div class="seg" role="group" aria-label="Zeitraum"><button type="button" data-a="past" data-p="0" class="${S.past ? '' : 'on'}">Kommende</button><button type="button" data-a="past" data-p="1" class="${S.past ? 'on' : ''}">Vergangene</button></div>
-    ${Q.field}${all.length > 1 ? srtBar() : ''}${rows || `<div class="card empty">${Q.none || 'Keine Termine.'}</div>`}${Q.more}${viewGuests()}${sup}`;
+    ${Q.field}${all.length > 1 ? srtBar() : ''}${rows || `<div class="card empty">${Q.none || 'Keine Termine.'}</div>`}${Q.more}${homeCard()}${viewGuests()}${sup}`;
 }
 
 /* ---------- Teilnehmerliste einlesen (Umzug-Admins) ----------
@@ -1823,7 +1859,10 @@ document.addEventListener('click', async ev => {
     case 'edit': posKeep('adm', evSel(id)); S.edit = id; render(); scrollTo({ top: 0 }); return;
     case 'wxNew': { const e = S.events.find(x => x.id === id), p = e && wxPlace(e); if (p) wexWeather.renew(p, b).then(m => { if (!S.edit && !S.imp) render(); toast(m); }); return; }
     case 'mapPick': return void mapPick();
+    case 'homePick': return void homePick();
     case 'mini': if (MINI[id]) miniOff(id); else { const K = Object.keys(MINI); if (K.length > 2) miniOff(K[0]); MINI[id] = { el: document.createElement('div') }; } render(); document.querySelector('.mnb[data-id="' + CSS.escape(id) + '"]')?.focus({ preventScroll: true }); return;
+    case 'mapMine': return void mapAll(vidL(), true);
+    case 'vidSet': return run(() => F.setDoc(F.doc(db, 'umzcfg', 'main'), { vid: !S.cfg.vid }, { merge: true }), S.cfg.vid ? 'Videos sind für Mitglieder aus.' : 'Mitglieder können jetzt Videos machen.');
     case 'mapAll': return void mapAll(S.view === 'list' && S.lmode !== 'cal' ? lstNow() : sorted(S.events.filter(e => !isPast(e))));
     case 'mapX': $('evForm').elements.map.value = ''; syncPlace(); return;
     case 'wxPick': wexWeather.pick({ title: 'Ort fürs Wetter', text: 'Meist der Ort des Umzugs, nicht der Treffpunkt für den Bus.', off: 'Automatisch erkennen', done: p => { const f = $('evForm'); if (!f) return; f.elements.wx.value = p ? JSON.stringify(p) : ''; $('wxT').innerHTML = wxFormT(p); } }); return;
