@@ -497,7 +497,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.56.0';
+const APP_VERSION = '1.57.0';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -673,6 +673,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.57.0', ['Karte: Tour und Video haben jetzt einen Einstieg zum Auswählen: Sturzflug aus dem All, Terminregen, Wespenschwarm, Volltreffer, Countdown, Kinotrailer oder Titelkarte. Antippen zeigt ihn gleich, in der Tour kannst du ihn überspringen.']],
   ['1.56.0', ['Karte im Termin: Die Strecke vom Abfahrtsort bis zum Ziel ist jetzt eingezeichnet.']],
   ['1.55.3', ['Behoben: Ein Video mit nur einer Fahrt ab dem Abfahrtsort brach sofort ab.']],
   ['1.55.2', ['Karte: Sie ist jetzt größer und hat oben rechts einen Knopf für Vollbild. „Tour abfliegen“ und „Als Video“ stehen darunter und verdecken keine Orte mehr.', 'Tour und Video zeigen jetzt die Straßenkilometer mit dem Auto statt der Luftlinie.', 'Termine ohne Bus zeigen jetzt die Fahrtzeit mit dem Auto.', 'Verwaltung: Umzug-Admins können alle Fahrten auf einmal berechnen lassen.']],
@@ -1512,7 +1513,7 @@ function syncPlace() {
 }
 async function mapLib() {
   if (window.wexMap) return true;
-  try { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/wexhainis-stundentracker/core/wex-map.js?v=12'; s.onload = ok; s.onerror = () => { s.remove(); no(); }; document.head.append(s); }); return true; }
+  try { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/wexhainis-stundentracker/core/wex-map.js?v=13'; s.onload = ok; s.onerror = () => { s.remove(); no(); }; document.head.append(s); }); return true; }
   catch (e) { toast(navigator.onLine === false ? 'Du bist offline. Die Karte braucht Internet.' : 'Die Karte lädt gerade nicht. Bitte versuch es später nochmal.'); return false; }
 }
 // Karte mit allen Orten: genauer Punkt (e.map), sonst ungefähr der Ort fürs Wetter (gewählt oder aus Titel und Ort erkannt)
