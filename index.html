@@ -497,7 +497,7 @@ const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www
 window.WEX_DEMO = { k: 'um', tracks: [['member', 'Umzüge: anmelden, absagen, tauschen', 'Bus oder selber fahren, absagen, Tauschbörse']] };   // Übungen (Schritte: demo/guide.js)
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.57.1';
+const APP_VERSION = '1.57.2';
 
 const KINDS = ['Umzug', 'Nachtumzug', 'Besuch', 'Tanzauftritt', 'Veranstaltung', 'Intern'];
 
@@ -555,7 +555,7 @@ const svg = (d, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" 
 let F, db, auth;
 const S = {
   user: null, me: null, meLoaded: false, isSuper: false, view: 'home', past: false, lmode: 'list', calM: '', calSel: '',
-  events: [], seats: [], selfs: [], cfg: {}, loaded: { ev: false, seat: false, self: false },
+  events: [], seats: [], selfs: [], cfg: {}, cfgL: false, loaded: { ev: false, seat: false, self: false },
   choose: null, open: {}, wq: {}, edit: null, users: null, busy: false, err: ''
 };
 const unsub = {};
@@ -673,6 +673,7 @@ let PV = null;   // Datenschutz (WexBase wexPrivacy), Text und Verwaltung gemein
 function dsSync() { if (!db || !F || !window.wexPrivacy) return; PV = PV || wexPrivacy({ app: 'um', F, db, user: () => S.user, me: () => S.me, isSuper: () => S.isSuper }); if (!S.user || (S.meLoaded && S.supChecked)) PV.sync(); }
 /* ---------- Versionsverlauf: nur der Super-Admin sieht ihn (Tippen auf die Versionsnummer unten) ---------- */
 const CHANGELOG = [
+  ['1.57.2', ['Die untere Leiste zeigt beim Öffnen gleich alle deine Reiter und nicht erst, wenn alles geladen ist.']],
   ['1.57.1', ['Hinweise und Hilfetexte nennen jetzt überall den richtigen Weg im neuen Menü.']],
   ['1.57.0', ['Karte: Tour und Video haben jetzt einen Einstieg zum Auswählen: Sturzflug aus dem All, Terminregen, Wespenschwarm, Volltreffer, Countdown, Kinotrailer oder Titelkarte. Antippen zeigt ihn gleich, in der Tour kannst du ihn überspringen.']],
   ['1.56.0', ['Karte im Termin: Die Strecke vom Abfahrtsort bis zum Ziel ist jetzt eingezeichnet.']],
@@ -793,7 +794,7 @@ async function initFirebase() {
   F.onAuthStateChanged(auth, async u => {
     if (u && !u.isAnonymous && !introTried) { introTried = true; try { if (window.wexIntro && wexIntro.auto) wexIntro.auto({ name: () => myName(), ready: () => S.meLoaded, load: () => F.getDoc(F.doc(db, 'config', 'intro')).then(x => x.exists() ? x.data() : null) }); } catch (e) {} }   // Intro beim Öffnen der App
     S.authKnown = true; Object.keys(unsub).forEach(stop);
-    Object.assign(S, { user: u, me: null, meLoaded: false, isSuper: false, supChecked: false, events: [], seats: [], selfs: [], cfg: {}, loaded: { ev: false, seat: false, self: false }, users: null, choose: null, edit: null, err: '' });
+    Object.assign(S, { user: u, me: null, meLoaded: false, isSuper: false, supChecked: false, events: [], seats: [], selfs: [], cfg: {}, cfgL: false, loaded: { ev: false, seat: false, self: false }, users: null, choose: null, edit: null, err: '' });
     footRender(); if (!u) { render(); return; }
     render();
     unsub.me = F.onSnapshot(F.doc(db, 'users', u.uid), snap => { S.me = snap.exists() ? snap.data() : null; if (window.wexHubGo && wexHubGo(S.me)) return; S.meLoaded = true; sync(); render(); dsSync(); }, e => { S.meLoaded = true; S.err = 'Profil: ' + errMsg(e); render(); });
@@ -831,7 +832,7 @@ function sync() {
   unsub.kids = F.onSnapshot(F.doc(db, 'famkids', S.user.uid), s => { S.kids = s.exists() && Array.isArray(s.data().k) ? s.data().k : []; render(); }, e => console.warn('Kinder', e));
   unsub.famL = F.onSnapshot(F.query(F.collection(db, 'fam'), F.where('payer', '==', S.user.uid)), s => { S.famL = docs(s).filter(f => f.st === 'ok'); render(); }, e => console.warn('Familie', e));
   unsub.busc = F.onSnapshot(F.doc(db, 'umzcfg', 'bus'), s => { S.busc = s.exists() ? s.data() : null; S.buscL = true; render(); }, () => {});
-  unsub.cfg = F.onSnapshot(F.doc(db, 'umzcfg', 'main'), s => { S.cfg = s.exists() ? s.data() : {}; noListen(); render(); }, () => {});
+  unsub.cfg = F.onSnapshot(F.doc(db, 'umzcfg', 'main'), s => { S.cfg = s.exists() ? s.data() : {}; if (s.exists() || !s.metadata.fromCache) S.cfgL = true; noListen(); render(); }, () => { S.cfgL = true; render(); });
   // „Update erzwingen“ aus der Admin-App (config/umzapp.force): beim ersten Lesen nur merken, bei späterer Änderung neu laden
   let forceSeen = null;
   unsub.app = F.onSnapshot(F.doc(db, 'config', 'umzapp'), s => {
@@ -1114,6 +1115,8 @@ async function loadUsers() {
 async function setAdmins(list) { await F.setDoc(F.doc(db, 'umzcfg', 'main'), { admins: list }, { merge: true }); }
 
 /* ---------- Anzeige ---------- */
+/* „Verwaltung“ gleich zeigen, wenn sie beim letzten Mal da war (WexBase wexTabMem), sonst wächst die Leiste beim Laden */
+const tabAdm = () => (window.wexTabMem || ((a, u, o) => o))('um', S.user.uid, { adm: isAdm() }, S.supChecked && (S.isSuper || S.cfgL)).adm;
 function render() {
   const app = $('app'), nav = $('nav');
   whoRender();
@@ -1122,14 +1125,14 @@ function render() {
   if (!S.user) { nav.hidden = true; delete nav.dataset.h; if (!$('login')) renderLogin(app); return; }
   if (!S.meLoaded) { nav.hidden = true; app.innerHTML = '<div class="skel" role="status" aria-label="Lädt …"><i></i><i></i><i></i></div>'; return; }
   if (!active()) { nav.hidden = true; return renderGate(app); }
-  if (S.view === 'adm' && !isAdm()) S.view = 'home';
+  const admT = tabAdm(); if (S.view === 'adm' && !admT) S.view = 'home';
   const offers = S.seats.filter(s => s.offer && s.uid !== S.user.uid && !(isK(s) && s.par === S.user.uid) && evById(s.eid) && !isPast(evById(s.eid)));
-  const tabs = [['home', 'Übersicht', ICON.home], ['list', 'Termine', ICON.list], ['mine', 'Meine', ICON.mine], ['swap', 'Tauschbörse', ICON.swap]].concat(isAdm() ? [['adm', 'Verwaltung', ICON.adm]] : []).concat([['konto', wexOneAcct() ? 'Mehr' : 'Konto', ICON.konto]]);
+  const tabs = [['home', 'Übersicht', ICON.home], ['list', 'Termine', ICON.list], ['mine', 'Meine', ICON.mine], ['swap', 'Tauschbörse', ICON.swap]].concat(admT ? [['adm', 'Verwaltung', ICON.adm]] : []).concat([['konto', wexOneAcct() ? 'Mehr' : 'Konto', ICON.konto]]);
   nav.hidden = false;
   const navHtml = tabs.map(([k, l, ic]) => `<button type="button" data-v="${k}" class="${S.view === k ? 'on' : ''}" ${S.view === k ? 'aria-current="page"' : ''}><span class="ic">${svg(ic)}</span>${l}${k === 'swap' && offers.length ? `<span class="badge">${offers.length}</span>` : ''}</button>`).join('');
   if (nav.dataset.h !== navHtml) { const pill = document.getElementById('navpill'); nav.dataset.h = navHtml; nav.innerHTML = navHtml; if (pill) nav.prepend(pill); navPill(); }   // Markierung behalten, sonst startet sie immer links
   document.documentElement.dataset.view = S.view;
-  const ready = S.loaded.ev && S.loaded.seat && S.loaded.self;
+  const ready = S.loaded.ev && S.loaded.seat && S.loaded.self && (S.view !== 'adm' || isAdm());
   if (ready && goEv) { const id = goEv; goEv = ''; if (evById(id)) return openEv(id); }
   const err = S.err ? `<div class="err">${esc(S.err)}</div>` : '';
   const keepFocus = document.activeElement && document.activeElement.id;
